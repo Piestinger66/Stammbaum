@@ -17,7 +17,8 @@ def settings(tmp_path):
 @pytest.fixture
 def client(settings):
     app = create_app(settings)
-    with TestClient(app) as test_client:
+    # base_url mit 127.0.0.1: Der Server akzeptiert nur lokale Host-Angaben.
+    with TestClient(app, base_url="http://127.0.0.1:8000") as test_client:
         yield test_client
     app.state.engine.dispose()
 

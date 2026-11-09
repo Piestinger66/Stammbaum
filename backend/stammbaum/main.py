@@ -3,12 +3,14 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from stammbaum.api import families, files, persons, tree
 from stammbaum.config import Settings, load_settings
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError, NotFoundError
+from stammbaum.security import LOCAL_HOSTS, LocalOriginMiddleware
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -21,6 +23,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(engine)
+
+    # Schutz gegen fremde Webseiten (siehe security.py). Die zuletzt hinzugefügte
+    # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF).
+    app.add_middleware(LocalOriginMiddleware)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
     @app.exception_handler(NotFoundError)
     async def _not_found(_request: Request, exc: NotFoundError) -> JSONResponse:
