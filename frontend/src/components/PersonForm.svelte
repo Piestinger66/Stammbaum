@@ -1,0 +1,160 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import {
+    addChild,
+    addParent,
+    addPartner,
+    blankPerson,
+    familiesAsPartner,
+    familyLabel,
+    normalizePersonInput,
+    toPersonInput,
+  } from '../lib/actions';
+  import { api } from '../lib/api/client';
+  import { fullName } from '../lib/format';
+  import { L, SEX_LABELS } from '../lib/labels.de';
+  import type { FuzzyDate, Person, PersonInput, Tree } from '../lib/types';
+  import DateInput from './DateInput.svelte';
+
+  interface Props {
+    person: Person | null; // null = neue Person
+    tree: Tree;
+    /** Nach jeder Änderung: Baum neu laden und diese Person auswählen (null = keine). */
+    onchanged: (selectPersonId: number | null) => void;
+    onclose: () => void;
+  }
+  let { person, tree, onchanged, onclose }: Props = $props();
+
+  // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
+  let form = $state<PersonInput>(
+    untrack(() => (person ? toPersonInput(person) : blankPerson())),
+  );
+  let invalid = $state({ birth_date: false, death_date: false });
+  let error = $state('');
+  let busy = $state(false);
+  const partnerFamilies = $derived(person ? familiesAsPartner(tree, person.id) : []);
+  // Vorauswahl: erste Verbindung – damit die Auswahlliste nie leer erscheint.
+  let childFamilyId = $state<number | null>(untrack(() => partnerFamilies[0]?.id ?? null));
+
+  function setDate(field: 'birth_date' | 'death_date', value: FuzzyDate | null | undefined) {
+    invalid[field] = value === undefined;
+    if (value !== undefined) form[field] = value;
+  }
+
+  async function run(task: () => Promise<number | null>) {
+    busy = true;
+    error = '';
+    try {
+      onchanged(await task());
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const save = () =>
+    run(async () => {
+      const input = normalizePersonInput(form);
+      return (person ? await api.updatePerson(person.id, input) : await api.createPerson(input)).id;
+    });
+
+  function remove() {
+    if (person && confirm(L.confirmDeletePerson(fullName(person)))) {
+      const id = person.id;
+      run(async () => {
+        await api.deletePerson(id);
+        return null;
+      });
+    }
+  }
+
+  /** Schnellaktion für die gespeicherte Person ausführen (ID vorab festhalten). */
+  function quick(action: (personId: number) => Promise<number>) {
+    if (person) {
+      const id = person.id;
+      run(() => action(id));
+    }
+  }
+</script>
+
+<form
+  class="panel"
+  onsubmit={(e) => {
+    e.preventDefault();
+    save();
+  }}
+>
+  <header>
+    <h2>{person ? fullName(person) : L.newPerson}</h2>
+    <button type="button" class="icon" onclick={onclose} aria-label={L.close}>×</button>
+  </header>
+
+  {#if person?.warnings.length}
+    <ul class="warnings">
+      {#each person.warnings as warning}<li>⚠ {warning.message}</li>{/each}
+    </ul>
+  {/if}
+
+  <label>{L.givenNames}<input bind:value={form.given_names} /></label>
+  <label>{L.surname}<input bind:value={form.surname} /></label>
+  <label>{L.birthName}<input bind:value={form.birth_name} /></label>
+  <label>{L.title}<input bind:value={form.title} /></label>
+  <label>
+    {L.sex}
+    <select bind:value={form.sex}>
+      {#each Object.entries(SEX_LABELS) as [key, text]}<option value={key}>{text}</option>{/each}
+    </select>
+  </label>
+  <DateInput label={L.birth} value={form.birth_date} onchange={(v) => setDate('birth_date', v)} />
+  <label>{L.birthPlace}<input bind:value={form.birth_place} /></label>
+  <DateInput label={L.death} value={form.death_date} onchange={(v) => setDate('death_date', v)} />
+  <label>{L.deathPlace}<input bind:value={form.death_place} /></label>
+  <label>{L.occupation}<input bind:value={form.occupation} /></label>
+  <label>{L.notes}<textarea rows="4" bind:value={form.notes}></textarea></label>
+
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+
+  <div class="buttons">
+    <button type="submit" disabled={busy || invalid.birth_date || invalid.death_date}>
+      {L.save}
+    </button>
+    {#if person}
+      <button type="button" class="danger" onclick={remove} disabled={busy}>{L.delete}</button>
+    {/if}
+  </div>
+
+  {#if person}
+    <section class="quick">
+      <h3>{L.quickActions}</h3>
+      <p class="muted">{L.quickActionHint}</p>
+      <button
+        type="button"
+        disabled={busy}
+        onclick={() => quick((id) => addPartner(api, tree, id))}
+      >
+        {L.addPartner}
+      </button>
+      {#if partnerFamilies.length > 1}
+        <label>
+          {L.childOf}
+          <select bind:value={childFamilyId}>
+            {#each partnerFamilies as family}
+              <option value={family.id}>{familyLabel(tree, family, person.id)}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+      <button
+        type="button"
+        disabled={busy}
+        onclick={() => quick((id) => addChild(api, tree, id, childFamilyId))}
+      >
+        {L.addChild}
+      </button>
+      <button type="button" disabled={busy} onclick={() => quick((id) => addParent(api, tree, id))}>
+        {L.addParent}
+      </button>
+    </section>
+  {/if}
+</form>

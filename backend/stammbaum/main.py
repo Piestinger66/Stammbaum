@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -49,4 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(families.router)
     app.include_router(tree.router)
     app.include_router(files.router)
+
+    if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
+        # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.
+        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app

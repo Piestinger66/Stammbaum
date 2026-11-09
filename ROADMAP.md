@@ -2,7 +2,7 @@
 
 Feature-Liste mit Fortschritt. Entscheidungen und Begründungen: [docs/design.md](docs/design.md).
 Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-backend.md) ·
-Plan 2 – Frontend (als Nächstes).
+[Plan 2 – Frontend](docs/plans/2026-11-09-plan2-frontend.md).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -12,10 +12,10 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 - [x] Git-Repository angelegt
 - [x] Design-Dokument (`docs/design.md`) und Roadmap
-- [~] Projektstruktur (`backend/` und `seed/` fertig, `frontend/` folgt in Plan 2)
+- [x] Projektstruktur (`backend/`, `frontend/`, `seed/`)
 - [x] MIT-Lizenz (`LICENSE`), README, `.gitignore`
 - [x] Python-Setup mit `uv` (FastAPI, SQLAlchemy, Alembic, pytest)
-- [ ] Frontend-Setup (Vite + Svelte + TypeScript, Vitest)
+- [x] Frontend-Setup (Vite + Svelte + TypeScript, Vitest)
 - [x] Testdaten `seed/testfamilie.json` (20 fiktive Personen, 4 Generationen, inkl. Sonderfälle)
 - [x] Seed-Skript: Testdaten in frische Datenbank laden
 
@@ -27,12 +27,14 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] API: Familien anlegen/lesen/ändern/löschen, Kinder zuordnen
 - [x] Validierung: harte Fehler (Zyklen, Duplikate) und Warnungen (Unplausibles)
 - [x] `GET /api/tree` – Gesamtdaten für die Ansicht
-- [ ] **Layout-Spike:** `family-chart` vs. ELK.js vs. eigenes Generationen-Layout
-- [ ] Klassische Baumansicht (SVG) mit Zoom und Pan
-- [ ] Klick auf Person öffnet Bearbeitung
-- [ ] Personenformular mit Schnellaktionen (Kind / Partner / Eltern hinzufügen)
-- [x] GEDCOM-5.5.1-Export (API; Button folgt mit dem Frontend)
-- [x] Datensicherung (API über SQLite-Backup; Button folgt mit dem Frontend)
+- [x] **Layout-Spike:** Entscheidung für ELK.js (Begründung in docs/design.md)
+- [x] Klassische Baumansicht (SVG) mit Zoom und Pan
+- [x] Klick auf Person öffnet Bearbeitung
+- [x] Personenformular mit Schnellaktionen (Kind / Partner / Eltern hinzufügen)
+- [x] GEDCOM-5.5.1-Export
+- [x] Datensicherung per Knopfdruck (SQLite-Backup)
+- [x] Familienformular (Art der Verbindung, Heirat, Ende, Kinder) per Klick auf den Knotenpunkt
+- [x] Backend liefert das gebaute Frontend aus (`http://127.0.0.1:8000`)
 
 ## Phase 2 – Darstellung und Komfort
 
@@ -45,7 +47,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 ## Phase 3 – Gestaltung
 
-- [ ] Ansichten mit gespeicherten Positionen (getrennt von Personendaten)
+- [ ] Ansichten mit gespeicherten Positionen (getrennt von Personendaten) – behebt auch, dass ELK bei Änderungen neu anordnet
 - [ ] Freies Verschieben von Einträgen und Gruppen
 - [ ] Editierfunktionen für ganze Gruppen
 - [ ] Freie Platzierung von Texten

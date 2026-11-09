@@ -13,6 +13,9 @@ data/
 node_modules/
 frontend/dist/
 
+# Lokale Startkonfiguration (enthält rechnerspezifische Pfade)
+.claude/launch.json
+
 # Editor / Betriebssystem
 .vscode/
 .idea/

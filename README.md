@@ -8,13 +8,23 @@ Läuft komplett auf dem eigenen Rechner (Server + Datenbank), Bedienung im Brows
 
 ## Entwicklung
 
-Voraussetzung: [uv](https://docs.astral.sh/uv/)
+Voraussetzungen: [uv](https://docs.astral.sh/uv/) und Node.js (LTS) mit npm
 
+    # Backend
     cd backend
     uv sync                              # Abhängigkeiten installieren
     uv run pytest                        # Tests
     uv run python -m stammbaum.seed      # Testdaten laden
-    uv run python -m stammbaum           # Server starten → http://127.0.0.1:8000/docs
+    uv run python -m stammbaum           # Server starten → http://127.0.0.1:8000
+
+    # Frontend (zweites Terminal)
+    cd frontend
+    npm install
+    npm test                             # Tests
+    npm run dev                          # Entwicklungsserver → http://localhost:5173
+    npm run build                        # danach liefert der Backend-Server die App selbst aus
+
+Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 
 ## Bekannte Grenzen
 
@@ -24,3 +34,8 @@ nicht auf einem öffentlich erreichbaren Server betrieben werden.
 ## Lizenz
 
 MIT – siehe [LICENSE](LICENSE).
+
+### Verwendete Bibliotheken mit abweichender Lizenz
+
+- [ELK.js](https://github.com/kieler/elkjs) (Baum-Layout) – Eclipse Public License 2.0.
+  Wird unverändert als Bibliothek eingebunden; Quelltext und Lizenz siehe Projektseite.

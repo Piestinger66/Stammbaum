@@ -1,0 +1,67 @@
+// TypeScript-Abbild der API-Schemas (backend/stammbaum/schemas.py).
+
+export type Qualifier = 'exact' | 'about' | 'before' | 'after' | 'between';
+export type Sex = 'M' | 'F' | 'X' | 'U';
+export type FamilyKind = 'marriage' | 'partnership' | 'unknown';
+export type ChildRelation = 'birth' | 'adopted' | 'foster';
+
+export interface PartialDate {
+  year: number;
+  month?: number | null;
+  day?: number | null;
+}
+
+export interface FuzzyDate {
+  qualifier: Qualifier;
+  date1: PartialDate;
+  date2?: PartialDate | null;
+}
+
+export interface Warning {
+  code: string;
+  message: string;
+}
+
+export interface PersonInput {
+  given_names: string;
+  surname: string;
+  birth_name: string | null;
+  title: string | null;
+  sex: Sex;
+  birth_date: FuzzyDate | null;
+  birth_place: string | null;
+  death_date: FuzzyDate | null;
+  death_place: string | null;
+  occupation: string | null;
+  notes: string | null;
+}
+
+export interface Person extends PersonInput {
+  id: number;
+  warnings: Warning[];
+}
+
+export interface ChildLink {
+  child_id: number;
+  relation: ChildRelation;
+}
+
+export interface FamilyInput {
+  partner1_id: number | null;
+  partner2_id: number | null;
+  kind: FamilyKind;
+  marriage_date: FuzzyDate | null;
+  marriage_place: string | null;
+  end_date: FuzzyDate | null;
+  children: ChildLink[];
+}
+
+export interface Family extends FamilyInput {
+  id: number;
+  warnings: Warning[];
+}
+
+export interface Tree {
+  persons: Person[];
+  families: Family[];
+}

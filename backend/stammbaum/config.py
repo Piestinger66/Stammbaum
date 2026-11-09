@@ -6,6 +6,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
+DEFAULT_FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
 
 # Nur lokal erreichbar – die App hat keine Anmeldung (siehe docs/design.md).
 HOST = "127.0.0.1"
@@ -15,6 +16,7 @@ PORT = 8000
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path
+    frontend_dir: Path | None = None  # gebautes Frontend (npm run build); None = keins
 
     @property
     def db_path(self) -> Path:
@@ -31,4 +33,7 @@ class Settings:
 
 def load_settings() -> Settings:
     """Datenverzeichnis aus STAMMBAUM_DATA_DIR, sonst <Projekt>/data."""
-    return Settings(data_dir=Path(os.environ.get("STAMMBAUM_DATA_DIR", DEFAULT_DATA_DIR)))
+    return Settings(
+        data_dir=Path(os.environ.get("STAMMBAUM_DATA_DIR", DEFAULT_DATA_DIR)),
+        frontend_dir=DEFAULT_FRONTEND_DIR,
+    )

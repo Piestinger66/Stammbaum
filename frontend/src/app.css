@@ -1,0 +1,48 @@
+:root {
+  --bg: #f6f4ef;
+  --panel: #ffffff;
+  --text: #2b2b2b;
+  --muted: #6b6b6b;
+  --accent: #2f6f5e;
+  --danger: #b3261e;
+  --warning: #9a6700;
+  --card-fill: #ffffff;
+  --card-male: #e8eef6;
+  --card-female: #f6e9ee;
+  --card-stroke: #9a8f7a;
+  --edge: #8a8170;
+  --selected: #2f6f5e;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+
+button {
+  font: inherit;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--card-stroke);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button.icon { border: none; background: none; font-size: 1.3rem; padding: 0 0.4rem; }
+
+input, select, textarea { font: inherit; padding: 0.3rem 0.4rem; width: 100%; }
+
+.error { color: var(--danger); }
+.muted { color: var(--muted); }
+
+.panel { padding: 1rem; }
+.panel header { display: flex; justify-content: space-between; align-items: center; }
+.panel h2 { font-size: 1.15rem; margin: 0; }
+.panel h3 { font-size: 1rem; margin: 1.2rem 0 0.4rem; }
+.panel label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.6rem; }
+.panel label input, .panel label select, .panel label textarea { color: var(--text); margin-top: 0.15rem; }
+.panel .buttons { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
+.panel .quick button { display: block; width: 100%; margin-bottom: 0.4rem; text-align: left; }
+.panel .warnings { color: var(--warning); padding-left: 1.1rem; }

@@ -146,9 +146,20 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
 ## 6. Darstellung
 
 - SVG-Rendering im Frontend (ausreichend für ~200 Personen; erleichtert späteren Bildexport).
-- **Größtes technisches Risiko: das Layout.** Ehepaare nebeneinander, Zweitehen, Halbgeschwister –
-  allgemeine Graph-Layouts (dagre) können das nicht gut. Zu Beginn von Phase 1 daher ein Spike:
-  `family-chart` (MIT) vs. ELK.js vs. eigenes Generationen-Layout, getestet an den Testdaten.
+- **Layout und Darstellung sind getrennt:** Die Zeichenfläche erhält nur ein `Layout` (Positionen
+  von Karten und Familien-Knotenpunkten) und weiß nicht, wie es berechnet wurde. Damit sind
+  Layout-Algorithmen austauschbar – für den Spike ebenso wie für spätere Darstellungsarten.
+- **Layout: ELK.js** (Entscheidung nach Spike, 2026-11-09). Verglichen an der Testfamilie mit einem
+  eigenen Generationen-Layout; `family-chart` vorab ausgeschieden (bringt eigene Darstellung mit,
+  passt nicht zur Trennung Layout/Darstellung).
+  - ELK: Familien als Blöcke, Kinder mittig unter den Eltern, kaum überlappende Linien, alle
+    Ehepaare nebeneinander. Personen und Familien-Knotenpunkte sind Knoten eines geschichteten Graphen.
+  - Eigenes Layout: stabil, aber linksbündig und mit überlappenden Linien – hätte viel Nacharbeit gebraucht.
+  - **Bekannte Schwäche:** ELK ordnet bei jeder Änderung neu an (gemessen: 18 von 20 Karten
+    verschieben sich, wenn ein Kind hinzukommt). Die Option `considerModelOrder` hilft nachweislich
+    nicht. Abhilfe: gespeicherte Positionen in Phase 3.
+  - **Kosten:** ~1,5 MB (gzip ~450 kB), wird erst bei Bedarf geladen. Lizenz EPL-2.0 (schwaches
+    Copyleft): als unveränderte Bibliothek mit MIT vereinbar; Hinweis in der README.
 
 ---
 
@@ -173,7 +184,7 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 | Bereich | Werkzeug | Schwerpunkt |
 |---|---|---|
 | Backend | pytest | `domain/` (unscharfe Daten, Regeln) und GEDCOM-Export gründlich; API gegen Test-DB |
-| Frontend | Vitest | Layout-Logik |
+| Frontend | Vitest | Layout (gegen die Testfamilie), Linien, Zoom, Schnellaktionen, Formatierung |
 | Python-Pakete | uv | schnell, Lockfile |
 | Frontend-Build | Vite + Node | nur zur Entwicklung; ausgeliefert werden statische Dateien |
 
