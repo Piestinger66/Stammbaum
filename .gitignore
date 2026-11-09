@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Daten – niemals Echtdaten ins Repository!
+data/
+*.db
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+
+# Editor / Betriebssystem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

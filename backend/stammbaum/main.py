@@ -1,0 +1,45 @@
+"""App-Fabrik: erzeugt die FastAPI-Anwendung für ein bestimmtes Datenverzeichnis."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import sessionmaker
+
+from stammbaum.api import families, files, persons, tree
+from stammbaum.config import Settings, load_settings
+from stammbaum.db.migrate import upgrade_to_head
+from stammbaum.db.session import make_engine
+from stammbaum.errors import DomainError, NotFoundError
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    upgrade_to_head(settings.db_url)
+
+    engine = make_engine(settings.db_url)
+    app = FastAPI(title="Stammbaum")
+    app.state.settings = settings
+    app.state.engine = engine
+    app.state.sessionmaker = sessionmaker(engine)
+
+    @app.exception_handler(NotFoundError)
+    async def _not_found(_request: Request, exc: NotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404, content={"detail": {"code": "not_found", "message": str(exc)}}
+        )
+
+    @app.exception_handler(DomainError)
+    async def _domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=422, content={"detail": {"code": exc.code, "message": exc.message}}
+        )
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(persons.router)
+    app.include_router(families.router)
+    app.include_router(tree.router)
+    app.include_router(files.router)
+    return app

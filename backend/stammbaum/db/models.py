@@ -1,0 +1,70 @@
+"""Datenbankmodell – orientiert sich an GEDCOM (Person + Familie)."""
+
+from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from stammbaum.db.types import FuzzyDateType
+from stammbaum.domain.fuzzy_date import FuzzyDate
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Person(Base):
+    __tablename__ = "person"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    given_names: Mapped[str] = mapped_column(String(200), default="")
+    surname: Mapped[str] = mapped_column(String(200), default="")
+    birth_name: Mapped[str | None] = mapped_column(String(200))
+    title: Mapped[str | None] = mapped_column(String(100))
+    # M = männlich, F = weiblich, X = divers, U = unbekannt (wie GEDCOM)
+    sex: Mapped[str] = mapped_column(String(1), default="U")
+    birth_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
+    birth_place: Mapped[str | None] = mapped_column(String(200))
+    death_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
+    death_place: Mapped[str | None] = mapped_column(String(200))
+    occupation: Mapped[str | None] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+    photo_path: Mapped[str | None] = mapped_column(String(500))  # Nutzung ab Phase 2
+
+
+class Family(Base):
+    """Verbindung zweier Partner (beide optional) mit ihren Kindern – wie GEDCOM FAM."""
+
+    __tablename__ = "family"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Wird ein Partner gelöscht, bleibt die Familie bestehen (Partner dann "unbekannt").
+    partner1_id: Mapped[int | None] = mapped_column(ForeignKey("person.id", ondelete="SET NULL"))
+    partner2_id: Mapped[int | None] = mapped_column(ForeignKey("person.id", ondelete="SET NULL"))
+    # marriage | partnership | unknown
+    kind: Mapped[str] = mapped_column(String(20), default="unknown")
+    marriage_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
+    marriage_place: Mapped[str | None] = mapped_column(String(200))
+    end_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
+
+    children: Mapped[list["FamilyChild"]] = relationship(
+        back_populates="family",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="FamilyChild.position",
+    )
+
+
+class FamilyChild(Base):
+    """Kind einer Familie. Der Primärschlüssel verhindert doppelte Einträge."""
+
+    __tablename__ = "family_child"
+
+    family_id: Mapped[int] = mapped_column(
+        ForeignKey("family.id", ondelete="CASCADE"), primary_key=True
+    )
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("person.id", ondelete="CASCADE"), primary_key=True
+    )
+    relation: Mapped[str] = mapped_column(String(10), default="birth")  # birth|adopted|foster
+    position: Mapped[int] = mapped_column(default=0)  # Reihenfolge innerhalb der Familie
+
+    family: Mapped[Family] = relationship(back_populates="children")
