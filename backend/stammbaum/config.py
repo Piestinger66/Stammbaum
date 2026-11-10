@@ -30,6 +30,10 @@ class Settings:
     def backup_dir(self) -> Path:
         return self.data_dir / "backups"
 
+    @property
+    def photo_dir(self) -> Path:
+        return self.data_dir / "photos"
+
 
 def load_settings() -> Settings:
     """Datenverzeichnis aus STAMMBAUM_DATA_DIR, sonst <Projekt>/data."""

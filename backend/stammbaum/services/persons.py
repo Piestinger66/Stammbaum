@@ -1,5 +1,6 @@
 """Anlegen, Lesen, Ändern und Löschen von Personen."""
 
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 from stammbaum.db.models import Person
 from stammbaum.errors import NotFoundError
 from stammbaum.schemas import PersonIn
+from stammbaum.services.photos import remove_photo_files
 
 
 def _fields(data: PersonIn) -> dict[str, Any]:
@@ -41,7 +43,14 @@ def update_person(session: Session, person_id: int, data: PersonIn) -> Person:
     return person
 
 
-def delete_person(session: Session, person_id: int) -> None:
-    """Löscht die Person. Die Datenbank entfernt sie aus Familien (ON DELETE)."""
-    session.delete(get_person(session, person_id))
+def delete_person(session: Session, person_id: int, photo_dir: Path | None = None) -> None:
+    """Löscht die Person. Die Datenbank entfernt sie aus Familien (ON DELETE).
+
+    Mit photo_dir werden auch die Fotodateien entfernt – erst nach dem Commit, damit bei
+    einem Datenbankfehler kein Foto verloren geht.
+    """
+    person = get_person(session, person_id)
+    session.delete(person)
     session.commit()
+    if photo_dir is not None:
+        remove_photo_files(person, photo_dir)

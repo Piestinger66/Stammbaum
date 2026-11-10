@@ -10,10 +10,11 @@
     normalizePersonInput,
     toPersonInput,
   } from '../lib/actions';
-  import { api } from '../lib/api/client';
-  import { fullName } from '../lib/format';
+  import { api, deletePhoto, setPhotoCrop, thumbUrl, uploadPhoto } from '../lib/api/client';
+  import { fullName, initials } from '../lib/format';
   import { L, SEX_LABELS } from '../lib/labels.de';
   import type { FuzzyDate, Person, PersonInput, Tree } from '../lib/types';
+  import CropEditor from './CropEditor.svelte';
   import DateInput from './DateInput.svelte';
 
   interface Props {
@@ -69,6 +70,33 @@
     }
   }
 
+  // Foto-Aktionen laden den Baum neu und erzeugen das Formular dabei neu – ungespeicherte
+  // Eingaben gingen verloren. Deshalb erst nach dem Speichern erlaubt.
+  const savedForm = untrack(() => JSON.stringify(form));
+  const dirty = $derived(JSON.stringify(form) !== savedForm);
+  let fileInput = $state<HTMLInputElement>();
+  let cropping = $state(false); // Ausschnitt-Editor offen (nach dem Speichern: neues Formular)
+
+  function onPhotoChosen(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // dieselbe Datei erneut wählbar machen
+    if (file && person) {
+      const id = person.id;
+      run(async () => (await uploadPhoto(id, file)).id);
+    }
+  }
+
+  function removePhoto() {
+    if (person && confirm(L.confirmRemovePhoto)) {
+      const id = person.id;
+      run(async () => {
+        await deletePhoto(id);
+        return id;
+      });
+    }
+  }
+
   /** Schnellaktion für die gespeicherte Person ausführen (ID vorab festhalten). */
   function quick(action: (personId: number) => Promise<number>) {
     if (person) {
@@ -94,6 +122,53 @@
     <ul class="warnings">
       {#each person.warnings as warning}<li>⚠ {warning.message}</li>{/each}
     </ul>
+  {/if}
+
+  {#if cropping && person?.photo_url}
+    {@const id = person.id}
+    <CropEditor
+      src={person.photo_url}
+      crop={person.photo_crop}
+      {busy}
+      onsave={(crop) => run(async () => (await setPhotoCrop(id, crop)).id)}
+      oncancel={() => (cropping = false)}
+    />
+  {:else}
+  <section class="photo" aria-label={L.photo}>
+    {#if person?.photo_url}
+      <!-- Vorschaubild = gewählter Ausschnitt; Klick öffnet das Original -->
+      <a href={person.photo_url} target="_blank" rel="noopener">
+        <img src={thumbUrl(person.photo_url)} alt={L.photoAlt(fullName(person))} />
+      </a>
+    {:else}
+      <div class="placeholder" aria-hidden="true">{person ? initials(person) : '?'}</div>
+    {/if}
+    <div class="photo-actions">
+      {#if person}
+        <input
+          bind:this={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onchange={onPhotoChosen}
+        />
+        <button type="button" disabled={busy || dirty} onclick={() => fileInput?.click()}>
+          {person.photo_url ? L.replacePhoto : L.choosePhoto}
+        </button>
+        {#if person.photo_url}
+          <button type="button" disabled={busy || dirty} onclick={() => (cropping = true)}>
+            {L.chooseCrop}
+          </button>
+          <button type="button" class="danger" disabled={busy || dirty} onclick={removePhoto}>
+            {L.removePhoto}
+          </button>
+        {/if}
+        {#if dirty}<p class="muted">{L.photoSaveFirst}</p>{/if}
+      {:else}
+        <p class="muted">{L.photoAfterSave}</p>
+      {/if}
+    </div>
+  </section>
   {/if}
 
   <label>{L.givenNames}<input bind:value={form.given_names} /></label>
@@ -158,3 +233,25 @@
     </section>
   {/if}
 </form>
+
+<style>
+  .photo { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.8rem; }
+  .photo img, .placeholder {
+    width: 120px;
+    height: 120px;
+    border-radius: 8px;
+    border: 1px solid var(--card-stroke);
+    object-fit: cover;
+    display: block;
+  }
+  .placeholder {
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--bg);
+  }
+  .photo-actions { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+  .photo-actions p { margin: 0; font-size: 0.85rem; }
+</style>

@@ -22,6 +22,7 @@ def export_gedcom_file(session: SessionDep) -> Response:
 
 @router.post("/backup")
 def backup_database(request: Request) -> FileResponse:
-    """Legt eine Sicherung in data/backups an und liefert sie zum Herunterladen aus."""
-    target = create_backup(request.app.state.engine, request.app.state.settings.backup_dir)
-    return FileResponse(target, filename=target.name, media_type="application/vnd.sqlite3")
+    """Legt eine Sicherung (ZIP: Datenbank + Fotos) in data/backups an und liefert sie aus."""
+    settings = request.app.state.settings
+    target = create_backup(request.app.state.engine, settings.backup_dir, settings.photo_dir)
+    return FileResponse(target, filename=target.name, media_type="application/zip")

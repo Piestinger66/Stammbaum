@@ -48,6 +48,8 @@ export function loadTestFamily(): Tree {
     death_date: toDate(death_date),
     id: personId(key),
     warnings: [],
+    photo_url: null,
+    photo_crop: null,
   }));
   const families: Family[] = seed.families.map((f, index) => ({
     id: index + 1,

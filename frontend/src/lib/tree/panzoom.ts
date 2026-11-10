@@ -22,6 +22,25 @@ export function panBy(view: View, dx: number, dy: number): View {
   return { ...view, x: view.x + dx, y: view.y + dy };
 }
 
+/**
+ * Rückt einen Weltpunkt (z. B. die Mitte einer Karte) in die Fenstermitte.
+ * Ist die Ansicht so weit herausgezoomt, dass man nichts lesen könnte, wird auf minScale
+ * vergrößert; ein stärkerer Zoom des Nutzers bleibt erhalten.
+ */
+export function centerOn(
+  view: View,
+  point: { x: number; y: number },
+  viewport: { width: number; height: number },
+  minScale = 0.8,
+): View {
+  const scale = clamp(Math.max(view.scale, minScale));
+  return {
+    scale,
+    x: viewport.width / 2 - point.x * scale,
+    y: viewport.height / 2 - point.y * scale,
+  };
+}
+
 /** Passt den ganzen Baum ins Fenster (höchstens 100 %) und zentriert ihn. */
 export function fitToView(
   content: { width: number; height: number },

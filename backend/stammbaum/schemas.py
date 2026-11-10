@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from stammbaum.domain.fuzzy_date import FuzzyDate
 
@@ -30,11 +30,23 @@ class PersonIn(BaseModel):
     notes: str | None = None
 
 
+class PhotoCrop(BaseModel):
+    """Quadratischer Ausschnitt fürs Vorschaubild, in Pixeln des Originals."""
+
+    left: int = Field(ge=0)
+    top: int = Field(ge=0)
+    size: int = Field(ge=1)
+
+
 class PersonOut(PersonIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     warnings: list[WarningOut] = []
+    # Berechnet (api/persons.py); bewusst nicht in PersonIn → normales Speichern lässt das Foto
+    # unangetastet. Upload/Löschen laufen über /api/persons/{id}/photo.
+    photo_url: str | None = None
+    photo_crop: PhotoCrop | None = None
 
 
 class ChildLink(BaseModel):

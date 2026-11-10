@@ -27,7 +27,11 @@ class Person(Base):
     death_place: Mapped[str | None] = mapped_column(String(200))
     occupation: Mapped[str | None] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)
-    photo_path: Mapped[str | None] = mapped_column(String(500))  # Nutzung ab Phase 2
+    photo_path: Mapped[str | None] = mapped_column(String(500))  # Dateiname in data/photos
+    # Quadratischer Ausschnitt fürs Vorschaubild, in Pixeln des gespeicherten Originals.
+    photo_crop_left: Mapped[int | None] = mapped_column()
+    photo_crop_top: Mapped[int | None] = mapped_column()
+    photo_crop_size: Mapped[int | None] = mapped_column()
 
 
 class Family(Base):

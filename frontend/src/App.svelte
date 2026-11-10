@@ -5,7 +5,21 @@
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
   import { api } from './lib/api/client';
+  import { browserStorage, loadCollapse, saveCollapse } from './lib/collapseStore';
   import { L } from './lib/labels.de';
+  import {
+    collapsible,
+    EMPTY_COLLAPSE,
+    isCollapsed,
+    isEmpty,
+    prune,
+    reveal,
+    toggle,
+    toggleKey,
+    visibleTree,
+    type CollapseState,
+    type Direction,
+  } from './lib/tree/collapse';
   import { elkLayout } from './lib/tree/elkLayout';
   import { EMPTY_LAYOUT, type Layout } from './lib/tree/layout';
   import type { Tree } from './lib/types';
@@ -22,6 +36,46 @@
   let loading = $state(true);
   let treeView = $state<ReturnType<typeof TreeView>>();
 
+  // Eingeklappte Zweige – im Browser gemerkt (siehe collapseStore.ts).
+  const storage = browserStorage();
+  let collapse = $state<CollapseState>(loadCollapse(storage));
+  const visibility = $derived(visibleTree(tree, collapse));
+  const canCollapse = $derived(collapsible(tree));
+  $effect(() => saveCollapse(storage, collapse));
+
+  function toggleState(personId: number, direction: Direction) {
+    if (!canCollapse[direction].has(personId)) return null;
+    return {
+      collapsed: isCollapsed(collapse, personId, direction),
+      hidden: visibility.hiddenCount.get(toggleKey(personId, direction)) ?? 0,
+    };
+  }
+
+  // Nach einem Suchtreffer: erst wenn das neue Layout steht, die Karte zentrieren.
+  let pendingFocus: number | null = null;
+  let flashPersonId = $state<number | null>(null);
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+  async function focusPerson(personId: number) {
+    await tick(); // erst die Seitenleiste einblenden – sie verkleinert die Zeichenfläche
+    if (!treeView?.centerOnPerson(personId)) return;
+    flashPersonId = null; // zurücksetzen, damit die Animation erneut startet
+    tick().then(() => (flashPersonId = personId));
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => (flashPersonId = null), 1500);
+  }
+
+  function onsearchpick(personId: number) {
+    const opened = reveal(tree, collapse, personId);
+    selection = { kind: 'person', id: personId };
+    if (opened === collapse) {
+      focusPerson(personId); // Layout ändert sich nicht
+    } else {
+      pendingFocus = personId;
+      collapse = opened;
+    }
+  }
+
   // ELK rechnet asynchron. Jede Berechnung bekommt eine Nummer – trifft eine ältere
   // Antwort nach einer neueren ein, wird sie verworfen.
   let layout = $state<Layout>(EMPTY_LAYOUT);
@@ -29,7 +83,7 @@
   let fitted = false;
   $effect(() => {
     const run = ++layoutRun;
-    elkLayout(tree).then(async (result) => {
+    elkLayout(visibility.tree).then(async (result) => {
       if (run !== layoutRun) return;
       layout = result;
       // Beim ersten fertigen Layout den ganzen Baum einpassen.
@@ -37,6 +91,12 @@
         fitted = true;
         await tick();
         treeView?.fit();
+      }
+      if (pendingFocus !== null) {
+        const id = pendingFocus;
+        pendingFocus = null;
+        await tick();
+        focusPerson(id);
       }
     });
   });
@@ -54,6 +114,9 @@
   async function reload(select?: number | null) {
     try {
       tree = await api.getTree();
+      // Gelöschte Personen o. Ä. aus dem Klapp-Zustand entfernen.
+      const pruned = prune(collapse, tree);
+      if (JSON.stringify(pruned) !== JSON.stringify(collapse)) collapse = pruned;
       if (select !== undefined) selection = select === null ? null : { kind: 'person', id: select };
       error = '';
     } catch (e) {
@@ -70,8 +133,12 @@
 
 <div class="app">
   <Toolbar
+    persons={tree.persons}
+    canExpandAll={!isEmpty(collapse)}
     onnewperson={() => (selection = { kind: 'new' })}
     onfit={() => treeView?.fit()}
+    onexpandall={() => (collapse = EMPTY_COLLAPSE)}
+    {onsearchpick}
     onerror={(message) => (error = message)}
   />
 
@@ -86,12 +153,15 @@
     <section class="canvas">
       <TreeView
         bind:this={treeView}
-        {tree}
+        tree={visibility.tree}
         {layout}
         selectedPersonId={selection?.kind === 'person' ? selection.id : null}
         selectedFamilyId={selection?.kind === 'family' ? selection.id : null}
+        {flashPersonId}
+        {toggleState}
         onselectperson={(id) => (selection = { kind: 'person', id })}
         onselectfamily={(id) => (selection = { kind: 'family', id })}
+        ontoggle={(id, direction) => (collapse = toggle(collapse, id, direction))}
       />
       {#if loading}
         <p class="hint">{L.loading}</p>

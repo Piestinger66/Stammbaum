@@ -22,4 +22,4 @@ async function download(path: string, method: 'GET' | 'POST', fallbackName: stri
 }
 
 export const exportGedcom = () => download('/export/gedcom', 'GET', 'stammbaum.ged');
-export const createBackup = () => download('/backup', 'POST', 'stammbaum-sicherung.db');
+export const createBackup = () => download('/backup', 'POST', 'stammbaum-sicherung.zip');

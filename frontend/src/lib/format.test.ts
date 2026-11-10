@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   birthNameSuffix,
+  initials,
   formatFuzzyDate,
   formatPartialDate,
   fullName,
@@ -85,5 +86,16 @@ describe('truncate', () => {
   it('kürzt mit Auslassungszeichen', () => {
     expect(truncate('Berger', 10)).toBe('Berger');
     expect(truncate('Grafikdesignerin', 8)).toBe('Grafikd…');
+  });
+});
+
+describe('initials', () => {
+  it('nimmt den ersten Vornamen und den Nachnamen', () => {
+    expect(initials({ given_names: 'anna Maria', surname: 'Schmidt' })).toBe('AS');
+    expect(initials({ given_names: 'Örjan', surname: '' })).toBe('Ö');
+  });
+
+  it('liefert ein Fragezeichen ohne Namen', () => {
+    expect(initials({ given_names: ' ', surname: '' })).toBe('?');
   });
 });

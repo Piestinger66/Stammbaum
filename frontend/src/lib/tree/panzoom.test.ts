@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SCALE, MIN_SCALE, fitToView, panBy, zoomAt } from './panzoom';
+import { MAX_SCALE, MIN_SCALE, centerOn, fitToView, panBy, zoomAt } from './panzoom';
 
 describe('zoomAt', () => {
   it('hält den Punkt unter dem Mauszeiger fest', () => {
@@ -32,5 +32,20 @@ describe('fitToView', () => {
 
   it('vergrößert kleine Bäume nicht über 100 %', () => {
     expect(fitToView({ width: 100, height: 100 }, { width: 1000, height: 800 }).scale).toBe(1);
+  });
+});
+
+describe('centerOn', () => {
+  const viewport = { width: 1000, height: 600 };
+
+  it('rückt den Punkt in die Fenstermitte', () => {
+    const view = centerOn({ x: 0, y: 0, scale: 1.5 }, { x: 300, y: 200 }, viewport);
+    expect(view.scale).toBe(1.5); // stärkerer Zoom des Nutzers bleibt
+    expect(300 * view.scale + view.x).toBeCloseTo(500);
+    expect(200 * view.scale + view.y).toBeCloseTo(300);
+  });
+
+  it('vergrößert eine weit herausgezoomte Ansicht auf Lesegröße', () => {
+    expect(centerOn({ x: 0, y: 0, scale: 0.3 }, { x: 0, y: 0 }, viewport).scale).toBe(0.8);
   });
 });

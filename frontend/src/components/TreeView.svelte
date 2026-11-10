@@ -2,21 +2,35 @@
   import { onMount } from 'svelte';
   import { L } from '../lib/labels.de';
   import { familyPaths } from '../lib/tree/edges';
-  import type { Layout } from '../lib/tree/layout';
-  import { fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
+  import type { Direction, ToggleState } from '../lib/tree/collapse';
+  import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
+  import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
   import type { Tree } from '../lib/types';
   import PersonCard from './PersonCard.svelte';
 
   interface Props {
+    /** Sichtbarer (ggf. gefilterter) Baum – passend zum Layout. */
     tree: Tree;
     layout: Layout;
     selectedPersonId: number | null;
     selectedFamilyId: number | null;
+    flashPersonId?: number | null;
+    toggleState: (personId: number, direction: Direction) => ToggleState | null;
     onselectperson: (id: number) => void;
     onselectfamily: (id: number) => void;
+    ontoggle: (personId: number, direction: Direction) => void;
   }
-  let { tree, layout, selectedPersonId, selectedFamilyId, onselectperson, onselectfamily }: Props =
-    $props();
+  let {
+    tree,
+    layout,
+    selectedPersonId,
+    selectedFamilyId,
+    flashPersonId = null,
+    toggleState,
+    onselectperson,
+    onselectfamily,
+    ontoggle,
+  }: Props = $props();
 
   let svg: SVGSVGElement;
   let view = $state<View>({ x: 40, y: 40, scale: 1 });
@@ -30,6 +44,15 @@
   export function fit() {
     const box = svg.getBoundingClientRect();
     view = fitToView(layout, box);
+  }
+
+  /** Karte einer Person in die Mitte rücken (z. B. nach einem Suchtreffer). */
+  export function centerOnPerson(personId: number): boolean {
+    const node = layout.persons.find((n) => n.id === personId);
+    if (!node) return false;
+    const box = svg.getBoundingClientRect();
+    view = centerOn(view, { x: node.x + CARD_W / 2, y: node.y + CARD_H / 2 }, box);
+    return true;
   }
 
   onMount(() => {
@@ -108,7 +131,11 @@
           x={node.x}
           y={node.y}
           selected={node.id === selectedPersonId}
+          flash={node.id === flashPersonId}
+          up={toggleState(node.id, 'up')}
+          down={toggleState(node.id, 'down')}
           onselect={clickUnlessDragged(() => onselectperson(node.id))}
+          ontoggle={(direction) => clickUnlessDragged(() => ontoggle(node.id, direction))()}
         />
       {/if}
     {/each}

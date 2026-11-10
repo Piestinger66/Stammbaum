@@ -2,7 +2,8 @@
 // der Algorithmus dahinter ist austauschbar. Aktuell: ELK.js (siehe elkLayout.ts).
 import type { Tree } from '../types';
 
-export const CARD_W = 180;
+// 250 statt 180: links sitzt das Foto, der Text behält trotzdem seine bisherige Breite.
+export const CARD_W = 250;
 export const CARD_H = 80;
 export const MARGIN = 20;
 

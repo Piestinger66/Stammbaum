@@ -1,10 +1,13 @@
-from fastapi import APIRouter
+from dataclasses import asdict
+
+from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
 from stammbaum.api.deps import SessionDep
 from stammbaum.db.models import Person
-from stammbaum.schemas import PersonIn, PersonOut, WarningOut
+from stammbaum.schemas import PersonIn, PersonOut, PhotoCrop, WarningOut
 from stammbaum.services import persons as service
+from stammbaum.services.photos import crop_of, photo_url
 from stammbaum.services.warnings import person_warnings
 
 router = APIRouter(prefix="/api/persons", tags=["Personen"])
@@ -14,7 +17,14 @@ def to_person_out(session: Session, person: Person) -> PersonOut:
     warnings = [
         WarningOut(code=w.code, message=w.message) for w in person_warnings(session, person)
     ]
-    return PersonOut.model_validate(person).model_copy(update={"warnings": warnings})
+    crop = crop_of(person) if person.photo_path else None
+    return PersonOut.model_validate(person).model_copy(
+        update={
+            "warnings": warnings,
+            "photo_url": photo_url(person),
+            "photo_crop": PhotoCrop(**asdict(crop)) if crop else None,
+        }
+    )
 
 
 @router.get("")
@@ -38,5 +48,5 @@ def update_person(person_id: int, data: PersonIn, session: SessionDep) -> Person
 
 
 @router.delete("/{person_id}", status_code=204)
-def delete_person(person_id: int, session: SessionDep) -> None:
-    service.delete_person(session, person_id)
+def delete_person(person_id: int, request: Request, session: SessionDep) -> None:
+    service.delete_person(session, person_id, request.app.state.settings.photo_dir)

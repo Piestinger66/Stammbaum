@@ -2,7 +2,8 @@
 
 Feature-Liste mit Fortschritt. Entscheidungen und Begründungen: [docs/design.md](docs/design.md).
 Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-backend.md) ·
-[Plan 2 – Frontend](docs/plans/2026-11-09-plan2-frontend.md).
+[Plan 2 – Frontend](docs/plans/2026-11-09-plan2-frontend.md) ·
+[Plan 3 – Foto, Ein-/Ausblenden, Suche](docs/plans/2026-11-10-plan3-komfort.md).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -38,9 +39,9 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 ## Phase 2 – Darstellung und Komfort
 
-- [ ] Foto je Person hochladen und anzeigen
-- [ ] Zweige ein- und ausblenden
-- [ ] Suche nach Personen
+- [x] Foto je Person hochladen und anzeigen (Sicherung jetzt als ZIP mit Fotos)
+- [x] Zweige ein- und ausblenden
+- [x] Suche nach Personen
 - [ ] Farben editierbar (Rahmen der Personen-Kästchen, Verbindungslinien, …)
 - [ ] Weitere Darstellungen („verspielt“, „Baum mit Ästen“, …)
 - [ ] pywebview-Fenster zum Ausprobieren (Option D)

@@ -25,12 +25,12 @@ class FakeApi implements Api {
     return this.tree();
   }
   async createPerson(input: PersonInput) {
-    const person = { ...input, id: this.next++, warnings: [] };
+    const person = { ...input, id: this.next++, warnings: [], photo_url: null, photo_crop: null };
     this.persons.set(person.id, person);
     return person;
   }
   async updatePerson(id: number, input: PersonInput) {
-    const person = { ...input, id, warnings: [] };
+    const person = { ...input, id, warnings: [], photo_url: null, photo_crop: null };
     this.persons.set(id, person);
     return person;
   }

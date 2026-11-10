@@ -56,6 +56,20 @@ def test_diverse_is_exported_as_unknown():
     assert "1 SEX U" in lines
 
 
+def test_photo_reference():
+    lines = export_gedcom([person(1, "A", "B", photo_path="1-abcdef12.png")], []).splitlines()
+    assert block(lines, "0 @I1@ INDI")[-3:] == [
+        "1 OBJE",
+        "2 FILE photos/1-abcdef12.png",
+        "3 FORM png",
+    ]
+
+
+def test_invalid_photo_path_is_not_exported():
+    lines = export_gedcom([person(1, "A", "B", photo_path="../x.jpg")], []).splitlines()
+    assert "1 OBJE" not in lines
+
+
 def test_multiline_note_and_at_sign():
     p = person(1, "A", "B", notes="Mail: a@b.de\nzweite Zeile")
     lines = export_gedcom([p], []).splitlines()

@@ -6,6 +6,7 @@ uv run python -m stammbaum.seed --reset    # Datenbank sichern, löschen, neu be
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -67,9 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset and settings.db_path.exists():
         # Sicherheitsnetz: Vor dem Löschen immer eine Sicherung anlegen.
         engine = make_engine(settings.db_url)
-        backup = create_backup(engine, settings.backup_dir)
+        backup = create_backup(engine, settings.backup_dir, settings.photo_dir)
         engine.dispose()
         settings.db_path.unlink()
+        # Fotos gehören zu den gelöschten Personen (Dateinamen enthalten deren IDs).
+        if settings.photo_dir.is_dir():
+            shutil.rmtree(settings.photo_dir)
         print(f"Sicherung angelegt: {backup}")
 
     upgrade_to_head(settings.db_url)

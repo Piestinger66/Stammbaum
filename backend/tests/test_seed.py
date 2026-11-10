@@ -1,4 +1,5 @@
 import json
+import zipfile
 from functools import cache
 
 from stammbaum.config import PROJECT_ROOT
@@ -60,5 +61,12 @@ def test_main_refuses_to_overwrite_and_backs_up_on_reset(tmp_path, monkeypatch):
     monkeypatch.setenv("STAMMBAUM_DATA_DIR", str(tmp_path))
     assert main([]) == 0
     assert main([]) == 1  # Datenbank nicht leer → Abbruch ohne --reset
+    photo = tmp_path / "photos" / "1-abcdef12.jpg"
+    photo.parent.mkdir()
+    photo.write_bytes(b"bild")
     assert main(["--reset"]) == 0
-    assert len(list((tmp_path / "backups").glob("stammbaum-*.db"))) == 1
+    backups = list((tmp_path / "backups").glob("stammbaum-*.zip"))
+    assert len(backups) == 1
+    with zipfile.ZipFile(backups[0]) as archive:
+        assert "photos/1-abcdef12.jpg" in archive.namelist()  # erst gesichert …
+    assert not photo.exists()  # … dann entfernt (gehörte zu den alten Personen)

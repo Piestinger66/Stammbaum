@@ -1,6 +1,6 @@
 // Einziger Zugang des Frontends zur HTTP-API (Spielregel aus docs/design.md).
 import { L } from '../labels.de';
-import type { Family, FamilyInput, Person, PersonInput, Tree } from '../types';
+import type { Crop, Family, FamilyInput, Person, PersonInput, Tree } from '../types';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -43,6 +43,37 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+/** Größte erlaubte Bilddatei – gleicher Wert wie im Backend (services/photos.py). */
+export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+
+/** Vorschaubild zur Foto-Adresse aus dem Backend (`…/photo?v=abc` → `…&size=thumb`). */
+export function thumbUrl(photoUrl: string): string {
+  return `${photoUrl}${photoUrl.includes('?') ? '&' : '?'}size=thumb`;
+}
+
+/** Lädt ein Foto hoch (roher Body, kein Formular) und liefert die aktualisierte Person. */
+export async function uploadPhoto(personId: number, file: Blob): Promise<Person> {
+  if (file.size > MAX_PHOTO_BYTES) {
+    throw new ApiError(413, 'image_too_large', L.photoTooLarge);
+  }
+  const response = await fetch(`/api/persons/${personId}/photo`, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  if (!response.ok) {
+    throw errorFromResponse(response.status, await response.json().catch(() => null));
+  }
+  return (await response.json()) as Person;
+}
+
+export const deletePhoto = (personId: number): Promise<void> =>
+  request('DELETE', `/persons/${personId}/photo`);
+
+/** Ausschnitt fürs Vorschaubild speichern – liefert die Person mit neuer photo_url. */
+export const setPhotoCrop = (personId: number, crop: Crop): Promise<Person> =>
+  request('PUT', `/persons/${personId}/photo/crop`, crop);
 
 export interface Api {
   getTree(): Promise<Tree>;

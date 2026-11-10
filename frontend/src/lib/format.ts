@@ -31,6 +31,12 @@ export function fullName(p: Pick<Person, 'title' | 'given_names' | 'surname'>): 
   return [p.title, p.given_names, p.surname].filter(Boolean).join(' ') || L.unnamed;
 }
 
+/** Initialen für den Foto-Platzhalter: erster Vorname + Nachname, z. B. „AS“; leer → „?“. */
+export function initials(p: Pick<Person, 'given_names' | 'surname'>): string {
+  const first = (s: string) => Array.from(s.trim())[0]?.toUpperCase() ?? '';
+  return first(p.given_names) + first(p.surname) || '?';
+}
+
 export function birthNameSuffix(p: Pick<Person, 'birth_name'>): string {
   return p.birth_name ? `geb. ${p.birth_name}` : '';
 }

@@ -1,13 +1,20 @@
 <script lang="ts">
   import { createBackup, exportGedcom } from '../lib/api/files';
   import { L } from '../lib/labels.de';
+  import type { Person } from '../lib/types';
+  import SearchBox from './SearchBox.svelte';
 
   interface Props {
+    persons: Person[];
+    canExpandAll: boolean;
     onnewperson: () => void;
     onfit: () => void;
+    onexpandall: () => void;
+    onsearchpick: (personId: number) => void;
     onerror: (message: string) => void;
   }
-  let { onnewperson, onfit, onerror }: Props = $props();
+  let { persons, canExpandAll, onnewperson, onfit, onexpandall, onsearchpick, onerror }: Props =
+    $props();
 
   async function run(task: () => Promise<void>) {
     try {
@@ -20,9 +27,11 @@
 
 <header class="toolbar">
   <h1>{L.appTitle}</h1>
+  <SearchBox {persons} onpick={onsearchpick} />
   <div class="actions">
     <button onclick={onnewperson}>{L.newPerson}</button>
     <button onclick={onfit}>{L.fitView}</button>
+    <button onclick={onexpandall} disabled={!canExpandAll}>{L.expandAll}</button>
     <button onclick={() => run(exportGedcom)}>{L.exportGedcom}</button>
     <button onclick={() => run(createBackup)}>{L.backup}</button>
   </div>
@@ -33,6 +42,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
     padding: 0.5rem 1rem;
     background: var(--panel);
     border-bottom: 1px solid var(--card-stroke);

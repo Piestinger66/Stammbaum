@@ -109,7 +109,7 @@ Umsetzungspläne: `docs/plans/`.
 - Geschlecht: männlich / weiblich / divers / unbekannt (GEDCOM M/F/X/U)
 - Geburt: unscharfes Datum + Ort · Tod: unscharfes Datum + Ort
 - Beruf, Anmerkungen (Freitext)
-- Foto: Feld im Modell vorhanden, Upload/Anzeige ab Phase 2
+- Foto: Datei im Datenordner, in der DB nur der Dateiname (Details: Abschnitt 6, „Fotos“)
 
 ### Familie (Verbindung zwischen Personen, wie GEDCOM `FAM`)
 - Partner 1, Partner 2 – **beide optional** (z. B. „Vater unbekannt“)
@@ -160,6 +160,53 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
     nicht. Abhilfe: gespeicherte Positionen in Phase 3.
   - **Kosten:** ~1,5 MB (gzip ~450 kB), wird erst bei Bedarf geladen. Lizenz EPL-2.0 (schwaches
     Copyleft): als unveränderte Bibliothek mit MIT vereinbar; Hinweis in der README.
+
+### Fotos (Plan 3, 2026-11-10)
+
+- **Ablage als Dateien** in `data/photos/` statt als BLOB in SQLite (Entscheidung des Nutzers):
+  Originale bleiben in voller Auflösung, die DB bleibt schlank, GEDCOM kann auf die Datei
+  verweisen (`1 OBJE / 2 FILE photos/…`). Dafür ist die **Sicherung jetzt ein ZIP** (DB + Fotos).
+- Je Foto zwei Dateien: Original und quadratisches Vorschaubild (160 px, JPEG) für die Karte.
+  Ein zufälliger Token im Dateinamen wechselt bei jedem Upload → kein veraltetes Bild im Cache.
+- **Sicherheit:** Format am Inhalt erkannt (Pillow; JPEG/PNG/WebP), höchstens 20 MB und
+  50 Megapixel (Schutz vor Dekompressionsbomben), Größe schon beim Lesen des Request-Bodys
+  begrenzt. Metadaten (EXIF inkl. GPS, XMP) werden entfernt – dafür wird neu kodiert (JPEG/WebP
+  Qualität 95, PNG verlustfrei); die EXIF-Ausrichtung wird vorher angewendet. Dateipfade werden
+  nur aus einem festen Namensmuster gebildet, nie aus Nutzereingaben.
+- Upload als roher Request-Body (`PUT …/photo`) statt Formular → kein `python-multipart` nötig.
+- Karten sind dafür 250 statt 180 px breit; ohne Foto zeigen sie die Initialen.
+- **Bildausschnitt fürs Vorschaubild** (Nachtrag 2026-11-10, nach Test mit echten Porträts: bei
+  Querformat war das Gesicht im 56-px-Kreis kaum zu erkennen): quadratisch, in Pixeln des
+  Originals in der DB gespeichert (`photo_crop_left/top/size`), im Formular per Rahmen wählbar
+  (Maus, Pfeiltasten, Mausrad, Regler; Vorschau rund und groß). Das Original bleibt unverändert.
+  Startausschnitt beim Upload: 2/3 der kürzeren Seite, mittig, oben mit 10 % Abstand – bei
+  Porträts liegt das Gesicht eher oben als in der Bildmitte. Jede Änderung vergibt einen neuen
+  Token (Cache). Automatische Gesichtserkennung bewusst nicht: großes Paket (OpenCV), bei alten
+  Fotos unzuverlässig.
+
+### Zweige ein- und ausblenden (Plan 3)
+
+Je Karte ein Schalter für Vorfahren (oben) und Nachkommen (unten), rechts statt mittig, weil
+mittig die Linien ansetzen. Weil der Stammbaum ein Graph ist, gilt eine graphbasierte Regel
+(`frontend/src/lib/tree/collapse.ts`):
+
+1. Einklappen schneidet Kanten: Nachkommen = Familie→Kind-Kanten der eigenen Familien,
+   Vorfahren = Kanten zu den Herkunftsfamilien. Jede Schnittkante zeigt zur abgeschnittenen Seite.
+2. Sichtbar sind die Teile des Graphen, in die keine Schnittkante hineinzeigt. Dadurch
+   verschwinden auch Eingeheiratete samt ihren Eltern und verschachtelt eingeklappte Zweige.
+3. Widerspruch (z. B. Opa-Nachkommen und Vater-Vorfahren): die zuletzt geklappte Person gewinnt.
+4. Gibt es einen zweiten Weg (Heirat unter Verwandten), verbirgt der Schnitt nichts („+0“).
+
+Das Ergebnis ist ein gefilterter `Tree` – Layout und Zeichnung bleiben unverändert. Der Zustand
+liegt im `localStorage` des Browsers (Phase 3 überführt ihn in gespeicherte Ansichten). Bekannt:
+ELK ordnet nach jedem Klappen neu an.
+
+### Suche (Plan 3)
+
+Im Browser über Vor-, Nach- und Geburtsname sowie Titel; Groß-/Kleinschreibung, Akzente und
+Umlaute egal (ä → a, ß → ss). „Mueller“ findet „Müller“ bewusst nicht (zu viele Fehltreffer).
+Ein Treffer klappt verdeckende Zweige auf (nur die nötigen), wählt die Person aus und zentriert sie.
+`Strg+F` öffnet die App-Suche statt der Browsersuche.
 
 ---
 

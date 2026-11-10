@@ -26,6 +26,13 @@ Voraussetzungen: [uv](https://docs.astral.sh/uv/) und Node.js (LTS) mit npm
 
 Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 
+## Daten und Sicherung
+
+Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`):
+`stammbaum.db` (Datenbank) und `photos/` (Fotos). „Sicherung erstellen“ legt ein ZIP mit
+beidem in `data/backups/` ab und bietet es zum Herunterladen an. Zum Wiederherstellen das ZIP
+bei gestopptem Server in `data/` entpacken.
+
 ## Bekannte Grenzen
 
 Die App hat **keine Anmeldung** und lauscht nur auf `127.0.0.1`. Sie darf in dieser Form

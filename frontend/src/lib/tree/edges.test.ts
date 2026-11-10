@@ -4,7 +4,7 @@ import type { Tree } from '../types';
 import { familyPaths } from './edges';
 import { CARD_H, CARD_W, type Layout } from './layout';
 
-const person = (id: number) => ({ ...blankPerson(), id, warnings: [] });
+const person = (id: number) => ({ ...blankPerson(), id, warnings: [], photo_url: null, photo_crop: null });
 const tree: Tree = {
   persons: [person(1), person(2), person(3)],
   families: [

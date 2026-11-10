@@ -36,7 +36,7 @@ export function emptyFamily(overrides: Partial<FamilyInput> = {}): FamilyInput {
 }
 
 export function toPersonInput(person: Person): PersonInput {
-  const { id: _id, warnings: _warnings, ...input } = person;
+  const { id: _id, warnings: _warnings, photo_url: _url, photo_crop: _crop, ...input } = person;
   return input;
 }
 

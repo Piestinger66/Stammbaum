@@ -39,6 +39,17 @@ export interface PersonInput {
 export interface Person extends PersonInput {
   id: number;
   warnings: Warning[];
+  /** Adresse des Originalfotos (mit Versionsparameter) oder null. Nur lesend. */
+  photo_url: string | null;
+  /** Ausschnitt fürs Vorschaubild (Pixel des Originals); null bei älteren Uploads. */
+  photo_crop: Crop | null;
+}
+
+/** Quadratischer Bildausschnitt in Pixeln des Originalfotos. */
+export interface Crop {
+  left: number;
+  top: number;
+  size: number;
 }
 
 export interface ChildLink {

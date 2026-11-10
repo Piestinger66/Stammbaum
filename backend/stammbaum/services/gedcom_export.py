@@ -12,6 +12,7 @@ from collections import defaultdict
 from stammbaum.db.models import Family, Person
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.services.gedcom_dates import format_gedcom_date
+from stammbaum.services.photos import is_valid_photo_name
 
 SEX = {"M": "M", "F": "F", "X": "U", "U": "U"}
 # "birth" ist der Standard und wird nicht geschrieben.
@@ -86,6 +87,11 @@ def _person(
         lines.append(f"1 OCCU {_escape(person.occupation)}")
     if person.notes:
         _note(lines, person.notes)
+    if is_valid_photo_name(person.photo_path):
+        # Relativer Pfad wie im ZIP der Sicherung (photos/…). 5.5.1 kennt "png"/"webp" nicht
+        # offiziell als FORM; gängige Programme lesen sie trotzdem.
+        lines += ["1 OBJE", f"2 FILE photos/{person.photo_path}"]
+        lines.append(f"3 FORM {person.photo_path.rsplit('.', 1)[1]}")
     for family_id in spouse_in.get(person.id, []):
         lines.append(f"1 FAMS {_family_ref(family_id)}")
     for family_id, relation in child_in.get(person.id, []):

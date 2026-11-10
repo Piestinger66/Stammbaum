@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from stammbaum.api import families, files, persons, tree
+from stammbaum.api import families, files, persons, photos, tree
 from stammbaum.config import Settings, load_settings
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
@@ -47,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(persons.router)
+    app.include_router(photos.router)
     app.include_router(families.router)
     app.include_router(tree.router)
     app.include_router(files.router)
