@@ -144,6 +144,7 @@ class ViewOut(BaseModel):
 
 class ViewDetail(ViewOut):
     positions: list[Position] = []
+    texts: list["TextOut"] = []
 
 
 class ViewCreate(BaseModel):
@@ -159,3 +160,37 @@ class ViewUpdate(BaseModel):
     name: ViewName | None = None
     style: StyleId | None = None
     collapse: Collapse | None = None
+
+
+TextSize = Literal["small", "medium", "large"]
+TextAlign = Literal["left", "center", "right"]
+FreeText = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
+class TextIn(BaseModel):
+    """Freier Text einer Ansicht; Zeilenumbrüche bleiben erhalten."""
+
+    x: Coordinate
+    y: Coordinate
+    text: FreeText
+    size: TextSize = "medium"
+    bold: bool = False
+    italic: bool = False
+    color: HexColor | None = None
+    framed: bool = False
+    align: TextAlign = "left"
+
+    @model_validator(mode="after")
+    def _not_blank(self) -> "TextIn":
+        if not self.text.strip():
+            raise ValueError("Der Text darf nicht leer sein.")
+        return self
+
+
+class TextOut(TextIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+ViewDetail.model_rebuild()  # Vorwärtsverweis auf TextOut

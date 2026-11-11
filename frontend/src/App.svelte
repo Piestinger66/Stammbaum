@@ -6,6 +6,8 @@
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
   import ViewsPanel from './components/ViewsPanel.svelte';
+  import TextPanel from './components/TextPanel.svelte';
+  import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
   import { getAppearance, saveAppearance } from './lib/api/settings';
   import * as viewsApi from './lib/api/views';
@@ -43,11 +45,12 @@
     merge,
     placeMissing,
     rowStep,
+    snap,
     toList,
     toPositions,
     type Positions,
   } from './lib/tree/positions';
-  import type { Tree, View } from './lib/types';
+  import type { Tree, View, ViewText } from './lib/types';
 
   type Selection =
     | { kind: 'person'; id: number }
@@ -55,6 +58,7 @@
     | { kind: 'new' }
     | { kind: 'appearance' }
     | { kind: 'views' }
+    | { kind: 'text'; id: number }
     | null;
 
   let tree = $state<Tree>({ persons: [], families: [] });
@@ -122,7 +126,12 @@
 
   /** Positionen der aktuellen Ansicht. `null` = noch nicht geladen. */
   let positions = $state.raw<Positions | null>(null);
-  const history = createHistory<Positions>();
+  // Rückgängig/Wiederholen gemeinsam für Karten und freie Texte (nur Positionen).
+  type Point = { x: number; y: number };
+  type Change = { persons?: Positions; texts?: Map<number, Point> };
+  const history = createHistory<Change>();
+  /** Freie Texte der aktuellen Ansicht (Plan 6, Schritt 3). */
+  let texts = $state<ViewText[]>([]);
   let needsFit = false;
 
   let collapse = $state<CollapseState>(EMPTY_COLLAPSE);
@@ -158,6 +167,7 @@
       if (viewId !== id) return; // inzwischen andere Ansicht gewählt
       collapse = view.collapse;
       positions = toPositions(view.positions);
+      texts = view.texts;
       needsFit = true;
     } catch (e) {
       showError(e);
@@ -187,7 +197,7 @@
         const old = positions.get(id);
         if (old) before.set(id, old);
       }
-      history.push({ before, after: part });
+      history.push({ before: { persons: before }, after: { persons: part } });
     }
     positions = merge(positions, part);
     persist(part);
@@ -228,9 +238,56 @@
   });
 
   function undo(redo: boolean) {
-    const part = redo ? history.redo() : history.undo();
-    if (part) applyPositions(part);
+    const change = redo ? history.redo() : history.undo();
+    if (change?.persons) applyPositions(change.persons);
+    if (change?.texts) moveTexts(change.texts);
   }
+
+  // --- Freie Texte ----------------------------------------------------------------------
+  async function saveText(next: ViewText) {
+    texts = texts.map((t) => (t.id === next.id ? next : t));
+    const id = viewId;
+    if (id === null) return;
+    try {
+      await viewsApi.updateText(id, next.id, next);
+    } catch (e) {
+      showError(e);
+      selectView(id); // Stand des Backends wiederherstellen
+    }
+  }
+  function moveTexts(moves: Map<number, Point>) {
+    for (const [id, p] of moves) {
+      const t = texts.find((x) => x.id === id);
+      if (t) saveText({ ...t, ...p });
+    }
+  }
+  async function addText() {
+    const id = viewId;
+    const center = treeView?.viewCenter() ?? { x: 0, y: 0 };
+    if (id === null) return;
+    try {
+      const created = await viewsApi.createText(id, { ...NEW_TEXT, x: snap(center.x), y: snap(center.y) });
+      texts = [...texts, created];
+      selection = { kind: 'text', id: created.id };
+    } catch (e) {
+      showError(e);
+    }
+  }
+  async function removeText(textId: number) {
+    const id = viewId;
+    if (id === null) return;
+    try {
+      await viewsApi.deleteText(id, textId);
+      texts = texts.filter((t) => t.id !== textId);
+      selection = null;
+    } catch (e) {
+      showError(e);
+    }
+  }
+  const selectedText = $derived.by(() => {
+    const sel = selection;
+    return sel?.kind === 'text' ? texts.find((t) => t.id === sel.id) : undefined;
+  });
 
   function onkeydown(e: KeyboardEvent) {
     // In Eingabefeldern gehören Esc und Strg+Z dem Feld.
@@ -260,6 +317,11 @@
       // die Ebenenabstände an die neue Darstellung anpassen.
       if (positions && positions.size > 0) {
         history.clear(); // alte Schritte passen nicht mehr zur gespiegelten Anordnung
+        // Texte gleich mitspiegeln (gleiche Achse wie die Karten), sonst stünden sie daneben.
+        const ys = [...positions.values()].map((p) => p.y);
+        const top = Math.min(...ys);
+        const bottom = Math.max(...ys);
+        moveTexts(new Map(texts.map((t) => [t.id, { x: t.x, y: snap(top + (bottom - t.y) * factor) }])));
         applyPositions(flip(positions, factor));
       }
       needsFit = true;
@@ -387,7 +449,7 @@
     if (positions) positions = merge(positions, changes);
   };
   const onmoved = (from: Positions, to: Positions) => {
-    history.push({ before: from, after: to });
+    history.push({ before: { persons: from }, after: { persons: to } });
     persist(to);
   };
 
@@ -408,6 +470,7 @@
     onselectview={selectView}
     onviews={() => (selection = { kind: 'views' })}
     onrearrange={() => arrange(true)}
+    onaddtext={addText}
     canExpandAll={!isEmpty(collapse)}
     onnewperson={() => (selection = { kind: 'new' })}
     onappearance={() => (selection = { kind: 'appearance' })}
@@ -454,6 +517,15 @@
         }}
         {marked}
         onmarktoggle={(id) => (marked = toggleMark(marked, id))}
+        {texts}
+        selectedTextId={selection?.kind === 'text' ? selection.id : null}
+        onselecttext={(id) => (selection = { kind: 'text', id })}
+        ontextmove={(id, x, y) => (texts = texts.map((t) => (t.id === id ? { ...t, x, y } : t)))}
+        ontextmoved={(id, from, to) => {
+          history.push({ before: { texts: new Map([[id, from]]) }, after: { texts: new Map([[id, to]]) } });
+          const t = texts.find((x) => x.id === id);
+          if (t) saveText({ ...t, ...to });
+        }}
         onmark={(ids, add) => (marked = new Set(add ? [...marked, ...ids] : ids))}
       />
       {#if loading}
@@ -471,6 +543,15 @@
           onstyle={changeStyle}
           onpreview={(next) => (appearance = next)}
           onsave={storeAppearance}
+          onclose={() => (selection = null)}
+        />
+      </aside>
+    {:else if selectedText}
+      <aside>
+        <TextPanel
+          text={selectedText}
+          onchange={saveText}
+          ondelete={() => removeText(selectedText.id)}
           onclose={() => (selection = null)}
         />
       </aside>

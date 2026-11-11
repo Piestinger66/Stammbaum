@@ -8,6 +8,9 @@
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
   import type { Positions } from '../lib/tree/positions';
   import { cardsInRect, moveGroup, type Rect } from '../lib/tree/group';
+  import { alignLines, LINE_HEIGHT, textBox } from '../lib/tree/texts';
+  import { snap } from '../lib/tree/positions';
+  import type { ViewText } from '../lib/types';
   import type { Focus } from '../lib/tree/focus';
   import type { Tree } from '../lib/types';
   import PersonCard from './PersonCard.svelte';
@@ -35,6 +38,13 @@
     onmarktoggle?: (personId: number) => void;
     /** Rahmen mit Umschalt aufgezogen: diese Karten markieren (add = zur Markierung hinzu). */
     onmark?: (personIds: number[], add: boolean) => void;
+    /** Freie Texte der Ansicht (Plan 6, Schritt 3). */
+    texts?: ViewText[];
+    selectedTextId?: number | null;
+    onselecttext?: (id: number) => void;
+    /** Text wird gezogen (laufend) bzw. losgelassen (für Rückgängig und Speichern). */
+    ontextmove?: (id: number, x: number, y: number) => void;
+    ontextmoved?: (id: number, from: Point, to: Point) => void;
     /** Fokus der ausgewählten Person: alles außerhalb wird blass (null = kein Fokus). */
     focus?: Focus | null;
     /** Klick auf eine freie Stelle (nicht auf Karte oder Knotenpunkt). */
@@ -58,7 +68,13 @@
     marked = new Set<number>(),
     onmarktoggle,
     onmark,
+    texts = [],
+    selectedTextId = null,
+    onselecttext,
+    ontextmove,
+    ontextmoved,
   }: Props = $props();
+  type Point = { x: number; y: number };
 
   let svg: SVGSVGElement;
   let view = $state<View>({ x: 40, y: 40, scale: 1 });
@@ -68,7 +84,8 @@
   type Mode =
     | { kind: 'pan' }
     | { kind: 'cards'; anchor: number; from: Positions; to: Positions }
-    | { kind: 'band'; start: { x: number; y: number }; add: boolean };
+    | { kind: 'band'; start: { x: number; y: number }; add: boolean }
+    | { kind: 'text'; id: number; from: Point; to: Point };
   let drag: { x: number; y: number; moved: boolean; mode: Mode } | null = null;
   let suppressClick = false;
   /** Strg beim letzten Drücken auf eine Karte → Klick markiert statt auszuwählen. */
@@ -91,6 +108,12 @@
   const orderedPaths = $derived(
     focus === null ? paths : [...paths].sort((a, b) => rank(a.key) - rank(b.key)),
   );
+
+  /** Mitte des sichtbaren Ausschnitts in Baum-Koordinaten (z. B. für einen neuen Text). */
+  export function viewCenter(): Point {
+    const box = svg.getBoundingClientRect();
+    return toWorld(box.left + box.width / 2, box.top + box.height / 2);
+  }
 
   /** Ganzen Baum einpassen – wird von außen über bind:this aufgerufen. */
   export function fit() {
@@ -123,8 +146,15 @@
     const target = (e.target as Element).closest('[data-person-id]');
     const id = Number(target?.getAttribute('data-person-id'));
     ctrlClick = target !== null && (e.ctrlKey || e.metaKey);
+    const textTarget = (e.target as Element).closest('[data-text-id]');
+    const freeText = textTarget
+      ? texts.find((t) => t.id === Number(textTarget.getAttribute('data-text-id')))
+      : undefined;
     let mode: Mode = { kind: 'pan' };
-    if (target && ondragmove) {
+    if (freeText && ontextmove) {
+      const from = { x: freeText.x, y: freeText.y };
+      mode = { kind: 'text', id: freeText.id, from, to: from };
+    } else if (target && ondragmove) {
       // Markierte Karte gezogen → alle markierten (sichtbaren) wandern mit.
       const ids = marked.has(id) ? marked : new Set([id]);
       const from: Positions = new Map(
@@ -166,6 +196,15 @@
       }
       return;
     }
+    if (mode.kind === 'text') {
+      const place = (v: number) => (e.altKey ? Math.round(v) : snap(v));
+      const to = { x: place(mode.from.x + dx / view.scale), y: place(mode.from.y + dy / view.scale) };
+      if (to.x !== mode.to.x || to.y !== mode.to.y) {
+        mode.to = to;
+        ontextmove?.(mode.id, to.x, to.y);
+      }
+      return;
+    }
     if (mode.kind === 'band') {
       const end = toWorld(e.clientX, e.clientY);
       band = { x1: mode.start.x, y1: mode.start.y, x2: end.x, y2: end.y };
@@ -181,13 +220,14 @@
     const mode = drag?.moved ? drag.mode : null;
     drag = null;
     if (mode?.kind === 'cards' && mode.to !== mode.from) ondragend?.(mode.from, mode.to);
+    if (mode?.kind === 'text' && mode.to !== mode.from) ontextmoved?.(mode.id, mode.from, mode.to);
     if (mode?.kind === 'band' && band) onmark?.(cardsInRect(layout, band), mode.add);
     band = null;
   }
 
   /** Klick ins Leere (auch auf Linien) – nicht nach dem Ziehen der Ansicht. */
   function onclick(e: MouseEvent) {
-    if ((e.target as Element).closest('[data-person-id], .junction')) return;
+    if ((e.target as Element).closest('[data-person-id], [data-text-id], .junction')) return;
     if (suppressClick) {
       suppressClick = false;
       return;
@@ -269,6 +309,34 @@
         />
       {/if}
     {/each}
+    {#each texts as t (t.id)}
+      {@const box = textBox(t)}
+      {@const line0 = alignLines(t.align, box)}
+      <g
+        class="free-text"
+        class:selected={t.id === selectedTextId}
+        data-text-id={t.id}
+        transform="translate({t.x} {t.y})"
+        role="button"
+        tabindex="0"
+        aria-label={t.text}
+        onclick={clickUnlessDragged(() => onselecttext?.(t.id))}
+        onkeydown={(e) => e.key === 'Enter' && onselecttext?.(t.id)}
+      >
+        <rect class="text-hit" class:framed={t.framed} width={box.width} height={box.height} rx="6" />
+        <text
+          font-size={box.fontSize}
+          font-weight={t.bold ? 700 : 400}
+          font-style={t.italic ? 'italic' : 'normal'}
+          text-anchor={line0.anchor}
+          style:fill={t.color ?? 'var(--text)'}
+        >
+          {#each box.lines as line, i (i)}
+            <tspan x={line0.x} y={box.padding + box.fontSize * (0.95 + i * LINE_HEIGHT)}>{line || ' '}</tspan>
+          {/each}
+        </text>
+      </g>
+    {/each}
     {#if band}
       <rect
         class="band"
@@ -283,6 +351,12 @@
 </svg>
 
 <style>
+  .free-text { cursor: move; outline: none; }
+  .text-hit { fill: transparent; stroke: none; }
+  .text-hit.framed { fill: var(--card-fill); stroke: var(--card-stroke); stroke-width: 1.2; }
+  .free-text.selected .text-hit, .free-text:focus-visible .text-hit {
+    stroke: var(--selected); stroke-width: 2; stroke-dasharray: 6 3;
+  }
   .band { fill: var(--selected); fill-opacity: 0.08; stroke: var(--selected); stroke-dasharray: 6 4; }
   /* user-select: Ziehen von Karten/Ansicht soll keinen Text markieren */
   .tree {

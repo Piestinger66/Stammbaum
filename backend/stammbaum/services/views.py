@@ -5,9 +5,18 @@ from typing import get_args
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from stammbaum.db.models import Person, Setting, View, ViewPosition
+from stammbaum.db.models import Person, Setting, View, ViewPosition, ViewText
 from stammbaum.errors import DomainError, NotFoundError
-from stammbaum.schemas import Collapse, Position, StyleId, ViewCreate, ViewDetail, ViewUpdate
+from stammbaum.schemas import (
+    Collapse,
+    Position,
+    StyleId,
+    TextIn,
+    TextOut,
+    ViewCreate,
+    ViewDetail,
+    ViewUpdate,
+)
 from stammbaum.services.settings import APPEARANCE_KEY
 
 DEFAULT_VIEW_NAME = "Ganzer Baum"
@@ -48,9 +57,17 @@ def _positions(session: Session, view_id: int) -> list[ViewPosition]:
     return list(session.scalars(query.order_by(ViewPosition.person_id)))
 
 
+def _texts(session: Session, view_id: int) -> list[ViewText]:
+    query = select(ViewText).where(ViewText.view_id == view_id).order_by(ViewText.id)
+    return list(session.scalars(query))
+
+
 def view_detail(session: Session, view: View) -> ViewDetail:
     positions = [Position.model_validate(p) for p in _positions(session, view.id)]
-    return ViewDetail.model_validate(view).model_copy(update={"positions": positions})
+    texts = [TextOut.model_validate(t) for t in _texts(session, view.id)]
+    return ViewDetail.model_validate(view).model_copy(
+        update={"positions": positions, "texts": texts}
+    )
 
 
 def create_view(session: Session, data: ViewCreate) -> View:
@@ -71,6 +88,9 @@ def create_view(session: Session, data: ViewCreate) -> View:
                     view_id=view.id, person_id=p.person_id, x=p.x, y=p.y, generation=p.generation
                 )
             )
+        for t in _texts(session, source.id):
+            copied = TextIn.model_validate(t, from_attributes=True)
+            session.add(ViewText(view_id=view.id, **copied.model_dump()))
     session.commit()
     return view
 
@@ -105,4 +125,35 @@ def save_positions(session: Session, view_id: int, positions: list[Position]) ->
         raise DomainError("unknown_person", f"Unbekannte Person(en): {unknown}")
     for p in positions:
         session.merge(ViewPosition(view_id=view_id, **p.model_dump()))
+    session.commit()
+
+
+# --- Freie Texte (Plan 6, Schritt 3) ---------------------------------------------------
+
+
+def _get_text(session: Session, view_id: int, text_id: int) -> ViewText:
+    text = session.get(ViewText, text_id)
+    if text is None or text.view_id != view_id:
+        raise NotFoundError("Text", text_id)
+    return text
+
+
+def create_text(session: Session, view_id: int, data: TextIn) -> ViewText:
+    get_view(session, view_id)
+    text = ViewText(view_id=view_id, **data.model_dump())
+    session.add(text)
+    session.commit()
+    return text
+
+
+def update_text(session: Session, view_id: int, text_id: int, data: TextIn) -> ViewText:
+    text = _get_text(session, view_id, text_id)
+    for name, value in data.model_dump().items():
+        setattr(text, name, value)
+    session.commit()
+    return text
+
+
+def delete_text(session: Session, view_id: int, text_id: int) -> None:
+    session.delete(_get_text(session, view_id, text_id))
     session.commit()

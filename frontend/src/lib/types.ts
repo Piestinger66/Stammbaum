@@ -96,6 +96,27 @@ export interface ViewPosition {
   generation: number;
 }
 
+/** Freier Text auf der Zeichenfläche einer Ansicht (Plan 6, Schritt 3). */
+export interface TextInput {
+  x: number;
+  y: number;
+  text: string;
+  size: 'small' | 'medium' | 'large';
+  bold: boolean;
+  italic: boolean;
+  /** null = Schriftfarbe der Darstellung */
+  color: string | null;
+  /** Rahmen mit Hintergrund */
+  framed: boolean;
+  /** Waagerechte Ausrichtung der Zeilen */
+  align: 'left' | 'center' | 'right';
+}
+
+export interface ViewText extends TextInput {
+  id: number;
+}
+
 export interface ViewDetail extends View {
   positions: ViewPosition[];
+  texts: ViewText[];
 }

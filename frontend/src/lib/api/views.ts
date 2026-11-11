@@ -1,7 +1,7 @@
 // Gespeicherte Ansichten (Plan 5): Darstellung, Klapp-Zustand und Kartenpositionen.
 import type { StyleId } from '../theme/styles';
 import type { CollapseState } from '../tree/collapse';
-import type { View, ViewDetail, ViewPosition } from '../types';
+import type { TextInput, View, ViewDetail, ViewPosition, ViewText } from '../types';
 import { request } from './client';
 
 export const listViews = (): Promise<View[]> => request('GET', '/views');
@@ -24,3 +24,12 @@ export const deleteView = (id: number): Promise<void> => request('DELETE', `/vie
 /** Setzt die genannten Positionen; nicht genannte bleiben im Backend unverändert. */
 export const savePositions = (id: number, positions: ViewPosition[]): Promise<void> =>
   request('PUT', `/views/${id}/positions`, positions);
+
+export const createText = (viewId: number, text: TextInput): Promise<ViewText> =>
+  request('POST', `/views/${viewId}/texts`, text);
+
+export const updateText = (viewId: number, id: number, text: TextInput): Promise<ViewText> =>
+  request('PUT', `/views/${viewId}/texts/${id}`, text);
+
+export const deleteText = (viewId: number, id: number): Promise<void> =>
+  request('DELETE', `/views/${viewId}/texts/${id}`);

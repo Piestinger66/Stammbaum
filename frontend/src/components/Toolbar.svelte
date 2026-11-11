@@ -11,6 +11,7 @@
     onselectview: (id: number) => void;
     onviews: () => void;
     onrearrange: () => void;
+    onaddtext: () => void;
     canExpandAll: boolean;
     onnewperson: () => void;
     onappearance: () => void;
@@ -28,6 +29,7 @@
     onselectview,
     onviews,
     onrearrange,
+    onaddtext,
     canExpandAll,
     onnewperson,
     onappearance,
@@ -64,6 +66,7 @@
     <button onclick={onviews}>{L.views}</button>
     <button onclick={onrearrange} title={L.rearrangeHint}>{L.rearrange}</button>
     <button onclick={onnewperson}>{L.newPerson}</button>
+    <button onclick={onaddtext}>{L.addText}</button>
     <button onclick={onfit} title={L.fitViewHint}>{L.fitView}</button>
     <button onclick={onexpandall} disabled={!canExpandAll}>{L.expandAll}</button>
     <button onclick={onappearance}>{L.appearance}</button>

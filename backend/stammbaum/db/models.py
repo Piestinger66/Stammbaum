@@ -120,3 +120,22 @@ class ViewPosition(Base):
     x: Mapped[float] = mapped_column()
     y: Mapped[float] = mapped_column()
     generation: Mapped[int] = mapped_column(default=0)
+
+
+class ViewText(Base):
+    """Freier Text auf der Zeichenfläche einer Ansicht (Plan 6, Schritt 3)."""
+
+    __tablename__ = "view_text"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    view_id: Mapped[int] = mapped_column(ForeignKey("view.id", ondelete="CASCADE"), index=True)
+    x: Mapped[float] = mapped_column()  # linke obere Ecke
+    y: Mapped[float] = mapped_column()
+    text: Mapped[str] = mapped_column(Text)
+    size: Mapped[str] = mapped_column(String(10), default="medium")  # small | medium | large
+    bold: Mapped[bool] = mapped_column(default=False)
+    italic: Mapped[bool] = mapped_column(default=False)
+    color: Mapped[str | None] = mapped_column(String(7))  # None = Schriftfarbe der Darstellung
+    framed: Mapped[bool] = mapped_column(default=False)  # Rahmen mit Hintergrund
+    # left | center | right; server_default, damit bestehende Zeilen beim Upgrade einen Wert haben
+    align: Mapped[str] = mapped_column(String(10), default="left", server_default="left")

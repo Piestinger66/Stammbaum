@@ -61,7 +61,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
       Später denkbar: ganzer Zweig (alle Vorfahren/Nachkommen), z. B. mit Umschalttaste
 - [x] Freies Verschieben von Gruppen (Strg+Klick, Rahmen mit Umschalt)
 - [ ] Editierfunktionen für ganze Gruppen
-- [ ] Freie Platzierung von Texten
+- [x] Freie Platzierung von Texten (je Ansicht; Größe, Ausrichtung, Fett/Kursiv, Farbe, Rahmen)
 - [ ] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
 - [ ] Bild der aktuellen Ansicht erzeugen (PNG / SVG / PDF)
 

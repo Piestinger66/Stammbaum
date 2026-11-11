@@ -117,6 +117,19 @@ Das automatische Anordnen beim Anlegen lässt sich nicht mit Strg+Z zurücknehme
 - Ein normaler Klick auf eine Karte, ein Klick ins Leere oder **Esc** hebt die Markierung auf.
 - Markiert werden nur sichtbare Karten; eingeklappte Zweige bleiben, wo sie sind.
 
+### Freie Texte
+
+- **„Text hinzufügen“** legt einen Text in der Mitte des sichtbaren Ausschnitts an und öffnet
+  rechts das Formular. Texte gehören nur zur **aktuellen Ansicht**; beim Duplizieren einer Ansicht
+  werden sie mitkopiert.
+- Im Formular: **Text** (mehrzeilig, wird beim Verlassen des Feldes übernommen), **Größe** (Klein,
+  Mittel, Groß), **Ausrichtung** (Links, Mitte, Rechts), **Fett**, **Kursiv**, **Rahmen mit Hintergrund** und **Eigene Farbe** (sonst gilt
+  die Schriftfarbe der Darstellung). Jede Änderung wird sofort gespeichert.
+- **Verschieben** durch Ziehen, mit Raster (Alt = frei) und Strg+Z wie bei Karten. Texte werden
+  nicht mit Kartengruppen zusammen markiert.
+- **Klick auf einen Text** öffnet ihn wieder zum Bearbeiten; dort lässt er sich auch löschen.
+- Beim Wechsel Klassisch ↔ Äste werden Texte mit den Karten gespiegelt.
+
 ### Neu anordnen
 
 Ordnet alle Karten der aktuellen Ansicht automatisch neu an. Deine eigenen Verschiebungen in

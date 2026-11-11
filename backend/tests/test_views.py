@@ -166,3 +166,73 @@ def test_backup_contains_views(client, tmp_path):
     finally:
         connection.close()
     assert name == "Wandbild"
+
+
+TEXT = {
+    "x": 10,
+    "y": 20,
+    "text": "Familie Berger\nWandbild 2026",
+    "size": "large",
+    "bold": True,
+    "italic": False,
+    "color": None,
+    "framed": False,
+    "align": "center",
+}
+
+
+def test_text_create_update_delete(client):
+    view_id = default_view_id(client)
+    response = client.post(f"{URL}/{view_id}/texts", json=TEXT)
+    assert response.status_code == 201
+    created = response.json()
+    assert {k: created[k] for k in TEXT} == {**TEXT, "x": 10.0, "y": 20.0}
+    assert client.get(f"{URL}/{view_id}").json()["texts"] == [created]
+
+    changed = {**TEXT, "x": 50, "text": "Neu", "color": "#AA0000", "framed": True}
+    updated = client.put(f"{URL}/{view_id}/texts/{created['id']}", json=changed).json()
+    assert updated["text"] == "Neu"
+    assert updated["color"] == "#aa0000"
+    assert updated["framed"] is True
+
+    assert client.delete(f"{URL}/{view_id}/texts/{created['id']}").status_code == 204
+    assert client.get(f"{URL}/{view_id}").json()["texts"] == []
+
+
+def test_text_defaults(client):
+    view_id = default_view_id(client)
+    created = client.post(f"{URL}/{view_id}/texts", json={"x": 0, "y": 0, "text": "Hallo"}).json()
+    assert (created["size"], created["bold"], created["italic"]) == ("medium", False, False)
+    assert (created["color"], created["framed"], created["align"]) == (None, False, "left")
+
+
+def test_text_validation(client):
+    view_id = default_view_id(client)
+    invalid = [
+        {**TEXT, "text": "   "},
+        {**TEXT, "text": "x" * 2001},
+        {**TEXT, "size": "riesig"},
+        {**TEXT, "color": "rot"},
+        {**TEXT, "align": "justify"},
+    ]
+    for body in invalid:
+        assert client.post(f"{URL}/{view_id}/texts", json=body).status_code == 422, body
+
+
+def test_text_of_other_view_is_404(client):
+    view_id = default_view_id(client)
+    other = client.post(URL, json={"name": "Zweite"}).json()["id"]
+    text_id = client.post(f"{URL}/{view_id}/texts", json=TEXT).json()["id"]
+    assert client.put(f"{URL}/{other}/texts/{text_id}", json=TEXT).status_code == 404
+    assert client.delete(f"{URL}/{other}/texts/{text_id}").status_code == 404
+    assert client.post(f"{URL}/999/texts", json=TEXT).status_code == 404
+
+
+def test_texts_are_copied_and_deleted_with_view(client):
+    view_id = default_view_id(client)
+    client.post(f"{URL}/{view_id}/texts", json=TEXT)
+    copy = client.post(URL, json={"name": "Kopie", "copy_from": view_id}).json()
+    assert [t["text"] for t in copy["texts"]] == [TEXT["text"]]
+    assert client.delete(f"{URL}/{copy['id']}").status_code == 204
+    # Original behält seinen Text
+    assert len(client.get(f"{URL}/{view_id}").json()["texts"]) == 1

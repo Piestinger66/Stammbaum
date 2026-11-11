@@ -12,7 +12,7 @@ Schritt wird vor der Umsetzung kurz abgestimmt (Detailfragen mit Empfehlung) und
 1. [x] **Fokus-Hervorhebung** der ausgewählten Person (Entscheidungen siehe unten)
 2. [x] Gruppen verschieben (mehrere Karten gemeinsam)
 3. [ ] Editierfunktionen für ganze Gruppen
-4. [ ] Freie Texte auf der Zeichenfläche
+4. [x] Freie Texte auf der Zeichenfläche
 5. [ ] Hintergrundbild je Ansicht
 6. [ ] Bild der aktuellen Ansicht exportieren (PNG / SVG / PDF)
 
@@ -53,6 +53,18 @@ die anderen gehen denselben Weg. Ein Gruppenzug = ein Rückgängig-Schritt.
 - [x] Im Browser: Strg+Klick, Gruppenzug, Strg+Z, Esc geprüft; Rahmen nur mit nachgestellten
       Zeiger-Ereignissen (das Testwerkzeug schickt Umschalt beim Ziehen nicht mit)
 
+## Schritt 4: Freie Texte
+
+**Entscheidungen des Nutzers (2026-11-11):** Texte **je Ansicht**; Gestaltung **Größe** (3 Stufen),
+**Fett/Kursiv**, **eigene Farbe**, **Rahmen mit Hintergrund**; Bearbeiten in der **Seitenleiste**.
+
+- [x] Backend: Tabelle `view_text` (Migration `f4dec0993396`), `POST/PUT/DELETE
+      /api/views/{id}/texts`, Texte in `GET /api/views/{id}`, beim Duplizieren mitkopiert (+ Tests)
+- [x] `lib/tree/texts.ts` (+ Test): Schriftgrößen, geschätzte Kastengröße (SVG misst nicht vorab)
+- [x] `TreeView`: Texte zeichnen (Zeilen als tspan, Rahmen), ziehen mit Raster; `TextPanel.svelte`
+- [x] `App.svelte`: Texte laden/anlegen/ändern/löschen; Rückgängig gemeinsam mit Karten
+- [x] Im Browser geprüft: anlegen, zweizeilig, Groß/Fett/Rahmen, ziehen, Strg+Z, Speichern
+
 ## Abweichungen
 
 - Schritt 1: Zusätzlich hebt **Esc** die Hervorhebung auf (Tastatur-Gegenstück zum Klick ins
@@ -61,3 +73,8 @@ die anderen gehen denselben Weg. Ein Gruppenzug = ein Rückgängig-Schritt.
 - Schritt 2: `setPointerCapture` abgesichert (wirft, wenn der Zeiger nicht mehr aktiv ist).
   Drag-Schnittstelle von TreeView auf Positionen-Maps umgestellt (`ondragmove(changes)`,
   `ondragend(from, to)`), damit Einzel- und Gruppenzug denselben Weg nehmen.
+- Schritt 4: Texte werden (noch) nicht mit Kartengruppen markiert. Rückgängig-Verlauf auf
+  `{ persons?, texts? }` verallgemeinert. Beim Wechsel Klassisch ↔ Äste werden Texte mitgespiegelt
+  (nicht im Plan, sonst stünden sie neben den falschen Karten).
+- Schritt 4, Nachtrag (Nutzerwunsch): **Ausrichtung** Links/Mitte/Rechts (Spalte `align`,
+  Migration `0ef49b45b0a7` mit Standard „left“ für bestehende Texte).
