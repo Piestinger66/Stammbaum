@@ -18,6 +18,10 @@ Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
   unterschiedliche Höhen aus. Steht der Knotenpunkt einer anderen Familie genau über einer Karte,
   trifft die Kindlinie etwas neben der Kartenmitte auf. So lässt sich jede Linie bis zu ihrer
   Familie zurückverfolgen.
+- **Person anklicken hebt ihre nächsten Verwandten hervor:** Die Person, ihre Partner, Eltern
+  und Kinder bleiben kräftig, alle anderen werden blass. Die Linien zu den Kindern erscheinen dick
+  in der Markierungsfarbe, die zu den Eltern etwas heller. Geschwister bleiben blass. Ein Klick
+  auf eine freie Stelle oder **Esc** hebt die Hervorhebung auf; das Formular bleibt dabei offen.
 - **Im Zweifel nachsehen:** Ein Klick auf den Knotenpunkt öffnet die Familie mit beiden Partnern
   und allen Kindern. Das ist die verlässliche Auskunft, wer wessen Eltern sind.
 - Steht eine Karte ungünstig, z. B. direkt über einer fremden Person, einfach an einen

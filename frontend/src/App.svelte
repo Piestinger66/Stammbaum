@@ -33,6 +33,7 @@
     type Direction,
   } from './lib/tree/collapse';
   import { elkLayout } from './lib/tree/elkLayout';
+  import { focusOf } from './lib/tree/focus';
   import { EMPTY_LAYOUT } from './lib/tree/layout';
   import {
     buildLayout,
@@ -232,10 +233,14 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    // In Eingabefeldern gehört Strg+Z dem Feld.
+    // In Eingabefeldern gehören Esc und Strg+Z dem Feld.
     const target = e.target as HTMLElement;
     if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (e.key === 'Escape' && focus) {
+      focusDismissed = true; // Esc hebt die Hervorhebung auf (wie ein Klick ins Leere)
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     if (key === 'z' && !e.shiftKey) undo(false);
     else if (key === 'y' || (key === 'z' && e.shiftKey)) undo(true);
@@ -316,9 +321,21 @@
 
   function onsearchpick(personId: number) {
     const opened = reveal(tree, collapse, personId);
-    selection = { kind: 'person', id: personId };
+    selectPerson(personId);
     if (opened !== collapse) setCollapse(opened);
     focusPerson(personId);
+  }
+
+  // Fokus-Hervorhebung: folgt der ausgewählten Person; ein Klick ins Leere hebt nur die
+  // Hervorhebung auf, ein offenes Formular bleibt offen.
+  let focusDismissed = $state(false);
+  const focus = $derived.by(() => {
+    const sel = selection;
+    return sel?.kind === 'person' && !focusDismissed ? focusOf(tree, sel.id) : null;
+  });
+  function selectPerson(id: number) {
+    selection = { kind: 'person', id };
+    focusDismissed = false;
   }
 
   // Lokale Kopie: TypeScript verliert die Eingrenzung von `selection` in Callbacks.
@@ -416,11 +433,13 @@
         {flashPersonId}
         variant={style}
         {toggleState}
-        onselectperson={(id) => (selection = { kind: 'person', id })}
+        onselectperson={selectPerson}
         onselectfamily={(id) => (selection = { kind: 'family', id })}
         ontoggle={(id, direction) => setCollapse(toggle(collapse, id, direction))}
         ondragmove={onmove}
         ondragend={onmoved}
+        {focus}
+        onbackground={() => (focusDismissed = true)}
       />
       {#if loading}
         <p class="hint">{L.loading}</p>

@@ -7,6 +7,7 @@
   import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
   import { snap, type Pos } from '../lib/tree/positions';
+  import type { Focus } from '../lib/tree/focus';
   import type { Tree } from '../lib/types';
   import PersonCard from './PersonCard.svelte';
 
@@ -27,6 +28,10 @@
     ondragmove?: (personId: number, x: number, y: number) => void;
     /** Karte losgelassen: Position vorher und nachher (für Rückgängig und Speichern). */
     ondragend?: (personId: number, from: Pos, to: Pos) => void;
+    /** Fokus der ausgewählten Person: alles außerhalb wird blass (null = kein Fokus). */
+    focus?: Focus | null;
+    /** Klick auf eine freie Stelle (nicht auf Karte oder Knotenpunkt). */
+    onbackground?: () => void;
   }
   let {
     tree,
@@ -41,6 +46,8 @@
     ontoggle,
     ondragmove,
     ondragend,
+    focus = null,
+    onbackground,
   }: Props = $props();
 
   let svg: SVGSVGElement;
@@ -58,6 +65,11 @@
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
   const paths = $derived(
     variant === 'branches' ? branchPaths(tree, layout) : familyPaths(tree, layout),
+  );
+  // Hervorgehobene Linien zuletzt zeichnen, damit sie über den blassen liegen.
+  const rank = (key: string) => (focus?.edge(key) ? 1 : 0);
+  const orderedPaths = $derived(
+    focus === null ? paths : [...paths].sort((a, b) => rank(a.key) - rank(b.key)),
   );
 
   /** Ganzen Baum einpassen – wird von außen über bind:this aufgerufen. */
@@ -135,6 +147,16 @@
     }
   }
 
+  /** Klick ins Leere (auch auf Linien) – nicht nach dem Ziehen der Ansicht. */
+  function onclick(e: MouseEvent) {
+    if ((e.target as Element).closest('[data-person-id], .junction')) return;
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    onbackground?.();
+  }
+
   /** Klick nur auslösen, wenn vorher nicht gezogen wurde. */
   const clickUnlessDragged = (action: () => void) => () => {
     if (suppressClick) {
@@ -145,26 +167,37 @@
   };
 </script>
 
+<!-- Klick ins Leere hebt die Hervorhebung auf; per Tastatur übernimmt das Esc (App.svelte). -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
 <svg
   bind:this={svg}
   class="tree"
   class:branches={variant === 'branches'}
+  class:focused={focus !== null}
   role="application"
   aria-label={L.treeLabel}
   {onpointerdown}
   {onpointermove}
+  {onclick}
   onpointerup={endDrag}
   onpointercancel={endDrag}
   onpointerleave={endDrag}
 >
   <g transform="translate({view.x} {view.y}) scale({view.scale})">
-    {#each paths as path (path.key)}
-      <path d={path.d} class="edge" style:stroke-width={path.width === undefined ? undefined : `${path.width}px`} />
+    {#each orderedPaths as path (path.key)}
+      {@const level = focus?.edge(path.key) ?? null}
+      <path
+        d={path.d}
+        class="edge"
+        class:hl-down={level === 'down'}
+        class:hl-up={level === 'up'}
+        style:stroke-width={path.width === undefined ? undefined : `${path.width}px`} />
     {/each}
     {#each layout.families as junction (junction.id)}
       <circle
         class="junction"
         class:selected={junction.id === selectedFamilyId}
+        class:dimmed={focus !== null && !focus.families.has(junction.id)}
         cx={junction.x}
         cy={junction.y}
         r="7"
@@ -184,6 +217,7 @@
           y={node.y}
           selected={node.id === selectedPersonId}
           flash={node.id === flashPersonId}
+          dimmed={focus !== null && !focus.persons.has(node.id)}
           {variant}
           up={toggleState(node.id, 'up')}
           down={toggleState(node.id, 'down')}
@@ -213,4 +247,11 @@
   /* Äste: runde Enden, Knotenpunkt als Astgabel in Linienfarbe */
   .branches .edge { stroke-linecap: round; }
   .branches .junction { fill: var(--edge); }
+  /* Fokus: alles blass, außer den Linien der ausgewählten Person (Kinder kräftig, Eltern heller) */
+  .edge, .junction { transition: opacity 0.15s; }
+  .focused .edge { opacity: 0.3; }
+  .focused .edge.hl-down, .focused .edge.hl-up { stroke: var(--selected); opacity: 1; }
+  .focused .edge.hl-up { opacity: 0.6; }
+  .focused:not(.branches) .edge.hl-down, .focused:not(.branches) .edge.hl-up { stroke-width: 3; }
+  .junction.dimmed { opacity: 0.35; }
 </style>

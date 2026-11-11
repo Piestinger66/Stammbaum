@@ -13,6 +13,8 @@
     y: number;
     selected: boolean;
     flash?: boolean;
+    /** Blass zeichnen – gehört nicht zum Fokus der ausgewählten Person. */
+    dimmed?: boolean;
     /** Darstellung: bestimmt Kartenform und Lage der Klapp-Schalter. */
     variant?: StyleId;
     /** Klapp-Schalter oben/unten; null = dort gibt es nichts zum Einklappen. */
@@ -27,6 +29,7 @@
     y,
     selected,
     flash = false,
+    dimmed = false,
     variant = 'classic',
     up = null,
     down = null,
@@ -92,6 +95,7 @@
   data-person-id={person.id}
   class:selected
   class:flash
+  class:dimmed
   class:male={person.sex === 'M'}
   class:female={person.sex === 'F'}
   transform="translate({x} {y})"
@@ -155,7 +159,8 @@
 </g>
 
 <style>
-  .card { cursor: move; outline: none; }
+  .card { cursor: move; outline: none; transition: opacity 0.15s; }
+  .card.dimmed { opacity: 0.35; }
   .body { fill: var(--card-fill); stroke: var(--card-stroke); stroke-width: 1.2; }
   .male .body { fill: var(--card-male); }
   .female .body { fill: var(--card-female); }

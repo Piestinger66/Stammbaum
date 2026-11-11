@@ -5,7 +5,8 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 2 – Frontend](docs/plans/2026-11-09-plan2-frontend.md) ·
 [Plan 3 – Foto, Ein-/Ausblenden, Suche](docs/plans/2026-11-10-plan3-komfort.md) ·
 [Plan 4 – Farben, Baum mit Ästen, Programmfenster](docs/plans/2026-11-11-plan4-darstellung.md) ·
-[Plan 5 – Ansichten und freies Verschieben](docs/plans/2026-11-11-plan5-ansichten.md).
+[Plan 5 – Ansichten und freies Verschieben](docs/plans/2026-11-11-plan5-ansichten.md) ·
+[Plan 6 – Gestaltung in kleinen Schritten](docs/plans/2026-11-11-plan6-gestaltung.md).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -53,7 +54,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 - [x] Ansichten mit gespeicherten Positionen (getrennt von Personendaten) – behebt auch, dass ELK bei Änderungen neu anordnet
 - [x] Freies Verschieben einzelner Einträge (Raster, Rückgängig)
-- [ ] **Nächste Generation der ausgewählten Person hervorheben** (Wunsch 2026-11-11, Entscheidungen
+- [x] **Nächste Generation der ausgewählten Person hervorheben** (Wunsch 2026-11-11, Entscheidungen
       stehen fest): *Fokus-Modus* – ausgewählte Person, Partner, **Eltern und Kinder** bleiben
       kräftig, ihre Linien dick in der Markierungsfarbe (Eltern/Kinder in zwei Abstufungen), alles
       andere blass (~35 %). Klick ins Leere hebt den Fokus auf. In Klassisch und Äste.
