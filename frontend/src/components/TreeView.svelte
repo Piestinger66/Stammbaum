@@ -6,7 +6,8 @@
   import type { Direction, ToggleState } from '../lib/tree/collapse';
   import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
-  import { snap, type Pos } from '../lib/tree/positions';
+  import type { Positions } from '../lib/tree/positions';
+  import { cardsInRect, moveGroup, type Rect } from '../lib/tree/group';
   import type { Focus } from '../lib/tree/focus';
   import type { Tree } from '../lib/types';
   import PersonCard from './PersonCard.svelte';
@@ -24,10 +25,16 @@
     onselectperson: (id: number) => void;
     onselectfamily: (id: number) => void;
     ontoggle: (personId: number, direction: Direction) => void;
-    /** Karte wird gezogen – laufend mit der neuen Position (Linien folgen sofort). */
-    ondragmove?: (personId: number, x: number, y: number) => void;
-    /** Karte losgelassen: Position vorher und nachher (für Rückgängig und Speichern). */
-    ondragend?: (personId: number, from: Pos, to: Pos) => void;
+    /** Karte(n) werden gezogen – laufend mit den neuen Positionen (Linien folgen sofort). */
+    ondragmove?: (changes: Positions) => void;
+    /** Losgelassen: Positionen vorher und nachher (für Rückgängig und Speichern). */
+    ondragend?: (from: Positions, to: Positions) => void;
+    /** Für das gemeinsame Verschieben markierte Karten. */
+    marked?: Set<number>;
+    /** Strg+Klick auf eine Karte: markieren bzw. Markierung entfernen. */
+    onmarktoggle?: (personId: number) => void;
+    /** Rahmen mit Umschalt aufgezogen: diese Karten markieren (add = zur Markierung hinzu). */
+    onmark?: (personIds: number[], add: boolean) => void;
     /** Fokus der ausgewählten Person: alles außerhalb wird blass (null = kein Fokus). */
     focus?: Focus | null;
     /** Klick auf eine freie Stelle (nicht auf Karte oder Knotenpunkt). */
@@ -48,19 +55,32 @@
     ondragend,
     focus = null,
     onbackground,
+    marked = new Set<number>(),
+    onmarktoggle,
+    onmark,
   }: Props = $props();
 
   let svg: SVGSVGElement;
   let view = $state<View>({ x: 40, y: 40, scale: 1 });
-  // Ziehen: auf einer Karte verschiebt es die Karte, sonst die ganze Ansicht.
-  // x/y = Zeigerposition beim letzten Schritt (Ansicht) bzw. beim Start (Karte).
-  let drag: {
-    x: number;
-    y: number;
-    moved: boolean;
-    card: { id: number; from: Pos; to: Pos } | null;
-  } | null = null;
+  // Ziehen: auf einer Karte verschiebt es die Karte (bzw. alle markierten), mit Umschalt auf
+  // freier Fläche zieht es einen Markierungsrahmen auf, sonst verschiebt es die ganze Ansicht.
+  // x/y = Zeigerposition beim letzten Schritt (Ansicht) bzw. beim Start (Karten, Rahmen).
+  type Mode =
+    | { kind: 'pan' }
+    | { kind: 'cards'; anchor: number; from: Positions; to: Positions }
+    | { kind: 'band'; start: { x: number; y: number }; add: boolean };
+  let drag: { x: number; y: number; moved: boolean; mode: Mode } | null = null;
   let suppressClick = false;
+  /** Strg beim letzten Drücken auf eine Karte → Klick markiert statt auszuwählen. */
+  let ctrlClick = false;
+  /** Markierungsrahmen in Baum-Koordinaten, solange er aufgezogen wird. */
+  let band = $state<Rect | null>(null);
+
+  /** Bildschirmpunkt → Baum-Koordinaten. */
+  function toWorld(clientX: number, clientY: number) {
+    const box = svg.getBoundingClientRect();
+    return { x: (clientX - box.left - view.x) / view.scale, y: (clientY - box.top - view.y) / view.scale };
+  }
 
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
   const paths = $derived(
@@ -102,9 +122,21 @@
     if (e.button !== 0) return;
     const target = (e.target as Element).closest('[data-person-id]');
     const id = Number(target?.getAttribute('data-person-id'));
-    const node = target && ondragmove ? layout.persons.find((n) => n.id === id) : undefined;
-    const from = node && { x: node.x, y: node.y, generation: node.generation };
-    drag = { x: e.clientX, y: e.clientY, moved: false, card: from ? { id, from, to: from } : null };
+    ctrlClick = target !== null && (e.ctrlKey || e.metaKey);
+    let mode: Mode = { kind: 'pan' };
+    if (target && ondragmove) {
+      // Markierte Karte gezogen → alle markierten (sichtbaren) wandern mit.
+      const ids = marked.has(id) ? marked : new Set([id]);
+      const from: Positions = new Map(
+        layout.persons
+          .filter((n) => ids.has(n.id))
+          .map((n) => [n.id, { x: n.x, y: n.y, generation: n.generation }]),
+      );
+      if (from.has(id)) mode = { kind: 'cards', anchor: id, from, to: from };
+    } else if (!target && e.shiftKey && onmark) {
+      mode = { kind: 'band', start: toWorld(e.clientX, e.clientY), add: e.ctrlKey || e.metaKey };
+    }
+    drag = { x: e.clientX, y: e.clientY, moved: false, mode };
   }
 
   function onpointermove(e: PointerEvent) {
@@ -116,21 +148,27 @@
     if (!drag.moved) {
       drag.moved = true;
       // Erst jetzt festhalten: Mit Capture landet der Klick sonst nicht mehr auf der Karte.
-      svg.setPointerCapture(e.pointerId);
-    }
-    if (drag.card) {
-      // Weg auf dem Bildschirm → Weg im Baum. Raster, außer bei gedrückter Alt-Taste.
-      const { from } = drag.card;
-      const place = (v: number) => (e.altKey ? Math.round(v) : snap(v));
-      const to = {
-        ...from,
-        x: place(from.x + dx / view.scale),
-        y: place(from.y + dy / view.scale),
-      };
-      if (to.x !== drag.card.to.x || to.y !== drag.card.to.y) {
-        drag.card.to = to;
-        ondragmove?.(drag.card.id, to.x, to.y);
+      try {
+        svg.setPointerCapture(e.pointerId);
+      } catch {
+        // Zeiger schon weg (z. B. Fenster verlassen) – Ziehen klappt auch ohne Capture.
       }
+    }
+    const mode = drag.mode;
+    if (mode.kind === 'cards') {
+      // Weg auf dem Bildschirm → Weg im Baum. Raster, außer bei gedrückter Alt-Taste.
+      const to = moveGroup(mode.from, mode.anchor, dx / view.scale, dy / view.scale, e.altKey);
+      const a = to.get(mode.anchor)!;
+      const b = mode.to.get(mode.anchor)!;
+      if (a.x !== b.x || a.y !== b.y) {
+        mode.to = to;
+        ondragmove?.(to);
+      }
+      return;
+    }
+    if (mode.kind === 'band') {
+      const end = toWorld(e.clientX, e.clientY);
+      band = { x1: mode.start.x, y1: mode.start.y, x2: end.x, y2: end.y };
       return;
     }
     drag.x = e.clientX;
@@ -140,11 +178,11 @@
 
   function endDrag() {
     suppressClick = drag?.moved ?? false;
-    const card = drag?.moved ? drag.card : null;
+    const mode = drag?.moved ? drag.mode : null;
     drag = null;
-    if (card && (card.to.x !== card.from.x || card.to.y !== card.from.y)) {
-      ondragend?.(card.id, card.from, card.to);
-    }
+    if (mode?.kind === 'cards' && mode.to !== mode.from) ondragend?.(mode.from, mode.to);
+    if (mode?.kind === 'band' && band) onmark?.(cardsInRect(layout, band), mode.add);
+    band = null;
   }
 
   /** Klick ins Leere (auch auf Linien) – nicht nach dem Ziehen der Ansicht. */
@@ -221,15 +259,31 @@
           {variant}
           up={toggleState(node.id, 'up')}
           down={toggleState(node.id, 'down')}
-          onselect={clickUnlessDragged(() => onselectperson(node.id))}
+          marked={marked.has(node.id)}
+          onselect={clickUnlessDragged(() => {
+            if (ctrlClick && onmarktoggle) onmarktoggle(node.id);
+            else onselectperson(node.id);
+            ctrlClick = false;
+          })}
           ontoggle={(direction) => clickUnlessDragged(() => ontoggle(node.id, direction))()}
         />
       {/if}
     {/each}
+    {#if band}
+      <rect
+        class="band"
+        x={Math.min(band.x1, band.x2)}
+        y={Math.min(band.y1, band.y2)}
+        width={Math.abs(band.x2 - band.x1)}
+        height={Math.abs(band.y2 - band.y1)}
+        stroke-width={1.5 / view.scale}
+      />
+    {/if}
   </g>
 </svg>
 
 <style>
+  .band { fill: var(--selected); fill-opacity: 0.08; stroke: var(--selected); stroke-dasharray: 6 4; }
   /* user-select: Ziehen von Karten/Ansicht soll keinen Text markieren */
   .tree {
     width: 100%;

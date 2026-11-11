@@ -34,6 +34,7 @@
   } from './lib/tree/collapse';
   import { elkLayout } from './lib/tree/elkLayout';
   import { focusOf } from './lib/tree/focus';
+  import { toggleMark } from './lib/tree/group';
   import { EMPTY_LAYOUT } from './lib/tree/layout';
   import {
     buildLayout,
@@ -44,7 +45,6 @@
     rowStep,
     toList,
     toPositions,
-    type Pos,
     type Positions,
   } from './lib/tree/positions';
   import type { Tree, View } from './lib/types';
@@ -236,8 +236,10 @@
     // In Eingabefeldern gehören Esc und Strg+Z dem Feld.
     const target = e.target as HTMLElement;
     if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
-    if (e.key === 'Escape' && focus) {
-      focusDismissed = true; // Esc hebt die Hervorhebung auf (wie ein Klick ins Leere)
+    if (e.key === 'Escape' && (focus || marked.size > 0)) {
+      // Esc hebt Hervorhebung und Markierung auf (wie ein Klick ins Leere)
+      focusDismissed = true;
+      clearMarks();
       return;
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -336,6 +338,7 @@
   function selectPerson(id: number) {
     selection = { kind: 'person', id };
     focusDismissed = false;
+    clearMarks(); // normaler Klick hebt die Gruppenmarkierung auf
   }
 
   // Lokale Kopie: TypeScript verliert die Eingrenzung von `selection` in Callbacks.
@@ -379,13 +382,19 @@
       .catch(showError);
   });
 
-  const onmove = (id: number, x: number, y: number) => {
-    const old = positions?.get(id);
-    if (positions && old) positions = merge(positions, new Map([[id, { ...old, x, y }]]));
+  // Karten ziehen (einzeln oder als Gruppe): laufend anzeigen, beim Loslassen speichern.
+  const onmove = (changes: Positions) => {
+    if (positions) positions = merge(positions, changes);
   };
-  const onmoved = (id: number, from: Pos, to: Pos) => {
-    history.push({ before: new Map([[id, from]]), after: new Map([[id, to]]) });
-    persist(new Map([[id, to]]));
+  const onmoved = (from: Positions, to: Positions) => {
+    history.push({ before: from, after: to });
+    persist(to);
+  };
+
+  // Für das gemeinsame Verschieben markierte Karten (Strg+Klick, Rahmen mit Umschalt).
+  let marked = $state.raw<Set<number>>(new Set());
+  const clearMarks = () => {
+    if (marked.size > 0) marked = new Set();
   };
 </script>
 
@@ -439,7 +448,13 @@
         ondragmove={onmove}
         ondragend={onmoved}
         {focus}
-        onbackground={() => (focusDismissed = true)}
+        onbackground={() => {
+          focusDismissed = true;
+          clearMarks();
+        }}
+        {marked}
+        onmarktoggle={(id) => (marked = toggleMark(marked, id))}
+        onmark={(ids, add) => (marked = new Set(add ? [...marked, ...ids] : ids))}
       />
       {#if loading}
         <p class="hint">{L.loading}</p>

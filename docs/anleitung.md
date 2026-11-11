@@ -105,6 +105,18 @@ Das automatische Anordnen beim Anlegen lässt sich nicht mit Strg+Z zurücknehme
   sie wieder her. Das gilt nur bis zum Schließen oder Neuladen der App und nicht in
   Eingabefeldern.
 
+### Mehrere Karten gemeinsam verschieben
+
+- **Strg+Klick** auf eine Karte markiert sie (gestrichelter Rahmen), ein weiterer Strg+Klick
+  entfernt die Markierung wieder. Dabei öffnet sich kein Formular.
+- **Umschalt + Ziehen auf einer freien Fläche** zieht einen Rahmen auf: Alle Karten, die er
+  berührt, werden markiert. Mit **Umschalt+Strg** kommen sie zur bisherigen Markierung hinzu.
+- **Eine markierte Karte ziehen** verschiebt alle markierten gemeinsam um denselben Weg. Die
+  gezogene Karte rastet am Raster ein (mit Alt frei), die Anordnung der Gruppe bleibt erhalten.
+  Strg+Z macht den ganzen Gruppenzug in einem Schritt rückgängig.
+- Ein normaler Klick auf eine Karte, ein Klick ins Leere oder **Esc** hebt die Markierung auf.
+- Markiert werden nur sichtbare Karten; eingeklappte Zweige bleiben, wo sie sind.
+
 ### Neu anordnen
 
 Ordnet alle Karten der aktuellen Ansicht automatisch neu an. Deine eigenen Verschiebungen in

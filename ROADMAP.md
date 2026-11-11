@@ -59,7 +59,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
       kräftig, ihre Linien dick in der Markierungsfarbe (Eltern/Kinder in zwei Abstufungen), alles
       andere blass (~35 %). Klick ins Leere hebt den Fokus auf. In Klassisch und Äste.
       Später denkbar: ganzer Zweig (alle Vorfahren/Nachkommen), z. B. mit Umschalttaste
-- [ ] Freies Verschieben von Gruppen
+- [x] Freies Verschieben von Gruppen (Strg+Klick, Rahmen mit Umschalt)
 - [ ] Editierfunktionen für ganze Gruppen
 - [ ] Freie Platzierung von Texten
 - [ ] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)

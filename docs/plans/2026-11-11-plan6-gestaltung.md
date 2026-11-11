@@ -10,7 +10,7 @@ Schritt wird vor der Umsetzung kurz abgestimmt (Detailfragen mit Empfehlung) und
 ## Schritte
 
 1. [x] **Fokus-Hervorhebung** der ausgewählten Person (Entscheidungen siehe unten)
-2. [ ] Gruppen verschieben (mehrere Karten gemeinsam)
+2. [x] Gruppen verschieben (mehrere Karten gemeinsam)
 3. [ ] Editierfunktionen für ganze Gruppen
 4. [ ] Freie Texte auf der Zeichenfläche
 5. [ ] Hintergrundbild je Ansicht
@@ -37,8 +37,27 @@ Reihenfolge ab Schritt 2 wird jeweils mit dem Nutzer abgestimmt.
 - [x] `App.svelte`: Fokus folgt der Auswahl einer Person, Hintergrundklick hebt ihn auf
 - [x] Im Browser prüfen (beide Darstellungen), Anleitung ergänzen, ROADMAP abhaken
 
+## Schritt 2: Gruppen verschieben
+
+**Entscheidungen des Nutzers (2026-11-11):** Auswahl per **Strg+Klick** und per **Rahmen mit
+Umschalt** auf freier Fläche. Eine markierte Karte ziehen → alle markierten wandern mit.
+
+**Festlegungen:** Normaler Klick auf eine Karte, Klick ins Leere oder Esc heben die Markierung auf.
+Der Rahmen erfasst jede berührte Karte; Umschalt+Strg fügt hinzu. Die gezogene Karte rastet ein,
+die anderen gehen denselben Weg. Ein Gruppenzug = ein Rückgängig-Schritt.
+
+- [x] `lib/tree/group.ts` (+ Test): `cardsInRect`, `moveGroup`, `toggleMark`
+- [x] `TreeView`: Strg+Klick markiert statt auszuwählen; Ziehen markierter Karten bewegt die Gruppe;
+      Umschalt+Ziehen auf freier Fläche zeichnet den Rahmen; `PersonCard` gestrichelt bei Markierung
+- [x] `App.svelte`: Markierungszustand, Gruppenzug mit Rückgängig und Speichern, Esc/Klick ins Leere
+- [x] Im Browser: Strg+Klick, Gruppenzug, Strg+Z, Esc geprüft; Rahmen nur mit nachgestellten
+      Zeiger-Ereignissen (das Testwerkzeug schickt Umschalt beim Ziehen nicht mit)
+
 ## Abweichungen
 
 - Schritt 1: Zusätzlich hebt **Esc** die Hervorhebung auf (Tastatur-Gegenstück zum Klick ins
   Leere, außer in Eingabefeldern). Hervorgehobene Linien werden zuletzt gezeichnet, damit sie über
   den blassen liegen. Bei Äste bleibt die Astbreite, nur Farbe/Deckkraft ändern sich.
+- Schritt 2: `setPointerCapture` abgesichert (wirft, wenn der Zeiger nicht mehr aktiv ist).
+  Drag-Schnittstelle von TreeView auf Positionen-Maps umgestellt (`ondragmove(changes)`,
+  `ondragend(from, to)`), damit Einzel- und Gruppenzug denselben Weg nehmen.
