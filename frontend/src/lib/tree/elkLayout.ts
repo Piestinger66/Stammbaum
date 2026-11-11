@@ -1,13 +1,22 @@
 // Layout mit ELK.js (Entscheidung nach Layout-Spike, siehe docs/design.md).
 // Personen und Familien-Knotenpunkte sind Knoten eines Graphen; ELK ordnet sie in
-// Ebenen von oben nach unten an: Partner → Knotenpunkt → Kinder.
+// Ebenen an: Partner → Knotenpunkt → Kinder – von oben nach unten oder (Äste) umgekehrt.
 import type { ElkNode } from 'elkjs/lib/elk-api';
+import type { Direction } from '../theme/styles';
 import type { Tree } from '../types';
 import { CARD_H, CARD_W, EMPTY_LAYOUT, MARGIN, type Layout, type PersonNode } from './layout';
 
 const JUNCTION = 8;
 
-export async function elkLayout(tree: Tree): Promise<Layout> {
+export interface LayoutOptions {
+  /** DOWN = Älteste oben (Klassisch), UP = Älteste unten (Baum mit Ästen). */
+  direction?: Direction;
+  /** Abstand zwischen den Ebenen in px (Standard 40). */
+  layerSpacing?: number;
+}
+
+export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promise<Layout> {
+  const direction = options.direction ?? 'DOWN';
   if (tree.persons.length === 0) return EMPTY_LAYOUT;
 
   // Erst bei Bedarf laden: ELK ist groß (~1,5 MB) und landet so in einer eigenen Datei.
@@ -43,9 +52,9 @@ export async function elkLayout(tree: Tree): Promise<Layout> {
     id: 'root',
     layoutOptions: {
       'elk.algorithm': 'layered',
-      'elk.direction': 'DOWN',
+      'elk.direction': direction,
       'elk.spacing.nodeNode': '30',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '40',
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(options.layerSpacing ?? 40),
       'elk.padding': `[top=${MARGIN},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
     },
     children: [
@@ -67,7 +76,10 @@ export async function elkLayout(tree: Tree): Promise<Layout> {
     }
   }
   // Generation = Rang der Zeile (ELK legt Personen einer Ebene auf dieselbe Höhe).
-  const levels = [...new Set(personNodes.map((p) => p.y))].sort((a, b) => a - b);
+  // Gezählt wird immer ab der ältesten Generation – bei UP liegt sie unten (größtes y).
+  const levels = [...new Set(personNodes.map((p) => p.y))].sort((a, b) =>
+    direction === 'UP' ? b - a : a - b,
+  );
   for (const p of personNodes) p.generation = levels.indexOf(p.y);
   return {
     persons: personNodes,

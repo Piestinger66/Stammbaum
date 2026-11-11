@@ -1,10 +1,19 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import AppearancePanel from './components/AppearancePanel.svelte';
   import FamilyForm from './components/FamilyForm.svelte';
   import PersonForm from './components/PersonForm.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
   import { api } from './lib/api/client';
+  import { getAppearance, saveAppearance } from './lib/api/settings';
+  import {
+    cssVars,
+    DEFAULT_APPEARANCE,
+    resolveColors,
+    STYLE_LAYOUT,
+    type Appearance,
+  } from './lib/theme/styles';
   import { browserStorage, loadCollapse, saveCollapse } from './lib/collapseStore';
   import { L } from './lib/labels.de';
   import {
@@ -28,6 +37,7 @@
     | { kind: 'person'; id: number }
     | { kind: 'family'; id: number }
     | { kind: 'new' }
+    | { kind: 'appearance' }
     | null;
 
   let tree = $state<Tree>({ persons: [], families: [] });
@@ -35,6 +45,28 @@
   let error = $state('');
   let loading = $state(true);
   let treeView = $state<ReturnType<typeof TreeView>>();
+
+  // Darstellung und Farben (im Backend gespeichert). `appearance` ist das, was zu sehen ist –
+  // während der Farbwähler offen ist, kann das vom gespeicherten Stand abweichen.
+  let appearance = $state<Appearance>(DEFAULT_APPEARANCE);
+  let savedAppearance: Appearance = DEFAULT_APPEARANCE;
+  $effect(() => {
+    // Auf <html> setzen, damit Baum, Toolbar und Panels dieselben Farben nutzen.
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(cssVars(resolveColors(appearance)))) {
+      root.setProperty(name, value);
+    }
+  });
+
+  async function storeAppearance(next: Appearance) {
+    appearance = next;
+    try {
+      appearance = savedAppearance = await saveAppearance(next);
+    } catch (e) {
+      appearance = savedAppearance; // letzten gespeicherten Stand wiederherstellen
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   // Eingeklappte Zweige – im Browser gemerkt (siehe collapseStore.ts).
   const storage = browserStorage();
@@ -81,9 +113,18 @@
   let layout = $state<Layout>(EMPTY_LAYOUT);
   let layoutRun = 0;
   let fitted = false;
+  // Eigener abgeleiteter Wert: Farbänderungen ersetzen `appearance`, sollen aber kein neues
+  // Layout auslösen – $derived meldet sich nur, wenn sich der Stil wirklich ändert.
+  const style = $derived(appearance.style);
+  let layoutStyle = DEFAULT_APPEARANCE.style;
   $effect(() => {
     const run = ++layoutRun;
-    elkLayout(visibility.tree).then(async (result) => {
+    // Neue Darstellung → anders ausgerichteter Baum → danach neu einpassen.
+    if (style !== layoutStyle) {
+      layoutStyle = style;
+      fitted = false;
+    }
+    elkLayout(visibility.tree, STYLE_LAYOUT[style]).then(async (result) => {
       if (run !== layoutRun) return;
       layout = result;
       // Beim ersten fertigen Layout den ganzen Baum einpassen.
@@ -128,6 +169,9 @@
 
   onMount(() => {
     reload();
+    getAppearance()
+      .then((loaded) => (appearance = savedAppearance = loaded))
+      .catch((e) => (error = e instanceof Error ? e.message : String(e)));
   });
 </script>
 
@@ -136,6 +180,7 @@
     persons={tree.persons}
     canExpandAll={!isEmpty(collapse)}
     onnewperson={() => (selection = { kind: 'new' })}
+    onappearance={() => (selection = { kind: 'appearance' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => (collapse = EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -158,6 +203,7 @@
         selectedPersonId={selection?.kind === 'person' ? selection.id : null}
         selectedFamilyId={selection?.kind === 'family' ? selection.id : null}
         {flashPersonId}
+        variant={appearance.style}
         {toggleState}
         onselectperson={(id) => (selection = { kind: 'person', id })}
         onselectfamily={(id) => (selection = { kind: 'family', id })}
@@ -170,7 +216,16 @@
       {/if}
     </section>
 
-    {#if selection?.kind === 'new'}
+    {#if selection?.kind === 'appearance'}
+      <aside>
+        <AppearancePanel
+          {appearance}
+          onpreview={(next) => (appearance = next)}
+          onsave={storeAppearance}
+          onclose={() => (selection = null)}
+        />
+      </aside>
+    {:else if selection?.kind === 'new'}
       <aside>
         <PersonForm person={null} {tree} onchanged={reload} onclose={() => (selection = null)} />
       </aside>

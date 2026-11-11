@@ -1,8 +1,8 @@
 """Ein- und Ausgabemodelle der API (Pydantic). Werden auch von services/ und seed.py genutzt."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from stammbaum.domain.fuzzy_date import FuzzyDate
 
@@ -85,3 +85,24 @@ class FamilyOut(FamilyIn):
 class TreeOut(BaseModel):
     persons: list[PersonOut]
     families: list[FamilyOut]
+
+
+# --- Darstellung ----------------------------------------------------------------------
+# Muss mit frontend/src/lib/theme/styles.ts übereinstimmen (dort per Test abgesichert).
+StyleId = Literal["classic", "branches"]
+ColorSlot = Literal[
+    "background", "card", "cardMale", "cardFemale", "cardStroke", "edge", "selected", "text"
+]
+HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$", to_lower=True)]
+
+
+class Appearance(BaseModel):
+    """Gewählte Darstellung und – je Darstellung – nur die vom Standard abweichenden Farben."""
+
+    style: StyleId = "classic"
+    colors: dict[StyleId, dict[ColorSlot, HexColor]] = {}
+
+    @model_validator(mode="after")
+    def _drop_empty(self) -> "Appearance":
+        self.colors = {style: slots for style, slots in self.colors.items() if slots}
+        return self

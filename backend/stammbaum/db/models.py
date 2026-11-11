@@ -1,6 +1,8 @@
 """Datenbankmodell – orientiert sich an GEDCOM (Person + Familie)."""
 
-from sqlalchemy import ForeignKey, String, Text
+from typing import Any
+
+from sqlalchemy import JSON, ForeignKey, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from stammbaum.db.types import FuzzyDateType
@@ -72,3 +74,15 @@ class FamilyChild(Base):
     position: Mapped[int] = mapped_column(default=0)  # Reihenfolge innerhalb der Familie
 
     family: Mapped[Family] = relationship(back_populates="children")
+
+
+class Setting(Base):
+    """Einstellungen der App als Schlüssel → JSON (z. B. "appearance").
+
+    Bewusst allgemein gehalten: neue Einstellungen brauchen keine eigene Migration.
+    """
+
+    __tablename__ = "setting"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)

@@ -31,7 +31,7 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError(status, null, L.serverError(status));
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

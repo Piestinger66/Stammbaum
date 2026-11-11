@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { L } from '../lib/labels.de';
-  import { familyPaths } from '../lib/tree/edges';
+  import type { StyleId } from '../lib/theme/styles';
+  import { branchPaths, familyPaths } from '../lib/tree/edges';
   import type { Direction, ToggleState } from '../lib/tree/collapse';
   import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
@@ -15,6 +16,8 @@
     selectedPersonId: number | null;
     selectedFamilyId: number | null;
     flashPersonId?: number | null;
+    /** Darstellung: Klassisch = rechtwinklige Linien, Äste = geschwungene Astlinien. */
+    variant?: StyleId;
     toggleState: (personId: number, direction: Direction) => ToggleState | null;
     onselectperson: (id: number) => void;
     onselectfamily: (id: number) => void;
@@ -26,6 +29,7 @@
     selectedPersonId,
     selectedFamilyId,
     flashPersonId = null,
+    variant = 'classic',
     toggleState,
     onselectperson,
     onselectfamily,
@@ -38,7 +42,9 @@
   let suppressClick = false;
 
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
-  const paths = $derived(familyPaths(tree, layout));
+  const paths = $derived(
+    variant === 'branches' ? branchPaths(tree, layout) : familyPaths(tree, layout),
+  );
 
   /** Ganzen Baum einpassen – wird von außen über bind:this aufgerufen. */
   export function fit() {
@@ -98,6 +104,7 @@
 <svg
   bind:this={svg}
   class="tree"
+  class:branches={variant === 'branches'}
   role="application"
   aria-label={L.treeLabel}
   {onpointerdown}
@@ -107,7 +114,7 @@
 >
   <g transform="translate({view.x} {view.y}) scale({view.scale})">
     {#each paths as path (path.key)}
-      <path d={path.d} class="edge" />
+      <path d={path.d} class="edge" style:stroke-width={path.width === undefined ? undefined : `${path.width}px`} />
     {/each}
     {#each layout.families as junction (junction.id)}
       <circle
@@ -132,6 +139,7 @@
           y={node.y}
           selected={node.id === selectedPersonId}
           flash={node.id === flashPersonId}
+          {variant}
           up={toggleState(node.id, 'up')}
           down={toggleState(node.id, 'down')}
           onselect={clickUnlessDragged(() => onselectperson(node.id))}
@@ -148,4 +156,7 @@
   .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
   .junction { fill: var(--panel); stroke: var(--edge); stroke-width: 1.5; cursor: pointer; }
   .junction:hover, .junction.selected { fill: var(--selected); stroke: var(--selected); }
+  /* Äste: runde Enden, Knotenpunkt als Astgabel in Linienfarbe */
+  .branches .edge { stroke-linecap: round; }
+  .branches .junction { fill: var(--edge); }
 </style>

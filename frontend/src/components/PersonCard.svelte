@@ -2,6 +2,7 @@
   import { thumbUrl } from '../lib/api/client';
   import { birthNameSuffix, fullName, initials, lifeSpan, truncate } from '../lib/format';
   import { L } from '../lib/labels.de';
+  import type { StyleId } from '../lib/theme/styles';
   import type { ToggleState } from '../lib/tree/collapse';
   import { CARD_H, CARD_W } from '../lib/tree/layout';
   import type { Person } from '../lib/types';
@@ -12,6 +13,8 @@
     y: number;
     selected: boolean;
     flash?: boolean;
+    /** Darstellung: bestimmt Kartenform und Lage der Klapp-Schalter. */
+    variant?: StyleId;
     /** Klapp-Schalter oben/unten; null = dort gibt es nichts zum Einklappen. */
     up?: ToggleState | null;
     down?: ToggleState | null;
@@ -24,6 +27,7 @@
     y,
     selected,
     flash = false,
+    variant = 'classic',
     up = null,
     down = null,
     onselect,
@@ -35,6 +39,19 @@
   const TEXT_X = 76;
   const TOGGLE_X = CARD_W - 26; // rechts, nicht mittig – dort setzen die Linien an
 
+  // Blattform für „Baum mit Ästen“: links oben und rechts unten stark gerundet.
+  const BIG = 30;
+  const SMALL = 6;
+  const LEAF = [
+    `M ${BIG} 0 H ${CARD_W - SMALL} A ${SMALL} ${SMALL} 0 0 1 ${CARD_W} ${SMALL}`,
+    `V ${CARD_H - BIG} A ${BIG} ${BIG} 0 0 1 ${CARD_W - BIG} ${CARD_H}`,
+    `H ${SMALL} A ${SMALL} ${SMALL} 0 0 1 0 ${CARD_H - SMALL}`,
+    `V ${BIG} A ${BIG} ${BIG} 0 0 1 ${BIG} 0 Z`,
+  ].join(' ');
+
+  // Bei „Äste“ wächst der Baum nach oben: Vorfahren liegen unter der Karte, Nachkommen darüber.
+  const flipped = $derived(variant === 'branches');
+
   // Zeilen der Karte – leere Zeilen entfallen, der Rest rückt nach oben.
   const lines = $derived(
     [birthNameSuffix(person), lifeSpan(person), person.occupation ?? ''].filter(Boolean),
@@ -44,8 +61,8 @@
   const toggles = $derived(
     (
       [
-        ['up', up, 0],
-        ['down', down, CARD_H],
+        ['up', up, flipped ? CARD_H : 0],
+        ['down', down, flipped ? 0 : CARD_H],
       ] as const
     ).flatMap(([direction, state, ty]) => {
       if (!state) return [];
@@ -82,7 +99,11 @@
   onclick={onselect}
   onkeydown={(e) => e.key === 'Enter' && onselect()}
 >
-  <rect class="body" width={CARD_W} height={CARD_H} rx="8" />
+  {#if variant === 'branches'}
+    <path class="body" d={LEAF} />
+  {:else}
+    <rect class="body" width={CARD_W} height={CARD_H} rx="8" />
+  {/if}
 
   <clipPath id={clipId}><circle cx={PHOTO_CX} cy={CARD_H / 2} r={PHOTO_R} /></clipPath>
   {#if person.photo_url}

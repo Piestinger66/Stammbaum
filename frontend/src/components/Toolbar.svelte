@@ -8,13 +8,22 @@
     persons: Person[];
     canExpandAll: boolean;
     onnewperson: () => void;
+    onappearance: () => void;
     onfit: () => void;
     onexpandall: () => void;
     onsearchpick: (personId: number) => void;
     onerror: (message: string) => void;
   }
-  let { persons, canExpandAll, onnewperson, onfit, onexpandall, onsearchpick, onerror }: Props =
-    $props();
+  let {
+    persons,
+    canExpandAll,
+    onnewperson,
+    onappearance,
+    onfit,
+    onexpandall,
+    onsearchpick,
+    onerror,
+  }: Props = $props();
 
   async function run(task: () => Promise<void>) {
     try {
@@ -32,6 +41,7 @@
     <button onclick={onnewperson}>{L.newPerson}</button>
     <button onclick={onfit}>{L.fitView}</button>
     <button onclick={onexpandall} disabled={!canExpandAll}>{L.expandAll}</button>
+    <button onclick={onappearance}>{L.appearance}</button>
     <button onclick={() => run(exportGedcom)}>{L.exportGedcom}</button>
     <button onclick={() => run(createBackup)}>{L.backup}</button>
   </div>

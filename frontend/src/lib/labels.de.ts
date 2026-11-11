@@ -1,5 +1,22 @@
 // Alle Oberflächentexte an einer Stelle (Entscheidung in docs/design.md, Abschnitt "Sprache").
+import type { ColorSlot, StyleId } from './theme/styles';
 import type { ChildRelation, FamilyKind, Qualifier, Sex } from './types';
+
+export const STYLE_LABELS: Record<StyleId, string> = {
+  classic: 'Klassisch',
+  branches: 'Baum mit Ästen',
+};
+
+export const COLOR_LABELS: Record<ColorSlot, string> = {
+  background: 'Hintergrund',
+  card: 'Karte',
+  cardMale: 'Karte männlich',
+  cardFemale: 'Karte weiblich',
+  cardStroke: 'Kartenrahmen',
+  edge: 'Linien',
+  selected: 'Markierung',
+  text: 'Schrift',
+};
 
 export const SEX_LABELS: Record<Sex, string> = {
   M: 'männlich',
@@ -104,4 +121,9 @@ export const L = {
   search: 'Person suchen',
   searchPlaceholder: 'Person suchen … (Strg+F)',
   noResults: 'Keine Treffer',
+  appearance: 'Darstellung',
+  colors: 'Farben',
+  colorCustom: 'angepasst',
+  resetColors: 'Auf Standard zurücksetzen',
+  appearanceHint: 'Farben gelten je Darstellung und werden sofort gespeichert.',
 } as const;
