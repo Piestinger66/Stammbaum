@@ -43,6 +43,14 @@
   let tree = $state<Tree>({ persons: [], families: [] });
   let selection = $state<Selection>(null);
   let error = $state('');
+  // Kurzer Hinweis (z. B. „Gespeichert als …“), verschwindet von selbst.
+  let notice = $state('');
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  function showNotice(message: string) {
+    notice = message;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = ''), 5000);
+  }
   let loading = $state(true);
   let treeView = $state<ReturnType<typeof TreeView>>();
 
@@ -185,12 +193,19 @@
     onexpandall={() => (collapse = EMPTY_COLLAPSE)}
     {onsearchpick}
     onerror={(message) => (error = message)}
+    onnotice={showNotice}
   />
 
   {#if error}
     <div class="banner" role="alert">
       {error}
       <button class="icon" onclick={() => (error = '')} aria-label={L.close}>×</button>
+    </div>
+  {/if}
+  {#if notice}
+    <div class="banner notice" role="status">
+      {notice}
+      <button class="icon" onclick={() => (notice = '')} aria-label={L.close}>×</button>
     </div>
   {/if}
 
@@ -282,4 +297,5 @@
     background: #fbe9e7;
     color: var(--danger);
   }
+  .banner.notice { background: #e6f2ee; color: var(--accent); }
 </style>

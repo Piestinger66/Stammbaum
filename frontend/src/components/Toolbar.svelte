@@ -13,6 +13,8 @@
     onexpandall: () => void;
     onsearchpick: (personId: number) => void;
     onerror: (message: string) => void;
+    /** Hinweis ohne Fehler, z. B. „Gespeichert als …“ im Programmfenster. */
+    onnotice: (message: string) => void;
   }
   let {
     persons,
@@ -23,11 +25,13 @@
     onexpandall,
     onsearchpick,
     onerror,
+    onnotice,
   }: Props = $props();
 
-  async function run(task: () => Promise<void>) {
+  async function run(task: () => Promise<string | null>) {
     try {
-      await task();
+      const message = await task();
+      if (message) onnotice(message);
     } catch (e) {
       onerror(e instanceof Error ? e.message : String(e));
     }

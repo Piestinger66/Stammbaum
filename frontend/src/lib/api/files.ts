@@ -1,18 +1,28 @@
-// Datei-Abstraktion (Spielregel aus docs/design.md): Im Browser ein normaler Download.
-// Im späteren pywebview-Fenster wird nur diese Datei auf native Dialoge umgestellt.
-import { errorFromResponse } from './client';
+// Datei-Abstraktion (Spielregel aus docs/design.md): Im Browser ein normaler Download,
+// im pywebview-Fenster ein nativer „Speichern unter“-Dialog (POST /api/files/save).
+// Auch im Fenster läuft alles über die HTTP-API – das Backend öffnet den Dialog.
+import { L } from '../labels.de';
+import { errorFromResponse, request } from './client';
+
+export type FileKind = 'gedcom' | 'backup';
 
 export function filenameFromHeader(header: string | null): string | null {
   const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
   return match ? match[1] : null;
 }
 
-async function download(path: string, method: 'GET' | 'POST', fallbackName: string) {
+const DOWNLOADS: Record<FileKind, { path: string; method: 'GET' | 'POST'; fallback: string }> = {
+  gedcom: { path: '/export/gedcom', method: 'GET', fallback: 'stammbaum.ged' },
+  backup: { path: '/backup', method: 'POST', fallback: 'stammbaum-sicherung.zip' },
+};
+
+async function download(kind: FileKind) {
+  const { path, method, fallback } = DOWNLOADS[kind];
   const response = await fetch(`/api${path}`, { method });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
-  const name = filenameFromHeader(response.headers.get('Content-Disposition')) ?? fallbackName;
+  const name = filenameFromHeader(response.headers.get('Content-Disposition')) ?? fallback;
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = url;
@@ -21,5 +31,33 @@ async function download(path: string, method: 'GET' | 'POST', fallbackName: stri
   URL.revokeObjectURL(url);
 }
 
-export const exportGedcom = () => download('/export/gedcom', 'GET', 'stammbaum.ged');
-export const createBackup = () => download('/backup', 'POST', 'stammbaum-sicherung.zip');
+export interface FileDeps {
+  nativeSaveDialog(): Promise<boolean>;
+  nativeSave(kind: FileKind): Promise<{ saved: string | null }>;
+  download(kind: FileKind): Promise<void>;
+}
+
+// Die Umgebung ändert sich zur Laufzeit nicht → nur einmal fragen.
+let capabilities: Promise<boolean> | undefined;
+
+const browserDeps: FileDeps = {
+  nativeSaveDialog: () =>
+    (capabilities ??= request<{ native_save_dialog: boolean }>('GET', '/capabilities').then(
+      (c) => c.native_save_dialog,
+    )),
+  nativeSave: (kind) => request('POST', '/files/save', { kind }),
+  download,
+};
+
+/** Speichert Export/Sicherung. Liefert eine Meldung für den Nutzer oder null (nichts zu sagen). */
+export async function saveFile(kind: FileKind, deps: FileDeps = browserDeps): Promise<string | null> {
+  if (!(await deps.nativeSaveDialog())) {
+    await deps.download(kind); // der Browser zeigt den Download selbst an
+    return null;
+  }
+  const { saved } = await deps.nativeSave(kind);
+  return saved === null ? null : L.savedAs(saved); // null = im Dialog abgebrochen
+}
+
+export const exportGedcom = () => saveFile('gedcom');
+export const createBackup = () => saveFile('backup');

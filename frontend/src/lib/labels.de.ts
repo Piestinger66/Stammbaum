@@ -121,6 +121,7 @@ export const L = {
   search: 'Person suchen',
   searchPlaceholder: 'Person suchen … (Strg+F)',
   noResults: 'Keine Treffer',
+  savedAs: (name: string) => `Gespeichert als „${name}“.`,
   appearance: 'Darstellung',
   colors: 'Farben',
   colorCustom: 'angepasst',

@@ -203,3 +203,12 @@ Ansichten) und spätere Optionen brauchen keine weitere Migration für Kleinkram
   Herbstgelb (`#f5e3b3`) statt eines zweiten Grüntons. Statt `STYLE_DIRECTION` legt
   `STYLE_LAYOUT` je Darstellung Richtung **und** Ebenenabstand fest (Äste 80 px statt 40), damit
   die Äste schwingen statt als waagerechte Balken zu laufen.
+- Task 7, Spike: pywebview öffnet den WinForms-Dialog im aufrufenden Thread; die Server-Threads
+  laufen im MTA-Modus → Dialog scheitert still („abgebrochen“). Lösung: Dialog in eigenem
+  .NET-Thread im STA-Modus (`window.py`). Vom Nutzer am echten Fenster bestätigt (2026-11-11).
+- `POST /api/files/save` lehnt zusätzliche Felder ab (422, `extra="forbid"`) statt sie still zu
+  ignorieren. Fehlt der Dialog → 404 mit Code `no_save_dialog`.
+- Sicherung im Fenster: Das ZIP entsteht wie bisher zuerst in `data/backups`, dann folgt der Dialog.
+  Bei Abbruch bleibt es dort (wie im Browser).
+- Erfolgsmeldung „Gespeichert als …“ als eigenes, grünes Hinweis-Banner (verschwindet nach 5 s).
+- Für `window.py` gibt es keinen automatischen Test (braucht echtes Fenster); manuell geprüft.

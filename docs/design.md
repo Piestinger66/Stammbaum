@@ -62,6 +62,24 @@ folgt als Roadmap-Punkt (Phase 2 zum Ausprobieren, Phase 4 im Installer).
    kleine Abstraktionsschicht im Frontend: im Browser Upload/Download, in pywebview später
    native Dialoge.
 
+### Programmfenster (Option D, Plan 4, 2026-11-11)
+
+Start: `uv run --extra fenster stammbaum-fenster` (`backend/stammbaum/window.py`). pywebview ist eine
+*optionale* Abhängigkeit (Extra `fenster`); unter Windows nutzt es das vorinstallierte Edge WebView2.
+
+- Der Server läuft unverändert auf 127.0.0.1, nur auf einem **freien Port** und in einem
+  Hintergrund-Thread; das Fenster öffnet erst, wenn er Anfragen annimmt. Fenster schließen beendet
+  den Server. Host- und Origin-Schutz gelten unverändert.
+- **Speichern:** Downloads per `<a download>` taugen im Fenster nicht. `create_app(save_dialog=…)`
+  bekommt im Fenster einen nativen „Speichern unter“-Dialog; `GET /api/capabilities` meldet das dem
+  Frontend, das dann `POST /api/files/save {kind}` statt des Downloads nutzt (Spielregel 1 bleibt:
+  nur HTTP). Der Zielpfad kommt **ausschließlich aus dem Dialog**, nie aus der Anfrage (zusätzliche
+  Felder → 422); ohne Dialog gibt es den Endpunkt nicht (404).
+- **Spike-Ergebnis:** pywebview öffnet den WinForms-Dialog im aufrufenden Thread. Die Worker-Threads
+  des Servers laufen im MTA-Modus – dort scheitert der Dialog, und pywebview meldet das still als
+  „abgebrochen“. Deshalb öffnet `window.py` den Dialog in einem eigenen .NET-Thread im STA-Modus
+  (nur öffentliche pywebview-API, keine Interna). Am echten Fenster vom Nutzer bestätigt.
+
 ### Projektstruktur
 
 ```
@@ -207,6 +225,24 @@ Im Browser über Vor-, Nach- und Geburtsname sowie Titel; Groß-/Kleinschreibung
 Umlaute egal (ä → a, ß → ss). „Mueller“ findet „Müller“ bewusst nicht (zu viele Fehltreffer).
 Ein Treffer klappt verdeckende Zweige auf (nur die nötigen), wählt die Person aus und zentriert sie.
 `Strg+F` öffnet die App-Suche statt der Browsersuche.
+
+### Darstellungen und Farben (Plan 4, 2026-11-11)
+
+- **Darstellung = Form, Farben = Feinschliff** (Entscheidung des Nutzers): Jede Darstellung legt
+  Layout-Richtung, Ebenenabstand, Linien- und Kartenform fest und bringt Standardfarben mit. Die
+  8 Farbfelder (Hintergrund, Karte, Karte männlich/weiblich, Kartenrahmen, Linien, Markierung,
+  Schrift) sind je Darstellung anpassbar; gespeichert werden **nur Abweichungen** vom Standard.
+  Die Farben wirken als CSS-Variablen auf der ganzen Seite (`frontend/src/lib/theme/styles.ts`).
+- **Speicherung im Backend** statt `localStorage`: Tabelle `setting` (Schlüssel → JSON),
+  `GET/PUT /api/settings/appearance`. So stecken die Einstellungen im Sicherungs-ZIP und gelten im
+  Browser wie im Programmfenster (eigener Browser-Speicher). Phase 3 kann die Tabelle mitnutzen.
+  Ein Test hält Darstellungen und Farbfelder in Frontend und Backend gleich.
+- **Klassisch:** wie bisher. **Baum mit Ästen:** ELK-Richtung `UP` (älteste Generation unten),
+  80 statt 40 px Ebenenabstand, geschwungene Astlinien (Bezier), deren Breite mit der Generation
+  abnimmt (10 → 2 px), Blattkarten, Herbstgelb/Grün statt zweier Grüntöne für weiblich/männlich,
+  Klapp-Schalter gespiegelt (Vorfahren unten). Kein gezeichneter Stamm, keine Krone.
+- **Verspielt** ist zurückgestellt, bis Klassisch und Äste im Gebrauch sind.
+- Die Farbe von Toolbar und Panels ist bewusst nicht einstellbar.
 
 ---
 
