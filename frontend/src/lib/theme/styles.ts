@@ -22,12 +22,12 @@ export const SLOT_IDS = Object.keys(COLOR_SLOTS) as ColorSlot[];
 
 export type Colors = Record<ColorSlot, string>;
 
+/** Farben je Darstellung (nur Abweichungen). Welche Darstellung gilt, legt die Ansicht fest. */
 export interface Appearance {
-  style: StyleId;
   colors: Partial<Record<StyleId, Partial<Colors>>>;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { style: 'classic', colors: {} };
+export const DEFAULT_APPEARANCE: Appearance = { colors: {} };
 
 export const DEFAULT_COLORS: Record<StyleId, Colors> = {
   // Die bisherigen Werte aus app.css.
@@ -72,7 +72,7 @@ export const STYLE_LAYOUT: Record<StyleId, StyleLayout> = {
 };
 
 /** Vollständiger Farbsatz einer Darstellung: Standard plus gespeicherte Abweichungen. */
-export function resolveColors(appearance: Appearance, style = appearance.style): Colors {
+export function resolveColors(appearance: Appearance, style: StyleId): Colors {
   return { ...DEFAULT_COLORS[style], ...appearance.colors[style] };
 }
 

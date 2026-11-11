@@ -4,6 +4,7 @@ Lokale App zum Erfassen, Verwalten und Darstellen eines Familienstammbaums.
 Läuft komplett auf dem eigenen Rechner (Server + Datenbank), Bedienung im Browser.
 
 - Entscheidungen und Architektur: [docs/design.md](docs/design.md)
+- **Bedienung: [docs/anleitung.md](docs/anleitung.md)** (was die Knöpfe und Aktionen bewirken)
 - Funktionsumfang und Fortschritt: [ROADMAP.md](ROADMAP.md)
 
 ## Entwicklung

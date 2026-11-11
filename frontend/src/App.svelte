@@ -5,16 +5,19 @@
   import PersonForm from './components/PersonForm.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
+  import ViewsPanel from './components/ViewsPanel.svelte';
   import { api } from './lib/api/client';
   import { getAppearance, saveAppearance } from './lib/api/settings';
+  import * as viewsApi from './lib/api/views';
+  import { createHistory } from './lib/history';
   import {
     cssVars,
     DEFAULT_APPEARANCE,
     resolveColors,
     STYLE_LAYOUT,
     type Appearance,
+    type StyleId,
   } from './lib/theme/styles';
-  import { browserStorage, loadCollapse, saveCollapse } from './lib/collapseStore';
   import { L } from './lib/labels.de';
   import {
     collapsible,
@@ -30,19 +33,33 @@
     type Direction,
   } from './lib/tree/collapse';
   import { elkLayout } from './lib/tree/elkLayout';
-  import { EMPTY_LAYOUT, type Layout } from './lib/tree/layout';
-  import type { Tree } from './lib/types';
+  import { EMPTY_LAYOUT } from './lib/tree/layout';
+  import {
+    buildLayout,
+    flip,
+    fromLayout,
+    merge,
+    placeMissing,
+    rowStep,
+    toList,
+    toPositions,
+    type Pos,
+    type Positions,
+  } from './lib/tree/positions';
+  import type { Tree, View } from './lib/types';
 
   type Selection =
     | { kind: 'person'; id: number }
     | { kind: 'family'; id: number }
     | { kind: 'new' }
     | { kind: 'appearance' }
+    | { kind: 'views' }
     | null;
 
   let tree = $state<Tree>({ persons: [], families: [] });
   let selection = $state<Selection>(null);
   let error = $state('');
+  const showError = (e: unknown) => (error = e instanceof Error ? e.message : String(e));
   // Kurzer Hinweis (z. B. „Gespeichert als …“), verschwindet von selbst.
   let notice = $state('');
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,17 +71,11 @@
   let loading = $state(true);
   let treeView = $state<ReturnType<typeof TreeView>>();
 
-  // Darstellung und Farben (im Backend gespeichert). `appearance` ist das, was zu sehen ist –
-  // während der Farbwähler offen ist, kann das vom gespeicherten Stand abweichen.
+  // --- Farben (global je Darstellung, im Backend gespeichert) --------------------------
+  // `appearance` ist das, was zu sehen ist – während der Farbwähler offen ist, kann das vom
+  // gespeicherten Stand abweichen.
   let appearance = $state<Appearance>(DEFAULT_APPEARANCE);
   let savedAppearance: Appearance = DEFAULT_APPEARANCE;
-  $effect(() => {
-    // Auf <html> setzen, damit Baum, Toolbar und Panels dieselben Farben nutzen.
-    const root = document.documentElement.style;
-    for (const [name, value] of Object.entries(cssVars(resolveColors(appearance)))) {
-      root.setProperty(name, value);
-    }
-  });
 
   async function storeAppearance(next: Appearance) {
     appearance = next;
@@ -72,17 +83,217 @@
       appearance = savedAppearance = await saveAppearance(next);
     } catch (e) {
       appearance = savedAppearance; // letzten gespeicherten Stand wiederherstellen
-      error = e instanceof Error ? e.message : String(e);
+      showError(e);
     }
   }
 
-  // Eingeklappte Zweige – im Browser gemerkt (siehe collapseStore.ts).
-  const storage = browserStorage();
-  let collapse = $state<CollapseState>(loadCollapse(storage));
+  // --- Ansichten: Darstellung, Klapp-Zustand und Positionen (Plan 5) -------------------
+  let views = $state<View[]>([]);
+  let viewId = $state<number | null>(null);
+  const currentView = $derived(views.find((v) => v.id === viewId));
+  const style = $derived<StyleId>(currentView?.style ?? 'classic');
+  const styleLayout = $derived(STYLE_LAYOUT[style]);
+
+  $effect(() => {
+    // Auf <html> setzen, damit Baum, Toolbar und Panels dieselben Farben nutzen.
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(cssVars(resolveColors(appearance, style)))) {
+      root.setProperty(name, value);
+    }
+  });
+
+  // Zuletzt geöffnete Ansicht merkt sich der Browser – nur eine Bequemlichkeit.
+  const ACTIVE_VIEW_KEY = 'stammbaum.view';
+  function rememberedViewId(): number | null {
+    try {
+      return Number(window.localStorage.getItem(ACTIVE_VIEW_KEY)) || null;
+    } catch {
+      return null;
+    }
+  }
+  function rememberViewId(id: number) {
+    try {
+      window.localStorage.setItem(ACTIVE_VIEW_KEY, String(id));
+    } catch {
+      // gesperrt (privates Fenster) – dann eben nicht
+    }
+  }
+
+  /** Positionen der aktuellen Ansicht. `null` = noch nicht geladen. */
+  let positions = $state.raw<Positions | null>(null);
+  const history = createHistory<Positions>();
+  let needsFit = false;
+
+  let collapse = $state<CollapseState>(EMPTY_COLLAPSE);
   const visibility = $derived(visibleTree(tree, collapse));
   const canCollapse = $derived(collapsible(tree));
-  $effect(() => saveCollapse(storage, collapse));
 
+  // Synchron aus den gespeicherten Positionen – ELK läuft nur noch bei Bedarf (arrange).
+  const layout = $derived(
+    positions ? buildLayout(visibility.tree, positions, styleLayout) : EMPTY_LAYOUT,
+  );
+
+  function setView(view: View) {
+    views = views.map((v) => (v.id === view.id ? view : v));
+  }
+
+  function setCollapse(next: CollapseState) {
+    collapse = next;
+    const id = viewId;
+    if (id === null) return;
+    viewsApi
+      .updateView(id, { collapse: next })
+      .then(setView)
+      .catch(showError);
+  }
+
+  async function selectView(id: number) {
+    viewId = id;
+    rememberViewId(id);
+    history.clear();
+    positions = null;
+    try {
+      const view = await viewsApi.getView(id);
+      if (viewId !== id) return; // inzwischen andere Ansicht gewählt
+      collapse = view.collapse;
+      positions = toPositions(view.positions);
+      needsFit = true;
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  /** Positionen speichern; schlägt das fehl, den Stand des Backends wieder laden. */
+  async function persist(part: Positions) {
+    const id = viewId;
+    const known = new Set(tree.persons.map((p) => p.id));
+    const list = toList(part).filter((p) => known.has(p.person_id));
+    if (id === null || list.length === 0) return;
+    try {
+      await viewsApi.savePositions(id, list);
+    } catch (e) {
+      showError(e);
+      if (viewId === id) selectView(id);
+    }
+  }
+
+  /** Positionen ändern (anzeigen + speichern), optional mit Rückgängig-Eintrag. */
+  function applyPositions(part: Positions, record = false) {
+    if (!positions) return;
+    if (record) {
+      const before: Positions = new Map();
+      for (const id of part.keys()) {
+        const old = positions.get(id);
+        if (old) before.set(id, old);
+      }
+      history.push({ before, after: part });
+    }
+    positions = merge(positions, part);
+    persist(part);
+  }
+
+  // ELK über den ganzen Baum – auch über eingeklappte Zweige, damit Klappen nichts verschiebt.
+  let arrangeRun = 0;
+  async function arrange(record: boolean) {
+    const run = ++arrangeRun;
+    const id = viewId;
+    try {
+      const result = fromLayout(await elkLayout(tree, styleLayout));
+      if (run !== arrangeRun || id !== viewId || !positions) return;
+      applyPositions(result, record);
+      needsFit = true;
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  // Ansicht ohne Positionen → ELK. Neue Personen → freier Platz neben einem Verwandten.
+  $effect(() => {
+    if (loading || !positions || tree.persons.length === 0) return;
+    if (positions.size === 0) {
+      arrange(false);
+      return;
+    }
+    const placed = placeMissing(tree, positions, styleLayout);
+    if (placed.size > 0) applyPositions(placed);
+  });
+
+  // Nach dem Laden einer Ansicht (oder „Neu anordnen“) den Baum einpassen.
+  $effect(() => {
+    if (layout.persons.length > 0 && needsFit) {
+      needsFit = false;
+      tick().then(() => treeView?.fit());
+    }
+  });
+
+  function undo(redo: boolean) {
+    const part = redo ? history.redo() : history.undo();
+    if (part) applyPositions(part);
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    // In Eingabefeldern gehört Strg+Z dem Feld.
+    const target = e.target as HTMLElement;
+    if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) undo(false);
+    else if (key === 'y' || (key === 'z' && e.shiftKey)) undo(true);
+    else return;
+    e.preventDefault();
+  }
+
+  async function changeStyle(next: StyleId) {
+    const id = viewId;
+    if (id === null || next === style) return;
+    const factor = rowStep(STYLE_LAYOUT[next]) / rowStep(STYLE_LAYOUT[style]);
+    try {
+      setView(await viewsApi.updateView(id, { style: next }));
+      // Klassisch und Äste wachsen in entgegengesetzte Richtungen: Anordnung spiegeln und
+      // die Ebenenabstände an die neue Darstellung anpassen.
+      if (positions && positions.size > 0) {
+        history.clear(); // alte Schritte passen nicht mehr zur gespiegelten Anordnung
+        applyPositions(flip(positions, factor));
+      }
+      needsFit = true;
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  async function createView(copyFrom?: View) {
+    try {
+      const created = await viewsApi.createView(
+        copyFrom
+          ? { name: L.copyName(copyFrom.name), style: copyFrom.style, copy_from: copyFrom.id }
+          : { name: L.newViewName, style },
+      );
+      views = [...views, created];
+      await selectView(created.id);
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  async function renameView(view: View, name: string) {
+    try {
+      setView(await viewsApi.updateView(view.id, { name }));
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  async function deleteView(view: View) {
+    try {
+      await viewsApi.deleteView(view.id);
+      views = views.filter((v) => v.id !== view.id);
+      if (view.id === viewId && views.length > 0) await selectView(views[0].id);
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  // --- Klappen und Suche -----------------------------------------------------------------
   function toggleState(personId: number, direction: Direction) {
     if (!canCollapse[direction].has(personId)) return null;
     return {
@@ -91,13 +302,11 @@
     };
   }
 
-  // Nach einem Suchtreffer: erst wenn das neue Layout steht, die Karte zentrieren.
-  let pendingFocus: number | null = null;
   let flashPersonId = $state<number | null>(null);
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
   async function focusPerson(personId: number) {
-    await tick(); // erst die Seitenleiste einblenden – sie verkleinert die Zeichenfläche
+    await tick(); // erst Seitenleiste und Layout aktualisieren – sie ändern die Zeichenfläche
     if (!treeView?.centerOnPerson(personId)) return;
     flashPersonId = null; // zurücksetzen, damit die Animation erneut startet
     tick().then(() => (flashPersonId = personId));
@@ -108,47 +317,10 @@
   function onsearchpick(personId: number) {
     const opened = reveal(tree, collapse, personId);
     selection = { kind: 'person', id: personId };
-    if (opened === collapse) {
-      focusPerson(personId); // Layout ändert sich nicht
-    } else {
-      pendingFocus = personId;
-      collapse = opened;
-    }
+    if (opened !== collapse) setCollapse(opened);
+    focusPerson(personId);
   }
 
-  // ELK rechnet asynchron. Jede Berechnung bekommt eine Nummer – trifft eine ältere
-  // Antwort nach einer neueren ein, wird sie verworfen.
-  let layout = $state<Layout>(EMPTY_LAYOUT);
-  let layoutRun = 0;
-  let fitted = false;
-  // Eigener abgeleiteter Wert: Farbänderungen ersetzen `appearance`, sollen aber kein neues
-  // Layout auslösen – $derived meldet sich nur, wenn sich der Stil wirklich ändert.
-  const style = $derived(appearance.style);
-  let layoutStyle = DEFAULT_APPEARANCE.style;
-  $effect(() => {
-    const run = ++layoutRun;
-    // Neue Darstellung → anders ausgerichteter Baum → danach neu einpassen.
-    if (style !== layoutStyle) {
-      layoutStyle = style;
-      fitted = false;
-    }
-    elkLayout(visibility.tree, STYLE_LAYOUT[style]).then(async (result) => {
-      if (run !== layoutRun) return;
-      layout = result;
-      // Beim ersten fertigen Layout den ganzen Baum einpassen.
-      if (!fitted && result.persons.length > 0) {
-        fitted = true;
-        await tick();
-        treeView?.fit();
-      }
-      if (pendingFocus !== null) {
-        const id = pendingFocus;
-        pendingFocus = null;
-        await tick();
-        focusPerson(id);
-      }
-    });
-  });
   // Lokale Kopie: TypeScript verliert die Eingrenzung von `selection` in Callbacks.
   const selectedPerson = $derived.by(() => {
     const sel = selection;
@@ -165,11 +337,11 @@
       tree = await api.getTree();
       // Gelöschte Personen o. Ä. aus dem Klapp-Zustand entfernen.
       const pruned = prune(collapse, tree);
-      if (JSON.stringify(pruned) !== JSON.stringify(collapse)) collapse = pruned;
+      if (JSON.stringify(pruned) !== JSON.stringify(collapse)) setCollapse(pruned);
       if (select !== undefined) selection = select === null ? null : { kind: 'person', id: select };
       error = '';
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      showError(e);
     } finally {
       loading = false;
     }
@@ -179,18 +351,42 @@
     reload();
     getAppearance()
       .then((loaded) => (appearance = savedAppearance = loaded))
-      .catch((e) => (error = e instanceof Error ? e.message : String(e)));
+      .catch(showError);
+    viewsApi
+      .listViews()
+      .then((loaded) => {
+        views = loaded;
+        const remembered = rememberedViewId();
+        selectView(loaded.some((v) => v.id === remembered) ? remembered! : loaded[0].id);
+      })
+      .catch(showError);
   });
+
+  const onmove = (id: number, x: number, y: number) => {
+    const old = positions?.get(id);
+    if (positions && old) positions = merge(positions, new Map([[id, { ...old, x, y }]]));
+  };
+  const onmoved = (id: number, from: Pos, to: Pos) => {
+    history.push({ before: new Map([[id, from]]), after: new Map([[id, to]]) });
+    persist(new Map([[id, to]]));
+  };
 </script>
+
+<svelte:window {onkeydown} />
 
 <div class="app">
   <Toolbar
     persons={tree.persons}
+    {views}
+    {viewId}
+    onselectview={selectView}
+    onviews={() => (selection = { kind: 'views' })}
+    onrearrange={() => arrange(true)}
     canExpandAll={!isEmpty(collapse)}
     onnewperson={() => (selection = { kind: 'new' })}
     onappearance={() => (selection = { kind: 'appearance' })}
     onfit={() => treeView?.fit()}
-    onexpandall={() => (collapse = EMPTY_COLLAPSE)}
+    onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
     onerror={(message) => (error = message)}
     onnotice={showNotice}
@@ -218,11 +414,13 @@
         selectedPersonId={selection?.kind === 'person' ? selection.id : null}
         selectedFamilyId={selection?.kind === 'family' ? selection.id : null}
         {flashPersonId}
-        variant={appearance.style}
+        variant={style}
         {toggleState}
         onselectperson={(id) => (selection = { kind: 'person', id })}
         onselectfamily={(id) => (selection = { kind: 'family', id })}
-        ontoggle={(id, direction) => (collapse = toggle(collapse, id, direction))}
+        ontoggle={(id, direction) => setCollapse(toggle(collapse, id, direction))}
+        ondragmove={onmove}
+        ondragend={onmoved}
       />
       {#if loading}
         <p class="hint">{L.loading}</p>
@@ -235,8 +433,23 @@
       <aside>
         <AppearancePanel
           {appearance}
+          {style}
+          onstyle={changeStyle}
           onpreview={(next) => (appearance = next)}
           onsave={storeAppearance}
+          onclose={() => (selection = null)}
+        />
+      </aside>
+    {:else if selection?.kind === 'views'}
+      <aside>
+        <ViewsPanel
+          {views}
+          {viewId}
+          onselect={(id) => id !== viewId && selectView(id)}
+          oncreate={() => createView()}
+          oncopy={(view) => createView(view)}
+          onrename={renameView}
+          ondelete={deleteView}
           onclose={() => (selection = null)}
         />
       </aside>

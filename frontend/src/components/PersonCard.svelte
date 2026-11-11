@@ -86,8 +86,10 @@
   }
 </script>
 
+<!-- data-person-id: TreeView erkennt daran, dass eine Karte gezogen wird -->
 <g
   class="card"
+  data-person-id={person.id}
   class:selected
   class:flash
   class:male={person.sex === 'M'}
@@ -153,7 +155,7 @@
 </g>
 
 <style>
-  .card { cursor: pointer; outline: none; }
+  .card { cursor: move; outline: none; }
   .body { fill: var(--card-fill); stroke: var(--card-stroke); stroke-width: 1.2; }
   .male .body { fill: var(--card-male); }
   .female .body { fill: var(--card-female); }

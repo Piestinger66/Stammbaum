@@ -14,21 +14,23 @@
 
   interface Props {
     appearance: Appearance;
+    /** Darstellung der aktuellen Ansicht. */
+    style: StyleId;
+    /** Darstellung der aktuellen Ansicht wechseln. */
+    onstyle: (style: StyleId) => void;
     /** Nur anzeigen (z. B. während der Farbwähler offen ist), nicht speichern. */
     onpreview: (appearance: Appearance) => void;
     /** Anzeigen und speichern. */
     onsave: (appearance: Appearance) => void;
     onclose: () => void;
   }
-  let { appearance, onpreview, onsave, onclose }: Props = $props();
+  let { appearance, style, onstyle, onpreview, onsave, onclose }: Props = $props();
 
-  const colors = $derived(resolveColors(appearance));
-  const hasCustom = $derived(appearance.colors[appearance.style] !== undefined);
+  const colors = $derived(resolveColors(appearance, style));
+  const hasCustom = $derived(appearance.colors[style] !== undefined);
 
   const pick = (slot: ColorSlot, e: Event) =>
-    withColor(appearance, appearance.style, slot, (e.currentTarget as HTMLInputElement).value);
-
-  const chooseStyle = (style: StyleId) => onsave({ ...appearance, style });
+    withColor(appearance, style, slot, (e.currentTarget as HTMLInputElement).value);
 </script>
 
 <div class="panel">
@@ -39,26 +41,27 @@
 
   <fieldset>
     <legend>{L.appearance}</legend>
-    {#each STYLES as style (style)}
+    {#each STYLES as option (option)}
       <label class="choice">
         <input
           type="radio"
           name="style"
-          checked={appearance.style === style}
-          onchange={() => chooseStyle(style)}
+          checked={style === option}
+          onchange={() => onstyle(option)}
         />
-        {STYLE_LABELS[style]}
+        {STYLE_LABELS[option]}
       </label>
     {/each}
   </fieldset>
+  <p class="muted hint">{L.appearanceViewHint}</p>
 
-  <h3>{L.colors} ({STYLE_LABELS[appearance.style]})</h3>
+  <h3>{L.colors} ({STYLE_LABELS[style]})</h3>
   <p class="muted hint">{L.appearanceHint}</p>
   {#each SLOT_IDS as slot (slot)}
     <label class="color">
       <span>
         {COLOR_LABELS[slot]}
-        {#if isCustom(appearance, appearance.style, slot)}
+        {#if isCustom(appearance, style, slot)}
           <small class="custom">{L.colorCustom}</small>
         {/if}
       </span>
@@ -73,7 +76,7 @@
   {/each}
 
   <div class="buttons">
-    <button disabled={!hasCustom} onclick={() => onsave(resetStyle(appearance, appearance.style))}>
+    <button disabled={!hasCustom} onclick={() => onsave(resetStyle(appearance, style))}>
       {L.resetColors}
     </button>
   </div>

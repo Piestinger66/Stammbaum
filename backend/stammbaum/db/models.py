@@ -86,3 +86,37 @@ class Setting(Base):
 
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[Any] = mapped_column(JSON)
+
+
+class View(Base):
+    """Gespeicherte Ansicht: eigene Darstellung, Klapp-Zustand und Kartenpositionen (Plan 5)."""
+
+    __tablename__ = "view"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    style: Mapped[str] = mapped_column(String(20), default="classic")  # wie schemas.StyleId
+    # Eingeklappte Zweige: {"up": [ids], "down": [ids], "order": [keys]} (frontend collapse.ts)
+    collapse: Mapped[Any] = mapped_column(JSON)
+    sort: Mapped[int] = mapped_column(default=0)  # Reihenfolge in der Auswahlliste
+
+
+class ViewPosition(Base):
+    """Position einer Personenkarte in einer Ansicht (linke obere Ecke).
+
+    Familien-Knotenpunkte werden nicht gespeichert, sondern im Frontend aus den Partnern
+    berechnet. `generation` steuert die Astbreite und lässt sich nach freiem Verschieben
+    nicht mehr aus der Zeile ablesen.
+    """
+
+    __tablename__ = "view_position"
+
+    view_id: Mapped[int] = mapped_column(
+        ForeignKey("view.id", ondelete="CASCADE"), primary_key=True
+    )
+    person_id: Mapped[int] = mapped_column(
+        ForeignKey("person.id", ondelete="CASCADE"), primary_key=True
+    )
+    x: Mapped[float] = mapped_column()
+    y: Mapped[float] = mapped_column()
+    generation: Mapped[int] = mapped_column(default=0)

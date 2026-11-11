@@ -6,6 +6,7 @@
   import type { Direction, ToggleState } from '../lib/tree/collapse';
   import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
+  import { snap, type Pos } from '../lib/tree/positions';
   import type { Tree } from '../lib/types';
   import PersonCard from './PersonCard.svelte';
 
@@ -22,6 +23,10 @@
     onselectperson: (id: number) => void;
     onselectfamily: (id: number) => void;
     ontoggle: (personId: number, direction: Direction) => void;
+    /** Karte wird gezogen – laufend mit der neuen Position (Linien folgen sofort). */
+    ondragmove?: (personId: number, x: number, y: number) => void;
+    /** Karte losgelassen: Position vorher und nachher (für Rückgängig und Speichern). */
+    ondragend?: (personId: number, from: Pos, to: Pos) => void;
   }
   let {
     tree,
@@ -34,11 +39,20 @@
     onselectperson,
     onselectfamily,
     ontoggle,
+    ondragmove,
+    ondragend,
   }: Props = $props();
 
   let svg: SVGSVGElement;
   let view = $state<View>({ x: 40, y: 40, scale: 1 });
-  let drag: { x: number; y: number; moved: boolean } | null = null;
+  // Ziehen: auf einer Karte verschiebt es die Karte, sonst die ganze Ansicht.
+  // x/y = Zeigerposition beim letzten Schritt (Ansicht) bzw. beim Start (Karte).
+  let drag: {
+    x: number;
+    y: number;
+    moved: boolean;
+    card: { id: number; from: Pos; to: Pos } | null;
+  } | null = null;
   let suppressClick = false;
 
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
@@ -73,7 +87,12 @@
   });
 
   function onpointerdown(e: PointerEvent) {
-    drag = { x: e.clientX, y: e.clientY, moved: false };
+    if (e.button !== 0) return;
+    const target = (e.target as Element).closest('[data-person-id]');
+    const id = Number(target?.getAttribute('data-person-id'));
+    const node = target && ondragmove ? layout.persons.find((n) => n.id === id) : undefined;
+    const from = node && { x: node.x, y: node.y, generation: node.generation };
+    drag = { x: e.clientX, y: e.clientY, moved: false, card: from ? { id, from, to: from } : null };
   }
 
   function onpointermove(e: PointerEvent) {
@@ -82,13 +101,38 @@
     const dy = e.clientY - drag.y;
     // Kleine Bewegungen zählen noch als Klick.
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    drag = { x: e.clientX, y: e.clientY, moved: true };
+    if (!drag.moved) {
+      drag.moved = true;
+      // Erst jetzt festhalten: Mit Capture landet der Klick sonst nicht mehr auf der Karte.
+      svg.setPointerCapture(e.pointerId);
+    }
+    if (drag.card) {
+      // Weg auf dem Bildschirm → Weg im Baum. Raster, außer bei gedrückter Alt-Taste.
+      const { from } = drag.card;
+      const place = (v: number) => (e.altKey ? Math.round(v) : snap(v));
+      const to = {
+        ...from,
+        x: place(from.x + dx / view.scale),
+        y: place(from.y + dy / view.scale),
+      };
+      if (to.x !== drag.card.to.x || to.y !== drag.card.to.y) {
+        drag.card.to = to;
+        ondragmove?.(drag.card.id, to.x, to.y);
+      }
+      return;
+    }
+    drag.x = e.clientX;
+    drag.y = e.clientY;
     view = panBy(view, dx, dy);
   }
 
   function endDrag() {
     suppressClick = drag?.moved ?? false;
+    const card = drag?.moved ? drag.card : null;
     drag = null;
+    if (card && (card.to.x !== card.from.x || card.to.y !== card.from.y)) {
+      ondragend?.(card.id, card.from, card.to);
+    }
   }
 
   /** Klick nur auslösen, wenn vorher nicht gezogen wurde. */
@@ -110,6 +154,7 @@
   {onpointerdown}
   {onpointermove}
   onpointerup={endDrag}
+  onpointercancel={endDrag}
   onpointerleave={endDrag}
 >
   <g transform="translate({view.x} {view.y}) scale({view.scale})">
@@ -151,7 +196,16 @@
 </svg>
 
 <style>
-  .tree { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  /* user-select: Ziehen von Karten/Ansicht soll keinen Text markieren */
+  .tree {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   .tree:active { cursor: grabbing; }
   .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
   .junction { fill: var(--panel); stroke: var(--edge); stroke-width: 1.5; cursor: pointer; }

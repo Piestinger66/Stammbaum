@@ -6,6 +6,8 @@ import type { Tree } from '../types';
 export const CARD_W = 250;
 export const CARD_H = 80;
 export const MARGIN = 20;
+/** Größe eines Familien-Knotenpunkts (ELK-Knoten). */
+export const JUNCTION = 8;
 
 /** Position einer Personenkarte (linke obere Ecke). */
 export interface PersonNode {
@@ -25,10 +27,13 @@ export interface FamilyNode {
 export interface Layout {
   persons: PersonNode[];
   families: FamilyNode[];
+  /** Linke obere Ecke des Inhalts (inkl. Rand) – frei verschobene Karten können ins Negative. */
+  x: number;
+  y: number;
   width: number;
   height: number;
 }
 
 export type LayoutEngine = (tree: Tree) => Layout | Promise<Layout>;
 
-export const EMPTY_LAYOUT: Layout = { persons: [], families: [], width: 0, height: 0 };
+export const EMPTY_LAYOUT: Layout = { persons: [], families: [], x: 0, y: 0, width: 0, height: 0 };

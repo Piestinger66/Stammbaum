@@ -43,7 +43,7 @@ export function centerOn(
 
 /** Passt den ganzen Baum ins Fenster (höchstens 100 %) und zentriert ihn. */
 export function fitToView(
-  content: { width: number; height: number },
+  content: { x?: number; y?: number; width: number; height: number },
   viewport: { width: number; height: number },
   padding = 40,
 ): View {
@@ -57,7 +57,7 @@ export function fitToView(
   );
   return {
     scale,
-    x: (viewport.width - content.width * scale) / 2,
-    y: (viewport.height - content.height * scale) / 2,
+    x: (viewport.width - content.width * scale) / 2 - (content.x ?? 0) * scale,
+    y: (viewport.height - content.height * scale) / 2 - (content.y ?? 0) * scale,
   };
 }

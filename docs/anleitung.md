@@ -1,0 +1,121 @@
+# Stammbaum – Anleitung
+
+Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
+Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
+
+> **Stand:** im Aufbau. Bisher beschrieben: Den Stammbaum lesen, Navigieren, Ansichten. Die übrigen Bereiche
+> (Personen und Familien erfassen, Fotos, Suche, Darstellung, Sicherung, Export) folgen.
+
+---
+
+## Den Stammbaum lesen
+
+- Jede **Karte** ist eine Person (blau = männlich, rosa = weiblich in „Klassisch“).
+- Die Linien zweier Partner treffen sich in einem kleinen **Kreis, dem Knotenpunkt**. Er steht
+  für die Familie (Ehe, Partnerschaft oder unbekannt). Von dort laufen Linien zu den **Kindern**
+  dieser Familie.
+- Liegen die Linien mehrerer Familien in einer Reihe übereinander, weichen sie auf leicht
+  unterschiedliche Höhen aus. Steht der Knotenpunkt einer anderen Familie genau über einer Karte,
+  trifft die Kindlinie etwas neben der Kartenmitte auf. So lässt sich jede Linie bis zu ihrer
+  Familie zurückverfolgen.
+- **Im Zweifel nachsehen:** Ein Klick auf den Knotenpunkt öffnet die Familie mit beiden Partnern
+  und allen Kindern. Das ist die verlässliche Auskunft, wer wessen Eltern sind.
+- Steht eine Karte ungünstig, z. B. direkt über einer fremden Person, einfach an einen
+  passenderen Platz ziehen.
+
+## Navigieren: Zoomen, Ausschnitt verschieben, Alles zeigen
+
+- **Mausrad:** zoomt hinein bzw. heraus, und zwar dort, wo der Mauszeiger steht.
+- **Hintergrund ziehen:** verschiebt den sichtbaren Ausschnitt. Eine Karte zu ziehen verschiebt
+  dagegen die Karte selbst (siehe „Karten verschieben“).
+- **„Alles zeigen“:** stellt Zoom und Ausschnitt so ein, dass alle sichtbaren Karten ins
+  Fenster passen, mittig und mit etwas Rand. Es wird nie über 100 % vergrößert, ein kleiner Baum
+  bleibt also in normaler Größe. Eingeklappte Zweige zählen nicht mit.
+
+Zoom und Ausschnitt sind nur der **Blick** auf den Baum: Sie verschieben keine Karten und werden
+nicht gespeichert. „Alles zeigen“ ändert also nichts an der gespeicherten Ansicht (siehe
+unten), es holt nur den Überblick zurück, z. B. nach starkem Hineinzoomen.
+
+Die App zeigt auch von selbst alles: beim Öffnen oder Wechseln einer Ansicht, nach „Neu anordnen“
+und nach einem Wechsel der Darstellung.
+
+---
+
+## Ansichten
+
+Eine **Ansicht** ist eine gespeicherte Anordnung des Stammbaums. Jede Ansicht hat:
+
+- eigene **Kartenpositionen**: Was du verschiebst, bleibt in dieser Ansicht stehen.
+- eigene **eingeklappte Zweige**
+- eine eigene **Darstellung** („Klassisch“ oder „Baum mit Ästen“)
+
+Die Personendaten selbst (Namen, Daten, Fotos, Familien) sind in allen Ansichten dieselben.
+Eine Ansicht zeigt immer den ganzen Stammbaum. Einen Ausschnitt (z. B. „Familie Müller“)
+bekommst du, indem du in dieser Ansicht die übrigen Zweige einklappst.
+
+Die Auswahlliste oben links in der Werkzeugleiste wechselt zwischen den Ansichten. Der Knopf
+**„Ansichten“** öffnet die Verwaltung.
+
+### Neue Ansicht oder Duplizieren?
+
+| | Neue Ansicht | Duplizieren |
+|---|---|---|
+| **Name** | „Neue Ansicht“ (im Panel umbenennbar) | „‹Original› (Kopie)“ |
+| **Darstellung** | wie die gerade geöffnete Ansicht | wie das Original |
+| **Kartenpositionen** | keine, sie werden automatisch angeordnet | 1:1 vom Original |
+| **Eingeklappte Zweige** | keine (alles ausgeklappt) | vom Original |
+
+**Was beim Anlegen einer neuen Ansicht passiert:**
+
+1. Die Ansicht wird ohne Positionen angelegt, und die App wechselt sofort zu ihr.
+2. Die App ordnet den ganzen Baum automatisch an, genau wie bei „Neu anordnen“. Bei „Klassisch“
+   stehen die Ältesten oben, bei „Baum mit Ästen“ unten.
+3. Diese Positionen werden gespeichert. Ab jetzt bewegt sich nichts mehr von selbst.
+4. Der Baum wird ins Fenster eingepasst.
+
+Das automatische Anordnen beim Anlegen lässt sich nicht mit Strg+Z zurücknehmen. Es gibt keinen
+„leeren“ Zustand davor.
+
+**Wofür welche Variante?**
+
+- **Neue Ansicht**: wenn du ganz neu anordnen möchtest, z. B. für ein Wandbild.
+- **Duplizieren**: wenn du eine bestehende Anordnung als Ausgangspunkt nimmst und nur etwas
+  umbaust. Das Original bleibt unverändert.
+
+### Weitere Aktionen im Ansichten-Panel
+
+- **Umbenennen:** In das Namensfeld klicken, Namen ändern, mit Enter oder Klick daneben
+  bestätigen. Ein leerer Name wird nicht übernommen. Das Anklicken des Namens wechselt auch zu
+  dieser Ansicht.
+- **Löschen:** Löscht nur die Anordnung, nicht die Personen. Die letzte Ansicht lässt sich nicht
+  löschen.
+
+### Karten verschieben
+
+- **Karte ziehen** verschiebt sie, **Hintergrund ziehen** verschiebt den ganzen Ausschnitt.
+  Ein kurzer Klick auf eine Karte öffnet wie gewohnt die Bearbeitung.
+- Karten **rasten** auf einem unsichtbaren 10-px-Raster ein, damit Reihen sauber auf einer Linie
+  stehen. Mit gedrückter **Alt-Taste** lässt sich pixelgenau frei schieben.
+- Gespeichert wird **automatisch** beim Loslassen.
+- **Strg+Z** macht die letzte Verschiebung rückgängig, **Strg+Y** (oder Strg+Umschalt+Z) stellt
+  sie wieder her. Das gilt nur bis zum Schließen oder Neuladen der App und nicht in
+  Eingabefeldern.
+
+### Neu anordnen
+
+Ordnet alle Karten der aktuellen Ansicht automatisch neu an. Deine eigenen Verschiebungen in
+dieser Ansicht gehen dabei verloren, lassen sich aber mit Strg+Z zurückholen. Andere Ansichten
+bleiben unberührt.
+
+### Neue Personen
+
+Eine neu angelegte Person bekommt automatisch einen freien Platz in der aktuellen Ansicht: neben
+dem Partner, unter (bei „Äste“: über) den Eltern oder über einem Kind. Ist der Platz belegt,
+nimmt sie den nächsten freien in derselben Reihe. Alle anderen Karten bleiben stehen.
+
+### Darstellung wechseln
+
+Der Wechsel zwischen „Klassisch“ und „Baum mit Ästen“ (Knopf **„Darstellung“**) gilt nur für die
+aktuelle Ansicht. Weil die beiden Darstellungen in entgegengesetzte Richtungen wachsen, wird
+die Anordnung dabei senkrecht gespiegelt. Deine eigenen Verschiebungen bleiben erhalten. Die
+**Farben** gelten für alle Ansichten mit derselben Darstellung.

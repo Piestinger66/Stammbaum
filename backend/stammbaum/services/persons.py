@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from stammbaum.db.models import Person
 from stammbaum.errors import NotFoundError
 from stammbaum.schemas import PersonIn
+from stammbaum.services.families import remove_empty_families
 from stammbaum.services.photos import remove_photo_files
 
 
@@ -44,13 +45,16 @@ def update_person(session: Session, person_id: int, data: PersonIn) -> Person:
 
 
 def delete_person(session: Session, person_id: int, photo_dir: Path | None = None) -> None:
-    """Löscht die Person. Die Datenbank entfernt sie aus Familien (ON DELETE).
+    """Löscht die Person. Die Datenbank entfernt sie aus Familien (ON DELETE); Familien, die
+    danach ohne Partner und mit höchstens einem Kind dastehen, werden mitgelöscht.
 
     Mit photo_dir werden auch die Fotodateien entfernt – erst nach dem Commit, damit bei
     einem Datenbankfehler kein Foto verloren geht.
     """
     person = get_person(session, person_id)
     session.delete(person)
+    session.flush()
+    remove_empty_families(session)
     session.commit()
     if photo_dir is not None:
         remove_photo_files(person, photo_dir)

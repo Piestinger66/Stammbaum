@@ -4,7 +4,8 @@ Feature-Liste mit Fortschritt. Entscheidungen und Begründungen: [docs/design.md
 Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-backend.md) ·
 [Plan 2 – Frontend](docs/plans/2026-11-09-plan2-frontend.md) ·
 [Plan 3 – Foto, Ein-/Ausblenden, Suche](docs/plans/2026-11-10-plan3-komfort.md) ·
-[Plan 4 – Farben, Baum mit Ästen, Programmfenster](docs/plans/2026-11-11-plan4-darstellung.md).
+[Plan 4 – Farben, Baum mit Ästen, Programmfenster](docs/plans/2026-11-11-plan4-darstellung.md) ·
+[Plan 5 – Ansichten und freies Verschieben](docs/plans/2026-11-11-plan5-ansichten.md).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -50,8 +51,14 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 ## Phase 3 – Gestaltung
 
-- [ ] Ansichten mit gespeicherten Positionen (getrennt von Personendaten) – behebt auch, dass ELK bei Änderungen neu anordnet
-- [ ] Freies Verschieben von Einträgen und Gruppen
+- [x] Ansichten mit gespeicherten Positionen (getrennt von Personendaten) – behebt auch, dass ELK bei Änderungen neu anordnet
+- [x] Freies Verschieben einzelner Einträge (Raster, Rückgängig)
+- [ ] **Nächste Generation der ausgewählten Person hervorheben** (Wunsch 2026-11-11, Entscheidungen
+      stehen fest): *Fokus-Modus* – ausgewählte Person, Partner, **Eltern und Kinder** bleiben
+      kräftig, ihre Linien dick in der Markierungsfarbe (Eltern/Kinder in zwei Abstufungen), alles
+      andere blass (~35 %). Klick ins Leere hebt den Fokus auf. In Klassisch und Äste.
+      Später denkbar: ganzer Zweig (alle Vorfahren/Nachkommen), z. B. mit Umschalttaste
+- [ ] Freies Verschieben von Gruppen
 - [ ] Editierfunktionen für ganze Gruppen
 - [ ] Freie Platzierung von Texten
 - [ ] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
@@ -62,6 +69,8 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [ ] GEDCOM-Import (5.5.1, später 7.0)
 - [ ] Datenschutz-Filter beim Export (lebende Personen ausblenden/anonymisieren)
 - [ ] Natives Programmfenster (pywebview) als Standardstart
+- [ ] Bequemer Start per Doppelklick (Verknüpfung/Startskript statt Terminal-Befehlen, baut das Frontend bei Bedarf)
+- [~] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
 - [ ] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)
 - [ ] Veröffentlichung auf GitHub

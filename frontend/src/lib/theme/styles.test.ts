@@ -14,16 +14,15 @@ import {
 
 describe('Darstellungen und Farben', () => {
   it('liefert ohne Abweichungen die Standardfarben', () => {
-    expect(resolveColors(DEFAULT_APPEARANCE)).toEqual(DEFAULT_COLORS.classic);
-    expect(resolveColors({ style: 'branches', colors: {} })).toEqual(DEFAULT_COLORS.branches);
+    expect(resolveColors(DEFAULT_APPEARANCE, 'classic')).toEqual(DEFAULT_COLORS.classic);
+    expect(resolveColors({ colors: {} }, 'branches')).toEqual(DEFAULT_COLORS.branches);
   });
 
   it('überlagert Standardfarben mit Abweichungen der gewählten Darstellung', () => {
     const appearance = {
-      style: 'branches' as const,
       colors: { branches: { edge: '#000000' }, classic: { text: '#111111' } },
     };
-    const colors = resolveColors(appearance);
+    const colors = resolveColors(appearance, 'branches');
     expect(colors.edge).toBe('#000000');
     expect(colors.text).toBe(DEFAULT_COLORS.branches.text);
   });

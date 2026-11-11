@@ -62,3 +62,27 @@ def test_deleting_person_clears_partner_and_child_links(db):
     family = db.scalars(select(Family)).one()
     assert family.partner1_id is None
     assert family.children == []
+
+
+def test_view_positions_are_removed_with_person_and_view(db):
+    from stammbaum.db.models import View, ViewPosition
+
+    karl, lena = Person(given_names="Karl"), Person(given_names="Lena")
+    view = View(name="Ganzer Baum", style="classic", collapse={}, sort=0)
+    db.add_all([karl, lena, view])
+    db.flush()
+    db.add_all(
+        [
+            ViewPosition(view_id=view.id, person_id=karl.id, x=10, y=20, generation=0),
+            ViewPosition(view_id=view.id, person_id=lena.id, x=30, y=40, generation=1),
+        ]
+    )
+    db.commit()
+
+    db.delete(karl)
+    db.commit()
+    assert [p.person_id for p in db.scalars(select(ViewPosition))] == [lena.id]
+
+    db.delete(view)
+    db.commit()
+    assert db.scalars(select(ViewPosition)).all() == []

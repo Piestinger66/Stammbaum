@@ -97,12 +97,65 @@ HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$", to_low
 
 
 class Appearance(BaseModel):
-    """Gewählte Darstellung und – je Darstellung – nur die vom Standard abweichenden Farben."""
+    """Je Darstellung nur die vom Standard abweichenden Farben.
 
-    style: StyleId = "classic"
+    Welche Darstellung zu sehen ist, legt seit Plan 5 die Ansicht fest (View.style). Ein altes
+    Feld "style" in gespeicherten Werten oder Anfragen wird ignoriert.
+    """
+
     colors: dict[StyleId, dict[ColorSlot, HexColor]] = {}
 
     @model_validator(mode="after")
     def _drop_empty(self) -> "Appearance":
         self.colors = {style: slots for style, slots in self.colors.items() if slots}
         return self
+
+
+# --- Ansichten (Plan 5) -----------------------------------------------------------------
+ViewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Coordinate = Annotated[float, Field(allow_inf_nan=False)]
+
+
+class Collapse(BaseModel):
+    """Eingeklappte Zweige – Aufbau wie CollapseState in frontend/src/lib/tree/collapse.ts."""
+
+    up: list[int] = []
+    down: list[int] = []
+    order: list[str] = []
+
+
+class Position(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    person_id: int
+    x: Coordinate
+    y: Coordinate
+    generation: int
+
+
+class ViewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    style: StyleId
+    collapse: Collapse
+
+
+class ViewDetail(ViewOut):
+    positions: list[Position] = []
+
+
+class ViewCreate(BaseModel):
+    name: ViewName
+    style: StyleId = "classic"
+    # Positionen und Klapp-Zustand dieser Ansicht übernehmen (Duplizieren).
+    copy_from: int | None = None
+
+
+class ViewUpdate(BaseModel):
+    """Nur die angegebenen Felder werden geändert."""
+
+    name: ViewName | None = None
+    style: StyleId | None = None
+    collapse: Collapse | None = None

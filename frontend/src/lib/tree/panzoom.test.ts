@@ -33,6 +33,14 @@ describe('fitToView', () => {
   it('vergrößert kleine Bäume nicht über 100 %', () => {
     expect(fitToView({ width: 100, height: 100 }, { width: 1000, height: 800 }).scale).toBe(1);
   });
+
+  it('berücksichtigt den Ursprung des Inhalts (frei verschobene Karten)', () => {
+    const content = { x: -200, y: 100, width: 2000, height: 1000 };
+    const view = fitToView(content, { width: 1040, height: 600 }, 20);
+    // Linke obere Ecke des Inhalts landet dort, wo sie ohne Ursprung läge.
+    expect(-200 * view.scale + view.x).toBeCloseTo(20);
+    expect(100 * view.scale + view.y).toBeCloseTo((600 - 500) / 2);
+  });
 });
 
 describe('centerOn', () => {

@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from stammbaum.db.models import Family, FamilyChild, Person
@@ -93,3 +93,22 @@ def update_family(session: Session, family_id: int, data: FamilyIn) -> Family:
 def delete_family(session: Session, family_id: int) -> None:
     session.delete(get_family(session, family_id))
     session.commit()
+
+
+# Gleiche Regel als SQL in der Datenmigration …_empty_families.py (Bestand aufräumen).
+def remove_empty_families(session: Session) -> None:
+    """Entfernt Familien ohne Partner mit höchstens einem Kind – sie sagen nichts mehr aus.
+
+    Entstehen, wenn der einzige Elternteil gelöscht wird. Mit zwei oder mehr Kindern bleibt
+    die Familie: Sie hält fest, dass die Kinder Geschwister sind (Eltern unbekannt).
+    """
+    child_count = (
+        select(func.count())
+        .select_from(FamilyChild)
+        .where(FamilyChild.family_id == Family.id)
+        .scalar_subquery()
+    )
+    empty = select(Family.id).where(
+        Family.partner1_id.is_(None), Family.partner2_id.is_(None), child_count <= 1
+    )
+    session.execute(delete(Family).where(Family.id.in_(empty)))

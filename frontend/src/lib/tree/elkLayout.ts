@@ -4,9 +4,15 @@
 import type { ElkNode } from 'elkjs/lib/elk-api';
 import type { Direction } from '../theme/styles';
 import type { Tree } from '../types';
-import { CARD_H, CARD_W, EMPTY_LAYOUT, MARGIN, type Layout, type PersonNode } from './layout';
-
-const JUNCTION = 8;
+import {
+  CARD_H,
+  CARD_W,
+  EMPTY_LAYOUT,
+  JUNCTION,
+  MARGIN,
+  type Layout,
+  type PersonNode,
+} from './layout';
 
 export interface LayoutOptions {
   /** DOWN = Älteste oben (Klassisch), UP = Älteste unten (Baum mit Ästen). */
@@ -84,6 +90,8 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
   return {
     persons: personNodes,
     families: familyNodes,
+    x: 0,
+    y: 0,
     width: graph.width ?? 0,
     height: graph.height ?? 0,
   };

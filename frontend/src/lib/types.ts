@@ -1,4 +1,6 @@
 // TypeScript-Abbild der API-Schemas (backend/stammbaum/schemas.py).
+import type { StyleId } from './theme/styles';
+import type { CollapseState } from './tree/collapse';
 
 export type Qualifier = 'exact' | 'about' | 'before' | 'after' | 'between';
 export type Sex = 'M' | 'F' | 'X' | 'U';
@@ -75,4 +77,25 @@ export interface Family extends FamilyInput {
 export interface Tree {
   persons: Person[];
   families: Family[];
+}
+
+// --- Ansichten (Plan 5) – wie backend/stammbaum/schemas.py ----------------------------
+
+export interface View {
+  id: number;
+  name: string;
+  style: StyleId;
+  /** Eingeklappte Zweige dieser Ansicht. */
+  collapse: CollapseState;
+}
+
+export interface ViewPosition {
+  person_id: number;
+  x: number;
+  y: number;
+  generation: number;
+}
+
+export interface ViewDetail extends View {
+  positions: ViewPosition[];
 }

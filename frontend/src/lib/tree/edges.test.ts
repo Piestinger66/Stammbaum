@@ -25,6 +25,8 @@ const tree: Tree = {
 describe('familyPaths', () => {
   // Handgebautes Layout: Eltern nebeneinander, Kind darunter, Knotenpunkt dazwischen.
   const layout: Layout = {
+    x: 0,
+    y: 0,
     persons: [
       { id: 1, x: 0, y: 0, generation: 0 },
       { id: 2, x: 210, y: 0, generation: 0 },
@@ -53,11 +55,85 @@ describe('familyPaths', () => {
     const line = paths.find((e) => e.key === '10-c3')!;
     expect(line.d.endsWith(`H ${c.x + CARD_W / 2} V ${c.y}`)).toBe(true);
   });
+
+  it('zeichnet bei nur wenigen Pixeln Versatz eine gerade Linie statt einer Mini-Stufe', () => {
+    // Knotenpunkt mittig zwischen den Eltern, Kind auf dem Raster knapp daneben.
+    const nearly: Layout = {
+      ...layout,
+      persons: [...layout.persons.slice(0, 2), { id: 3, x: 195 - CARD_W / 2 + 4, y: 200, generation: 1 }],
+    };
+    const line = familyPaths(tree, nearly).find((e) => e.key === '10-c3')!;
+    expect(line.d).toBe('M 195 120 V 200');
+  });
+});
+
+describe('familyPaths – Linien mehrerer Familien in einer Reihe', () => {
+  // Drei Familien, Knotenpunkte auf gleicher Höhe (120), Kinder in derselben Reihe (y 200).
+  // A: Knotenpunkt 100 → Kinder bei 600 und 700; B: Knotenpunkt 400 → Kind bei 200
+  // (überlappt A); C: Knotenpunkt 1000 → Kind bei 1100 (überlappt niemanden).
+  const fam = (id: number, children: number[]) => ({
+    ...tree.families[0],
+    id,
+    partner1_id: null,
+    partner2_id: null,
+    children: children.map((child_id) => ({ child_id, relation: 'birth' as const })),
+  });
+  const multi: Tree = {
+    persons: [4, 5, 6, 7].map(person),
+    families: [fam(1, [4, 5]), fam(2, [6]), fam(3, [7])],
+  };
+  const card = (id: number, center: number) => ({ id, x: center - CARD_W / 2, y: 200, generation: 1 });
+  const layout: Layout = {
+    x: 0,
+    y: 0,
+    persons: [card(4, 600), card(5, 700), card(6, 200), card(7, 1100)],
+    families: [
+      { id: 1, x: 100, y: 120 },
+      { id: 2, x: 400, y: 120 },
+      { id: 3, x: 1000, y: 120 },
+    ],
+    width: 1300,
+    height: 300,
+  };
+  const paths = familyPaths(multi, layout);
+  /** Höhe der waagerechten Linie einer Kindlinie `M x y V busY H … V …`. */
+  const busY = (key: string) => Number(paths.find((p) => p.key === key)!.d.split(' ')[4]);
+
+  it('gibt überlappenden Familien verschiedene Höhen', () => {
+    expect(busY('1-c4')).not.toBe(busY('2-c6'));
+  });
+
+  it('hält die Kinder einer Familie auf derselben Höhe', () => {
+    expect(busY('1-c4')).toBe(busY('1-c5'));
+  });
+
+  it('lässt Familien ohne Überlappung in der Mitte', () => {
+    expect(busY('3-c7')).toBe(160);
+  });
+
+  it('setzt den Anschluss eines Kindes neben einen fremden Knotenpunkt darüber', () => {
+    // Kind 4 von Familie 1 genau unter dem Knotenpunkt von Familie 2 (x 400):
+    // Der Anschluss rückt zur eigenen Familie (Knotenpunkt links bei 100) hin.
+    const shifted: Layout = { ...layout, persons: [card(4, 400), card(5, 700), card(6, 200), card(7, 1100)] };
+    const line = familyPaths(multi, shifted).find((p) => p.key === '1-c4')!;
+    const dropX = Number(line.d.split(' ')[6]);
+    expect(dropX).toBeLessThan(400 - 10);
+    expect(dropX).toBeGreaterThan(400 - CARD_W / 2);
+  });
+
+  it('bleibt zwischen Knotenpunkt und Kind', () => {
+    for (const key of ['1-c4', '2-c6']) {
+      expect(busY(key)).toBeGreaterThan(120);
+      expect(busY(key)).toBeLessThan(200);
+    }
+  });
 });
 
 describe('branchPaths („Baum mit Ästen“)', () => {
   // Umgedreht: Eltern unten, Kind oben, Knotenpunkt dazwischen.
   const layout: Layout = {
+    x: 0,
+    y: 0,
     persons: [
       { id: 1, x: 0, y: 200, generation: 0 },
       { id: 2, x: 210, y: 200, generation: 0 },

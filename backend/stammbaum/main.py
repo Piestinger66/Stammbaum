@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from stammbaum.api import families, files, persons, photos, tree
+from stammbaum.api import families, files, persons, photos, tree, views
 from stammbaum.api import settings as settings_api
 from stammbaum.api.files import SaveDialog
 from stammbaum.config import Settings, load_settings
@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None, save_dialog: SaveDialog | None 
     app.include_router(tree.router)
     app.include_router(files.router)
     app.include_router(settings_api.router)
+    app.include_router(views.router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
         # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.

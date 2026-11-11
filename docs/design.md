@@ -146,7 +146,7 @@ früheren Beziehungen lassen sich nur so sauber abbilden – und es entspricht G
 ### Bewusst nicht im MVP
 - Orte als eigene Entität (Koordinaten, Kirchengemeinde) – im MVP Freitext, Migration später
 - Quellenverwaltung – Phase 5
-- Ansichten mit gespeicherten Positionen – Phase 3; Trennung „Personendaten ↔ Darstellung“ ist aber eingeplant
+- Ansichten mit gespeicherten Positionen – Phase 3 (umgesetzt in Plan 5, siehe Abschnitt 6)
 
 ---
 
@@ -158,6 +158,9 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
   Kind doppelt in derselben Familie.
 - **Warnungen bei Unplausiblem:** Tod vor Geburt, Mutter bei Geburt jünger als ~12 Jahre usw.
   Ein fehlerhafter Kirchenbucheintrag soll sich zunächst so erfassen lassen, wie er dasteht.
+- **Leere Familien räumen sich auf** (2026-11-11): Wird eine Person gelöscht und bleibt eine
+  Familie ohne Partner mit höchstens einem Kind zurück, wird sie mitgelöscht – sie sagt nichts
+  mehr aus. Mit zwei oder mehr Kindern bleibt sie (Geschwister, Eltern unbekannt).
 
 ---
 
@@ -175,7 +178,7 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
   - Eigenes Layout: stabil, aber linksbündig und mit überlappenden Linien – hätte viel Nacharbeit gebraucht.
   - **Bekannte Schwäche:** ELK ordnet bei jeder Änderung neu an (gemessen: 18 von 20 Karten
     verschieben sich, wenn ein Kind hinzukommt). Die Option `considerModelOrder` hilft nachweislich
-    nicht. Abhilfe: gespeicherte Positionen in Phase 3.
+    nicht. Abhilfe: gespeicherte Positionen (Plan 5) – ELK rechnet nur noch auf Anforderung.
   - **Kosten:** ~1,5 MB (gzip ~450 kB), wird erst bei Bedarf geladen. Lizenz EPL-2.0 (schwaches
     Copyleft): als unveränderte Bibliothek mit MIT vereinbar; Hinweis in der README.
 
@@ -216,8 +219,8 @@ mittig die Linien ansetzen. Weil der Stammbaum ein Graph ist, gilt eine graphbas
 4. Gibt es einen zweiten Weg (Heirat unter Verwandten), verbirgt der Schnitt nichts („+0“).
 
 Das Ergebnis ist ein gefilterter `Tree` – Layout und Zeichnung bleiben unverändert. Der Zustand
-liegt im `localStorage` des Browsers (Phase 3 überführt ihn in gespeicherte Ansichten). Bekannt:
-ELK ordnet nach jedem Klappen neu an.
+gehört zur Ansicht und liegt in der Datenbank (bis Plan 4: `localStorage`). Seit Plan 5 blendet
+Klappen nur Karten aus, ohne dass sich etwas verschiebt.
 
 ### Suche (Plan 3)
 
@@ -235,7 +238,8 @@ Ein Treffer klappt verdeckende Zweige auf (nur die nötigen), wählt die Person 
   Die Farben wirken als CSS-Variablen auf der ganzen Seite (`frontend/src/lib/theme/styles.ts`).
 - **Speicherung im Backend** statt `localStorage`: Tabelle `setting` (Schlüssel → JSON),
   `GET/PUT /api/settings/appearance`. So stecken die Einstellungen im Sicherungs-ZIP und gelten im
-  Browser wie im Programmfenster (eigener Browser-Speicher). Phase 3 kann die Tabelle mitnutzen.
+  Browser wie im Programmfenster (eigener Browser-Speicher). Seit Plan 5 enthält `appearance` nur
+  noch die Farben – welche Darstellung zu sehen ist, legt die Ansicht fest.
   Ein Test hält Darstellungen und Farbfelder in Frontend und Backend gleich.
 - **Klassisch:** wie bisher. **Baum mit Ästen:** ELK-Richtung `UP` (älteste Generation unten),
   80 statt 40 px Ebenenabstand, geschwungene Astlinien (Bezier), deren Breite mit der Generation
@@ -278,3 +282,40 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 Nur eingeschränkt möglich: Websuche und öffentliche Seiten ja; Kirchenbuch-Portale (Matricula,
 Archion) bieten überwiegend nicht durchsuchbare Scans (oft Kurrentschrift), FamilySearch erfordert
 Registrierung/Login. Daher kein Kernfeature – allenfalls später „Rechercheaufgaben je Person“ (Phase 5).
+
+### Ansichten und gespeicherte Positionen (Plan 5, 2026-11-11)
+
+- **Ansicht** = Name, Darstellung (Klassisch/Äste), Klapp-Zustand und je Person eine Kartenposition.
+  Mehrere benannte Ansichten (anlegen, umbenennen, duplizieren, löschen; die letzte bleibt).
+  Tabellen `view` und `view_position` (Fremdschlüssel mit `ON DELETE CASCADE`: gelöschte
+  Personen verlieren ihre Positionen von selbst). Die Farben bleiben global je Darstellung.
+- **Alles fest** (Entscheidung des Nutzers): Beim ersten Anzeigen übernimmt die Ansicht die
+  ELK-Positionen *aller* Personen, danach bewegt sich nichts mehr von selbst. ELK rechnet immer
+  über den ganzen Baum, auch über eingeklappte Zweige. Knopf **„Neu anordnen“** lässt ELK alles
+  neu setzen (rückgängig machbar).
+- **Neue Personen** (`placeMissing` in `frontend/src/lib/tree/positions.ts`): neben dem Partner,
+  sonst eine Ebene unter/über den Eltern (mittig), sonst über/unter einem Kind, sonst rechts neben
+  allem. Ist der Platz belegt, wird abwechselnd rechts und links der nächste freie Platz in derselben
+  Reihe gesucht. Ergebnis immer auf dem 10-px-Raster.
+- **Gespeichert wird `x`, `y` und `generation`.** Die Generation steuert die Astbreite und lässt
+  sich nach freiem Verschieben nicht mehr aus der Zeile ablesen; neue Personen erben sie vom
+  Verwandten (Kind +1, Partner gleich, Elternteil −1).
+- **Familien-Knotenpunkte werden berechnet**, nicht gespeichert: waagerecht mittig zwischen den
+  Partnern, senkrecht in der Mitte zwischen Eltern und Kindern (ohne Kinder oder wenn ein Kind
+  nicht zwischen den Generationen liegt: halber Ebenenabstand). So folgen die Linien jeder
+  verschobenen Karte.
+- **Verschieben:** Karte ziehen (Schwelle 4 px, darunter bleibt es ein Klick), Einrasten am
+  10-px-Raster, mit Alt frei. Gespeichert wird beim Loslassen. **Strg+Z / Strg+Y** (auch
+  Strg+Umschalt+Z) für Verschiebungen und „Neu anordnen“, nur in der laufenden Sitzung, nicht in
+  Eingabefeldern.
+- **Darstellung wechseln** spiegelt die Anordnung senkrecht und streckt bzw. staucht die Abstände
+  auf den Ebenenabstand der neuen Darstellung – die eigene Anordnung bleibt erhalten.
+- **Linien mehrerer Familien in einer Reihe** (Klassisch, `familyPaths`): Überlappen sich die
+  waagerechten Kindlinien verschiedener Familien, bekommt jede eine eigene Spur (8 px Abstand,
+  symmetrisch um die Mitte, nur innerhalb überlappender Gruppen). Liegt ein fremder Knotenpunkt
+  genau über einer Kinderkarte, rückt deren Anschluss 30 px zur eigenen Familie. Unter 10 px
+  Versatz Knotenpunkt ↔ Kind wird gerade gezeichnet. Anlass: Ein über Ernst platzierter neuer
+  Elternteil von Helga ließ Ernst als sein Kind erscheinen (Nutzerfrage 2026-11-11).
+- **Bekannte Grenzen:** Linien werden nicht um Karten herumgeführt (zieht man ein Kind über die
+  Eltern, laufen sie unschön). Ist eine Reihe dicht belegt, landet eine neue Karte u. U. weit
+  außen. Gruppen verschieben folgt in Plan 6.

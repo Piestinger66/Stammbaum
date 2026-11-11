@@ -74,12 +74,14 @@ def test_delete_family_keeps_persons(client, make_person):
 
 
 def test_deleting_person_updates_family(client, make_person):
-    father, child = make_person("Vater"), make_person("Kind")
-    family_id = create_family(client, partner1_id=father, children=[{"child_id": child}]).json()[
-        "id"
-    ]
+    father, mother = make_person("Vater"), make_person("Mutter")
+    child = make_person("Kind")
+    family_id = create_family(
+        client, partner1_id=father, partner2_id=mother, children=[{"child_id": child}]
+    ).json()["id"]
     client.delete(f"/api/persons/{father}")
     client.delete(f"/api/persons/{child}")
     body = client.get(f"/api/families/{family_id}").json()
     assert body["partner1_id"] is None
+    assert body["partner2_id"] == mother
     assert body["children"] == []

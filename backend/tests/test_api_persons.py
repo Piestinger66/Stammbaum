@@ -60,3 +60,47 @@ def test_list_persons_ordered_by_id(client, make_person):
     second = make_person("B")
     ids = [p["id"] for p in client.get("/api/persons").json()]
     assert ids == [first, second]
+
+
+def _family(client, **payload) -> int:
+    response = client.post("/api/families", json=payload)
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def test_deleting_only_parent_removes_empty_family(client, make_person):
+    parent, child = make_person("Mutter"), make_person("Vater")
+    family = _family(client, partner1_id=parent, children=[{"child_id": child}])
+    client.delete(f"/api/persons/{parent}")
+    assert client.get(f"/api/families/{family}").status_code == 404
+    assert client.get(f"/api/persons/{child}").status_code == 200
+
+
+def test_deleting_one_of_two_parents_keeps_family(client, make_person):
+    father, mother, child = make_person("Vater"), make_person("Mutter"), make_person("Kind")
+    family = _family(client, partner1_id=father, partner2_id=mother, children=[{"child_id": child}])
+    client.delete(f"/api/persons/{father}")
+    assert client.get(f"/api/families/{family}").json()["partner2_id"] == mother
+
+
+def test_siblings_keep_family_without_parents(client, make_person):
+    parent, a, b = make_person("Elternteil"), make_person("A"), make_person("B")
+    family = _family(client, partner1_id=parent, children=[{"child_id": a}, {"child_id": b}])
+    client.delete(f"/api/persons/{parent}")
+    # Ohne Eltern, aber die Familie hält fest, dass A und B Geschwister sind.
+    assert client.get(f"/api/families/{family}").status_code == 200
+
+
+def test_deleting_partner_keeps_childless_couple_family_of_other(client, make_person):
+    a, b = make_person("A"), make_person("B")
+    family = _family(client, partner1_id=a, partner2_id=b)
+    client.delete(f"/api/persons/{a}")
+    assert client.get(f"/api/families/{family}").status_code == 200
+
+
+def test_deleting_sibling_removes_family_with_only_one_child_left(client, make_person):
+    a, b = make_person("A"), make_person("B")
+    family = _family(client, children=[{"child_id": a}, {"child_id": b}])
+    client.delete(f"/api/persons/{a}")
+    # Ohne Eltern und mit nur noch einem Kind sagt die Familie nichts mehr aus.
+    assert client.get(f"/api/families/{family}").status_code == 404
