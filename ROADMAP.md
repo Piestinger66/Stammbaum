@@ -63,7 +63,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [ ] Editierfunktionen für ganze Gruppen
 - [x] Freie Platzierung von Texten (je Ansicht; Größe, Ausrichtung, Fett/Kursiv, Farbe, Rahmen)
 - [ ] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
-- [ ] Bild der aktuellen Ansicht erzeugen (PNG / SVG / PDF)
+- [x] Bild der aktuellen Ansicht erzeugen (PNG / SVG / PDF)
 
 ## Phase 4 – Verteilung
 

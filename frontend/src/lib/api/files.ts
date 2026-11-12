@@ -3,6 +3,7 @@
 // Auch im Fenster läuft alles über die HTTP-API – das Backend öffnet den Dialog.
 import { L } from '../labels.de';
 import { errorFromResponse, request } from './client';
+import { imageFileName, type ImageFormat } from '../export/image';
 
 export type FileKind = 'gedcom' | 'backup';
 
@@ -61,3 +62,30 @@ export async function saveFile(kind: FileKind, deps: FileDeps = browserDeps): Pr
 
 export const exportGedcom = () => saveFile('gedcom');
 export const createBackup = () => saveFile('backup');
+
+// --- Bild der Ansicht (Plan 6, Schritt 6): Inhalt entsteht im Frontend ---
+
+/** Speichert ein Bild: im Browser als Download, im Fenster über den nativen Dialog. */
+export async function saveImage(
+  blob: Blob,
+  format: ImageFormat,
+  viewName: string,
+  native: () => Promise<boolean> = browserDeps.nativeSaveDialog,
+): Promise<string | null> {
+  if (!(await native())) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = imageFileName(viewName, format);
+    link.click();
+    URL.revokeObjectURL(url);
+    return null;
+  }
+  const query = new URLSearchParams({ format, name: viewName });
+  const response = await fetch(`/api/files/save-image?${query}`, { method: 'POST', body: blob });
+  if (!response.ok) {
+    throw errorFromResponse(response.status, await response.json().catch(() => null));
+  }
+  const { saved } = (await response.json()) as { saved: string | null };
+  return saved === null ? null : L.savedAs(saved);
+}

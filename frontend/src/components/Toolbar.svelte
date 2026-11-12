@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createBackup, exportGedcom } from '../lib/api/files';
   import { L } from '../lib/labels.de';
+  import type { ImageFormat } from '../lib/export/image';
   import type { Person, View } from '../lib/types';
   import SearchBox from './SearchBox.svelte';
 
@@ -18,6 +19,7 @@
     onfit: () => void;
     onexpandall: () => void;
     onsearchpick: (personId: number) => void;
+    onexportimage: (format: ImageFormat) => void;
     onerror: (message: string) => void;
     /** Hinweis ohne Fehler, z. B. „Gespeichert als …“ im Programmfenster. */
     onnotice: (message: string) => void;
@@ -36,6 +38,7 @@
     onfit,
     onexpandall,
     onsearchpick,
+    onexportimage,
     onerror,
     onnotice,
   }: Props = $props();
@@ -71,6 +74,21 @@
     <button onclick={onexpandall} disabled={!canExpandAll}>{L.expandAll}</button>
     <button onclick={onappearance}>{L.appearance}</button>
     <button onclick={() => run(exportGedcom)}>{L.exportGedcom}</button>
+    <select
+      aria-label={L.exportImage}
+      title={L.exportImageHint}
+      value=""
+      onchange={(e) => {
+        const format = e.currentTarget.value as ImageFormat;
+        e.currentTarget.value = ''; // wieder „Bild exportieren …“ anzeigen
+        if (format) onexportimage(format);
+      }}
+    >
+      <option value="" disabled>{L.exportImage}</option>
+      <option value="png">PNG (Bild)</option>
+      <option value="svg">SVG (Vektor)</option>
+      <option value="pdf">PDF</option>
+    </select>
     <button onclick={() => run(createBackup)}>{L.backup}</button>
   </div>
 </header>

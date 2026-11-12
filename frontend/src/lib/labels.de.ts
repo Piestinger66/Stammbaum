@@ -54,6 +54,8 @@ export const L = {
   fitViewHint: 'Zoom und Ausschnitt so einstellen, dass alle sichtbaren Karten ins Fenster passen',
   exportGedcom: 'GEDCOM exportieren',
   backup: 'Sicherung erstellen',
+  exportImage: 'Bild exportieren …',
+  exportImageHint: 'Ganze Ansicht als Bild speichern (ohne Hervorhebung und Schalter)',
   close: 'Schließen',
   save: 'Speichern',
   delete: 'Löschen',

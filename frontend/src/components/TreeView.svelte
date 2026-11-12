@@ -115,6 +115,11 @@
     return toWorld(box.left + box.width / 2, box.top + box.height / 2);
   }
 
+  /** Das SVG-Element – für den Bildexport (lib/export/image.ts). */
+  export function element(): SVGSVGElement {
+    return svg;
+  }
+
   /** Ganzen Baum einpassen – wird von außen über bind:this aufgerufen. */
   export function fit() {
     const box = svg.getBoundingClientRect();

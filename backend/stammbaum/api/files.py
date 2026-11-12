@@ -1,3 +1,4 @@
+import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -6,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 
 from stammbaum.api.deps import SessionDep
 from stammbaum.services.backup import create_backup
@@ -94,4 +96,57 @@ def save_file(body: SaveRequest, request: Request, session: SessionDep) -> SaveR
         target = dialog(backup.name)
         if target is not None:
             shutil.copyfile(backup, target)
+    return SaveResult(saved=None if target is None else target.name)
+
+
+# --- Bild der aktuellen Ansicht (Plan 6, Schritt 6) ---
+# Das Frontend erzeugt PNG/SVG/PDF selbst; im Fenster reicht es die Bytes hierher, weil nur das
+# Backend den nativen Dialog öffnen kann. Geprüft wird die Dateisignatur, damit über diesen Weg
+# nichts anderes als ein Bild geschrieben wird.
+MAX_IMAGE_BYTES = 50 * 1024 * 1024
+
+ImageFormat = Literal["png", "svg", "pdf"]
+
+_SIGNATURES: dict[str, tuple[bytes, ...]] = {
+    "png": (b"\x89PNG\r\n\x1a\n",),
+    "pdf": (b"%PDF-",),
+    "svg": (b"<svg", b"<?xml"),
+}
+
+
+def _safe_name(name: str) -> str:
+    """Dateinamen-Vorschlag aus dem Ansichtsnamen: nur Buchstaben, Ziffern, Leerzeichen, - und _."""
+    cleaned = " ".join(re.sub(r"[^\w\- ]", " ", name).split())[:60].strip()
+    return cleaned or "stammbaum"
+
+
+def _invalid(message: str, status: int = 422) -> HTTPException:
+    return HTTPException(status_code=status, detail={"code": "invalid_image", "message": message})
+
+
+@router.post("/files/save-image")
+async def save_image(request: Request, format: ImageFormat, name: str = "") -> SaveResult:
+    """Speichert ein vom Frontend erzeugtes Bild an einen im Dialog gewählten Ort."""
+    dialog: SaveDialog | None = request.app.state.save_dialog
+    if dialog is None:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "no_save_dialog",
+                "message": "Speichern-Dialog ist nur im Programmfenster verfügbar.",
+            },
+        )
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > MAX_IMAGE_BYTES:
+        raise _invalid("Das Bild ist zu groß.", 413)
+    content = await request.body()
+    if len(content) > MAX_IMAGE_BYTES:
+        raise _invalid("Das Bild ist zu groß.", 413)
+    if not content.lstrip().startswith(_SIGNATURES[format]):
+        raise _invalid("Der Inhalt passt nicht zum Bildformat.")
+
+    # Dialog und Schreiben blockieren → nicht im Event-Loop ausführen.
+    target = await run_in_threadpool(dialog, f"{_safe_name(name)}.{format}")
+    if target is not None:
+        await run_in_threadpool(target.write_bytes, content)
     return SaveResult(saved=None if target is None else target.name)

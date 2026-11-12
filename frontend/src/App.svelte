@@ -9,6 +9,8 @@
   import TextPanel from './components/TextPanel.svelte';
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
+  import { saveImage } from './lib/api/files';
+  import { renderImage, type ImageFormat } from './lib/export/image';
   import { getAppearance, saveAppearance } from './lib/api/settings';
   import * as viewsApi from './lib/api/views';
   import { createHistory } from './lib/history';
@@ -73,6 +75,18 @@
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice = ''), 5000);
   }
+  /** Ganze Ansicht als Bild speichern (Plan 6, Schritt 6). */
+  async function exportImage(format: ImageFormat) {
+    const svg = treeView?.element();
+    if (!svg) return;
+    try {
+      const message = await saveImage(await renderImage(svg, format), format, currentView?.name ?? '');
+      if (message) showNotice(message);
+    } catch (e) {
+      showError(e);
+    }
+  }
+
   let loading = $state(true);
   let treeView = $state<ReturnType<typeof TreeView>>();
 
@@ -479,6 +493,7 @@
     {onsearchpick}
     onerror={(message) => (error = message)}
     onnotice={showNotice}
+    onexportimage={exportImage}
   />
 
   {#if error}

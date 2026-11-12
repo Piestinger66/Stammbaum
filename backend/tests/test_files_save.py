@@ -87,3 +87,60 @@ def test_save_rejects_foreign_origin(window_client):
     )
     assert response.status_code == 403
     assert window_client.dialog.suggested == []
+
+
+# --- Bild der Ansicht (Plan 6, Schritt 6): Inhalt kommt vom Frontend, Pfad nur aus dem Dialog ---
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
+PDF = b"%PDF-1.3\n" + b"\x00" * 20
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+
+
+def save_image(client, body, fmt="png", name="Ganzer Baum"):
+    return client.post(f"/api/files/save-image?format={fmt}&name={name}", content=body)
+
+
+def test_save_image_without_dialog_is_not_found(client):
+    assert save_image(client, PNG).status_code == 404
+
+
+@pytest.mark.parametrize(("fmt", "body"), [("png", PNG), ("pdf", PDF), ("svg", SVG)])
+def test_save_image_writes_bytes_to_chosen_path(window_client, tmp_path, fmt, body):
+    response = save_image(window_client, body, fmt=fmt)
+    assert response.json() == {"saved": "datei"}
+    assert (tmp_path / "ziel" / "datei").read_bytes() == body
+    assert window_client.dialog.suggested == [f"Ganzer Baum.{fmt}"]
+
+
+def test_save_image_suggests_safe_name(window_client):
+    save_image(window_client, PNG, name="../böse:name")
+    save_image(window_client, PNG, name="")
+    assert window_client.dialog.suggested == ["böse name.png", "stammbaum.png"]
+
+
+def test_save_image_rejects_content_not_matching_format(window_client, tmp_path):
+    assert save_image(window_client, PDF, fmt="png").status_code == 422
+    assert save_image(window_client, PNG, fmt="exe").status_code == 422
+    assert window_client.dialog.suggested == []
+
+
+def test_save_image_rejects_too_large_body(window_client, monkeypatch):
+    monkeypatch.setattr("stammbaum.api.files.MAX_IMAGE_BYTES", 10)
+    assert save_image(window_client, PNG).status_code == 413
+    assert window_client.dialog.suggested == []
+
+
+def test_save_image_cancelled_writes_nothing(window_client, tmp_path):
+    window_client.dialog.target = None
+    assert save_image(window_client, PNG).json() == {"saved": None}
+    assert list((tmp_path / "ziel").iterdir()) == []
+
+
+def test_save_image_rejects_foreign_origin(window_client):
+    response = window_client.post(
+        "/api/files/save-image?format=png",
+        content=PNG,
+        headers={"Origin": "https://example.com"},
+    )
+    assert response.status_code == 403
+    assert window_client.dialog.suggested == []

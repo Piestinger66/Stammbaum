@@ -14,7 +14,7 @@ Schritt wird vor der Umsetzung kurz abgestimmt (Detailfragen mit Empfehlung) und
 3. [ ] Editierfunktionen für ganze Gruppen
 4. [x] Freie Texte auf der Zeichenfläche
 5. [ ] Hintergrundbild je Ansicht
-6. [ ] Bild der aktuellen Ansicht exportieren (PNG / SVG / PDF)
+6. [x] Bild der aktuellen Ansicht exportieren (PNG / SVG / PDF)
 
 Reihenfolge ab Schritt 2 wird jeweils mit dem Nutzer abgestimmt.
 
@@ -64,6 +64,23 @@ die anderen gehen denselben Weg. Ein Gruppenzug = ein Rückgängig-Schritt.
 - [x] `TreeView`: Texte zeichnen (Zeilen als tspan, Rahmen), ziehen mit Raster; `TextPanel.svelte`
 - [x] `App.svelte`: Texte laden/anlegen/ändern/löschen; Rückgängig gemeinsam mit Karten
 - [x] Im Browser geprüft: anlegen, zweizeilig, Groß/Fett/Rahmen, ziehen, Strg+Z, Speichern
+
+## Schritt 6: Bildexport
+
+**Entscheidungen des Nutzers (2026-11-12):** PNG, SVG und **echtes PDF** (neue Pakete `jspdf` 4.2.1,
+`svg2pdf.js` 2.9.0, nur bei Bedarf nachgeladen). Im Bild steht die **ganze Ansicht** mit Rand,
+Zoom und Ausschnitt spielen keine Rolle.
+
+**Festlegungen:** Fokus, Markierung, Klapp-Schalter und Warnzeichen fehlen im Bild. PNG in doppelter
+Auflösung (begrenzt auf die Canvas-Größe des Browsers). PDF: eine Seite in Bildgröße. Dateiname = Ansichtsname.
+
+- [x] Backend: `POST /api/files/save-image?format=&name=` (nur im Fenster): prüft Dateisignatur und
+      Größe (max. 50 MB), Pfad nur aus dem Dialog, Namensvorschlag bereinigt (+ Tests)
+- [x] `lib/export/image.ts` (+ Test): Klon des Baum-SVG mit festgeschriebenen Stilen und
+      eingebetteten Fotos, daraus SVG/PNG/PDF; `saveImage` in `lib/api/files.ts`
+- [x] Toolbar-Auswahl „Bild exportieren …“, `TreeView.element()`, `App.exportImage`
+- [x] Im Browser geprüft: alle drei Formate erzeugt, PNG und PDF angesehen (Fotos rund
+      zugeschnitten, Texte mit Rahmen, keine Schalter). Programmfenster nur per Backend-Tests
 
 ## Abweichungen
 

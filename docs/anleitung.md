@@ -3,7 +3,7 @@
 Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
 Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 
-> **Stand:** im Aufbau. Bisher beschrieben: Den Stammbaum lesen, Navigieren, Ansichten. Die übrigen Bereiche
+> **Stand:** im Aufbau. Bisher beschrieben: Den Stammbaum lesen, Navigieren, Ansichten, Bild exportieren. Die übrigen Bereiche
 > (Personen und Familien erfassen, Fotos, Suche, Darstellung, Sicherung, Export) folgen.
 
 ---
@@ -148,3 +148,21 @@ Der Wechsel zwischen „Klassisch“ und „Baum mit Ästen“ (Knopf **„Darst
 aktuelle Ansicht. Weil die beiden Darstellungen in entgegengesetzte Richtungen wachsen, wird
 die Anordnung dabei senkrecht gespiegelt. Deine eigenen Verschiebungen bleiben erhalten. Die
 **Farben** gelten für alle Ansichten mit derselben Darstellung.
+
+## Bild der Ansicht exportieren
+
+Über die Auswahl **„Bild exportieren …“** in der Werkzeugleiste speicherst du die aktuelle
+Ansicht als Bild:
+
+- **PNG**: ein normales Bild in doppelter Auflösung, z. B. zum Verschicken oder für Präsentationen
+- **SVG**: eine Vektorgrafik, die sich ohne Qualitätsverlust beliebig vergrößern und in
+  Grafikprogrammen weiterbearbeiten lässt
+- **PDF**: eine Seite, die genau so groß ist wie der Baum. Beim Drucken wählst du im Druckdialog
+  „An Seite anpassen“, dann passt er auf A4 oder A3. Das PDF nutzt eine Standardschrift, die
+  etwas anders aussehen kann als die Schrift in der App.
+
+Im Bild ist immer die **ganze Ansicht**: alle Karten, Linien und freien Texte mit etwas Rand.
+Zoom und Ausschnitt spielen dabei keine Rolle. Eingeklappte Zweige fehlen auch im Bild. Ohne
+Bedienelemente exportiert werden: Hervorhebung, markierte Karten, die Klapp-Schalter und die
+Warnzeichen. Der Dateiname ist der Name der Ansicht. Im Browser landet die Datei im
+Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
