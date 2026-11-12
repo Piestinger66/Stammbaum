@@ -1,0 +1,182 @@
+"""Sicherung wiederherstellen (Plan 8).
+
+Grundsatz: Erst wird alles in einem Arbeitsordner vorbereitet und geprüft – dabei ändert sich
+an den laufenden Daten nichts. Eine Sicherung kann von außen kommen (USB-Stick, Cloud) und ist
+deshalb wie eine fremde Datei zu behandeln: keine Pfade außerhalb des Arbeitsordners, keine
+riesigen entpackten Größen, nur bekannte Dateinamen.
+"""
+
+import re
+import secrets
+import shutil
+import sqlite3
+import zipfile
+from pathlib import Path, PurePosixPath
+
+from sqlalchemy import Engine
+
+from stammbaum.config import Settings
+from stammbaum.db.migrate import known_revisions, upgrade_to_head
+from stammbaum.errors import DomainError
+from stammbaum.services.backup import create_backup
+
+# Obergrenze für die entpackte Größe aller Einträge (Schutz vor „Zip-Bomben“). Eine echte
+# Sicherung ist wenige MB groß; 2 GB lassen viel Luft für Fotos.
+MAX_UNPACKED_BYTES = 2 * 1024**3
+
+DB_ENTRY = "stammbaum.db"
+PHOTO_PREFIX = "photos/"
+# Dateinamen in data/photos: Foto „<Person>-<Token>.<ext>“, Vorschau „….thumb.jpg“,
+# Hintergrund „bg<Ansicht>-<Token>.<ext>“ (siehe services/photos.py, services/backgrounds.py).
+MEDIA_NAME = re.compile(
+    r"^(?:\d+-[0-9a-f]{8}(?:\.thumb\.jpg|\.(?:jpg|png|webp))|bg\d+-[0-9a-f]{8}\.(?:jpg|png|webp))$"
+)
+REQUIRED_TABLES = {"person", "family", "alembic_version"}
+
+
+def _is_unsafe(name: str) -> bool:
+    """Absolute Pfade, Laufwerksbuchstaben und „..“ würden aus dem Arbeitsordner führen."""
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/") or re.match(r"^[A-Za-z]:", normalized):
+        return True
+    return ".." in PurePosixPath(normalized).parts
+
+
+def _check_archive(archive: zipfile.ZipFile) -> None:
+    infos = archive.infolist()
+    if any(_is_unsafe(info.filename) for info in infos):
+        raise DomainError(
+            "unsafe_backup", "Die Sicherung enthält ungültige Dateipfade und wird nicht verwendet."
+        )
+    if sum(info.file_size for info in infos) > MAX_UNPACKED_BYTES:
+        raise DomainError("backup_too_large", "Die Sicherung ist entpackt zu groß.")
+    if DB_ENTRY not in archive.namelist():
+        raise DomainError("invalid_backup", "Die Datei enthält keine Datenbank eines Stammbaums.")
+
+
+def _copy_entry(archive: zipfile.ZipFile, name: str, target: Path) -> None:
+    with archive.open(name) as source, open(target, "wb") as destination:
+        shutil.copyfileobj(source, destination)
+
+
+def _check_database(db_path: Path) -> None:
+    try:
+        connection = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+        try:
+            if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise sqlite3.DatabaseError("integrity_check")
+            tables = {
+                row[0]
+                for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            }
+        finally:
+            connection.close()
+    except sqlite3.Error as exc:
+        raise DomainError(
+            "invalid_backup", "Die Datenbank in der Sicherung ist beschädigt."
+        ) from exc
+    if not REQUIRED_TABLES <= tables:
+        raise DomainError("invalid_backup", "Die Sicherung enthält keine Stammbaum-Datenbank.")
+
+
+def prepare_restore(zip_path: Path, work_dir: Path) -> Path:
+    """Prüft die Sicherung und entpackt sie nach work_dir (stammbaum.db + photos/).
+
+    Liefert den Pfad der geprüften Datenbank. Unbekannte Einträge werden ignoriert. Bei einem
+    Fehler wird work_dir wieder entfernt und ein DomainError mit verständlicher Meldung geworfen.
+    """
+    work_dir.mkdir(parents=True)
+    try:
+        try:
+            archive = zipfile.ZipFile(zip_path)
+        except (zipfile.BadZipFile, OSError) as exc:
+            raise DomainError(
+                "invalid_backup", "Die Datei ist keine Stammbaum-Sicherung (kein ZIP-Archiv)."
+            ) from exc
+        with archive:
+            _check_archive(archive)
+            db_path = work_dir / DB_ENTRY
+            _copy_entry(archive, DB_ENTRY, db_path)
+            photo_dir = work_dir / "photos"
+            photo_dir.mkdir()
+            for name in archive.namelist():
+                media = name.removeprefix(PHOTO_PREFIX)
+                if name.startswith(PHOTO_PREFIX) and MEDIA_NAME.match(media):
+                    _copy_entry(archive, name, photo_dir / media)
+        _check_database(db_path)
+        return db_path
+    except BaseException:
+        shutil.rmtree(work_dir, ignore_errors=True)
+        raise
+
+
+def _check_revision(db_path: Path) -> None:
+    connection = sqlite3.connect(db_path)
+    try:
+        revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+    finally:
+        connection.close()
+    if revision is None or revision[0] not in known_revisions():
+        raise DomainError(
+            "newer_backup",
+            "Die Sicherung stammt aus einer neueren Programmversion und kann hier nicht "
+            "wiederhergestellt werden.",
+        )
+
+
+def _copy_into_live_database(source: Path, engine: Engine) -> None:
+    """Kopiert über die SQLite-Backup-API **in** die geöffnete Datenbank – ohne Dateitausch,
+    daher keine Probleme mit gesperrten Dateien unter Windows. Der Vorgang ist atomar: Er
+    gelingt ganz oder ändert die Zieldatenbank nicht."""
+    destination = engine.raw_connection()
+    try:
+        connection = sqlite3.connect(source)
+        try:
+            connection.backup(destination.driver_connection)
+        finally:
+            connection.close()
+    finally:
+        destination.close()
+
+
+def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
+    """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
+
+    Reihenfolge – bis Schritt 4 ändert sich an den laufenden Daten nichts:
+    1. prüfen und entpacken, 2. Schema-Version prüfen, 3. Kopie auf den aktuellen Stand
+    migrieren, 4. Sicherheitskopie des jetzigen Stands, 5. Foto-Ordner tauschen,
+    6. Datenbank hineinkopieren – scheitert das, kommt der alte Foto-Ordner zurück.
+    """
+    token = secrets.token_hex(4)
+    work_dir = settings.data_dir / f"restore-{token}"
+    old_photos = settings.data_dir / f"photos-alt-{token}"
+    photo_dir = settings.photo_dir
+    try:
+        db_path = prepare_restore(zip_path, work_dir)
+        _check_revision(db_path)
+        upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
+        safety = create_backup(
+            engine, settings.backup_dir, photo_dir, reason="vor-wiederherstellen"
+        )
+
+        had_photos = photo_dir.exists()
+        if had_photos:
+            photo_dir.rename(old_photos)  # scheitert das, ist noch nichts verändert
+        try:
+            (work_dir / "photos").rename(photo_dir)
+            _copy_into_live_database(db_path, engine)
+        except Exception as exc:
+            shutil.rmtree(photo_dir, ignore_errors=True)
+            if had_photos:
+                old_photos.rename(photo_dir)
+            raise DomainError(
+                "restore_failed",
+                f"Die Sicherung konnte nicht wiederhergestellt werden ({exc}). "
+                "Die bisherigen Daten sind unverändert.",
+            ) from exc
+        # Verbindungen im Pool könnten noch das alte Schema zwischengespeichert haben.
+        engine.dispose()
+        return safety.name
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+        shutil.rmtree(old_photos, ignore_errors=True)

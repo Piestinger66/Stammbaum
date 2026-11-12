@@ -1,5 +1,6 @@
 """Ein- und Ausgabemodelle der API (Pydantic). Werden auch von services/ und seed.py genutzt."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -138,6 +139,20 @@ class PersonsDelete(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     person_ids: Annotated[list[int], Field(min_length=1, max_length=10_000)]
+
+
+class BackupOut(BaseModel):
+    """Eine Sicherung in data/backups (Plan 8)."""
+
+    name: str
+    created: datetime
+    reason: str | None  # None = von Hand erstellt, sonst z. B. „vor-loeschen“
+    size: int  # Bytes
+    persons: int | None  # None = Sicherung unlesbar/beschädigt
+
+
+class RestoreResult(BaseModel):
+    safety_backup: str  # Dateiname der vorher angelegten Sicherheitskopie
 
 
 class PersonsDeleted(BaseModel):

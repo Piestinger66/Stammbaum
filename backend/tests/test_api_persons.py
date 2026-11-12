@@ -121,6 +121,7 @@ def test_delete_many_with_backup(client, make_person, settings):
     body = response.json()
     assert body["deleted"] == 2
     assert (settings.backup_dir / body["backup"]).is_file()  # Sicherung vor dem Löschen
+    assert body["backup"].endswith("-vor-loeschen.zip")
     assert [p["id"] for p in client.get("/api/persons").json()] == [lena]
     # Familie ohne Partner mit nur einem Kind wird wie beim Einzellöschen aufgeräumt
     assert client.get(f"/api/families/{family}").status_code == 404

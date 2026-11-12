@@ -68,7 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset and settings.db_path.exists():
         # Sicherheitsnetz: Vor dem Löschen immer eine Sicherung anlegen.
         engine = make_engine(settings.db_url)
-        backup = create_backup(engine, settings.backup_dir, settings.photo_dir)
+        backup = create_backup(
+            engine, settings.backup_dir, settings.photo_dir, reason="vor-zuruecksetzen"
+        )
         engine.dispose()
         settings.db_path.unlink()
         # Fotos gehören zu den gelöschten Personen (Dateinamen enthalten deren IDs).

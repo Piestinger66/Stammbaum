@@ -67,6 +67,8 @@ def delete_persons(data: PersonsDelete, request: Request, session: SessionDep) -
     ids = list(dict.fromkeys(data.person_ids))  # doppelte IDs nur einmal
     service.check_persons_exist(session, ids)
     settings = request.app.state.settings
-    backup = create_backup(request.app.state.engine, settings.backup_dir, settings.photo_dir)
+    backup = create_backup(
+        request.app.state.engine, settings.backup_dir, settings.photo_dir, reason="vor-loeschen"
+    )
     service.delete_persons(session, ids, settings.photo_dir)
     return PersonsDeleted(deleted=len(ids), backup=backup.name)
