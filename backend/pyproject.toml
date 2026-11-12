@@ -15,6 +15,11 @@ dependencies = [
 
 [project.scripts]
 stammbaum-fenster = "stammbaum.window:main"
+stammbaum-verknuepfung = "stammbaum.launcher:create_shortcut"
+
+# gui-script = pythonw: startet ohne Konsolenfenster (Doppelklick über die Verknüpfung).
+[project.gui-scripts]
+stammbaum-start = "stammbaum.launcher:main"
 
 [project.optional-dependencies]
 fenster = [

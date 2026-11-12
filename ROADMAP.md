@@ -70,7 +70,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [ ] GEDCOM-Import (5.5.1, später 7.0)
 - [ ] Datenschutz-Filter beim Export (lebende Personen ausblenden/anonymisieren)
 - [ ] Natives Programmfenster (pywebview) als Standardstart
-- [ ] Bequemer Start per Doppelklick (Verknüpfung/Startskript statt Terminal-Befehlen, baut das Frontend bei Bedarf)
+- [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)
 - [~] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
 - [ ] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)

@@ -3,8 +3,27 @@
 Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
 Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 
-> **Stand:** im Aufbau. Bisher beschrieben: Den Stammbaum lesen, Navigieren, Ansichten, Bild exportieren. Die übrigen Bereiche
+> **Stand:** im Aufbau. Bisher beschrieben: Programm starten, Den Stammbaum lesen, Navigieren, Ansichten, Bild exportieren. Die übrigen Bereiche
 > (Personen und Familien erfassen, Fotos, Suche, Darstellung, Sicherung, Export) folgen.
+
+---
+
+## Programm starten
+
+Doppelklick auf **Stammbaum** (das Baum-Symbol) auf dem Desktop. Das Programmfenster öffnet
+sich ohne schwarzes Konsolenfenster.
+
+- **Verknüpfung fehlt?** Einmalig im Ordner `backend` ausführen: `uv run stammbaum-verknuepfung`.
+  Sie landet auf dem Desktop und kann von dort z. B. ins Startmenü oder an die Taskleiste.
+- **Der erste Start nach einer Programm-Änderung dauert länger** (einige Sekunden bis etwa eine
+  halbe Minute). Gemeint sind Änderungen am Programmcode, nicht an deinen Daten: Die Oberfläche
+  liegt als Quelltext vor (`frontend/src`) und wird für das Fenster in eine fertige Fassung
+  übersetzt (`frontend/dist`). Passt diese Fassung nicht mehr zum Quelltext – etwa nach einem
+  Update oder wenn sie noch nie erzeugt wurde –, übersetzt das Programm sie beim Start neu. In
+  dieser Zeit ist noch nichts zu sehen – bitte nicht ein zweites Mal klicken. Wer nur mit der App
+  arbeitet und keinen Code ändert, bemerkt davon nichts.
+- **Fehlermeldung beim Start?** Ein Meldungsfenster nennt den Grund. Die Einzelheiten des letzten
+  Starts stehen in `data/logs/start.log`.
 
 ---
 

@@ -18,6 +18,11 @@ Voraussetzungen: [uv](https://docs.astral.sh/uv/) und Node.js (LTS) mit npm
     uv run python -m stammbaum.seed      # Testdaten laden
     uv run python -m stammbaum           # Server starten → http://127.0.0.1:8000
     uv run --extra fenster stammbaum-fenster   # alternativ als Programmfenster (pywebview)
+    uv run stammbaum-verknuepfung        # Desktop-Verknüpfung „Stammbaum“ anlegen (Windows)
+
+Die Verknüpfung startet das Programmfenster ohne Konsole (`uvw run … stammbaum-start`) und
+baut das Frontend vorher nur, wenn sich Quellen oder Abhängigkeiten geändert haben.
+Protokoll des letzten Starts: `data/logs/start.log`.
 
     # Frontend (zweites Terminal)
     cd frontend
