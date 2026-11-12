@@ -16,6 +16,8 @@
     canExpandAll: boolean;
     onnewperson: () => void;
     onappearance: () => void;
+    /** Panel „Sicherung wiederherstellen“ öffnen (Plan 8). */
+    onrestore: () => void;
     onfit: () => void;
     onexpandall: () => void;
     onsearchpick: (personId: number) => void;
@@ -35,6 +37,7 @@
     canExpandAll,
     onnewperson,
     onappearance,
+    onrestore,
     onfit,
     onexpandall,
     onsearchpick,
@@ -90,6 +93,7 @@
       <option value="pdf">PDF</option>
     </select>
     <button onclick={() => run(createBackup)}>{L.backup}</button>
+    <button onclick={onrestore}>{L.restore}</button>
   </div>
 </header>
 

@@ -7,6 +7,7 @@
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
   import ViewsPanel from './components/ViewsPanel.svelte';
+  import RestorePanel from './components/RestorePanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
@@ -62,6 +63,7 @@
     | { kind: 'new' }
     | { kind: 'appearance' }
     | { kind: 'views' }
+    | { kind: 'restore' }
     | { kind: 'text'; id: number }
     | null;
 
@@ -570,6 +572,7 @@
     canExpandAll={!isEmpty(collapse)}
     onnewperson={() => (selection = { kind: 'new' })}
     onappearance={() => (selection = { kind: 'appearance' })}
+    onrestore={() => (selection = { kind: 'restore' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -671,6 +674,10 @@
           ondelete={() => removeText(selectedText.id)}
           onclose={() => (selection = null)}
         />
+      </aside>
+    {:else if selection?.kind === 'restore'}
+      <aside>
+        <RestorePanel onclose={() => (selection = null)} />
       </aside>
     {:else if selection?.kind === 'views'}
       <aside>

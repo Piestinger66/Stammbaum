@@ -49,7 +49,7 @@ alte `.db`-Sicherungen aus Plan 1 (werden nicht gelistet).
 2. [x] Wiederherstellen, Teil 1: Prüfen und Entpacken (Backend)
 3. [x] Wiederherstellen, Teil 2: Migrieren, Sicherheitskopie, Tausch mit Rücksprung (Backend)
 4. [x] Endpunkte: Liste, Wiederherstellen (Name / Hochladen), Löschen
-5. [ ] Oberfläche: `lib/backups.ts`, `RestorePanel`, Werkzeugleiste, Browser-Prüfung
+5. [x] Oberfläche: `lib/backups.ts`, `RestorePanel`, Werkzeugleiste, Browser-Prüfung
 6. [ ] Doku: Anleitung (Wiederherstellen per Knopf), README, ROADMAP, Abweichungen
 
 ---
@@ -136,3 +136,14 @@ Tests `tests/test_backup.py`.
   hätte ein Fehler dort (z. B. Datei in Benutzung) den alten Foto-Ordner beim Aufräumen
   **gelöscht**. Eigener Test. `db/migrate.py` hat dafür `alembic_config()` und
   `known_revisions()` bekommen.
+- **Sicherheitsprüfung nach Schritt 4 (Commit 49377f9):** Eine präparierte Sicherung hätte
+  Trigger, Views oder zusätzliche Tabellen/Spalten mitbringen können – die Backup-API kopiert
+  das Schema 1:1 in die laufende Datenbank. Jetzt muss die migrierte Kopie **genau dieselben
+  Schema-Objekte und Spalten** haben wie die laufende Datenbank, sonst Ablehnung (vor der
+  Sicherheitskopie, nichts verändert). Die fremde DB wird mit `trusted_schema = OFF` gelesen.
+  4 Tests (Trigger, View, Tabelle, Spalte).
+- **Schritt 5:** API-Aufrufe in eigenem Modul `lib/api/backups.ts`. Browser-Prüfung auf der
+  Datenkopie: Liste (Datum, Anlass, Personen, Größe), Wiederherstellen aus der Liste (21 → 22
+  Personen, Sicherheitskopie mit 21 erscheint, Seite neu geladen, Fotos erreichbar), ungültige
+  Datei hochgeladen (Meldung „kein ZIP-Archiv“, Daten unverändert), Sicherung gelöscht. Einziger
+  Konsoleneintrag: die erwartete 422-Antwort auf die ungültige Datei.

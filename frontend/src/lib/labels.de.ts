@@ -54,6 +54,34 @@ export const L = {
   fitViewHint: 'Zoom und Ausschnitt so einstellen, dass alle sichtbaren Karten ins Fenster passen',
   exportGedcom: 'GEDCOM exportieren',
   backup: 'Sicherung erstellen',
+  restore: 'Wiederherstellen …',
+  restoreTitle: 'Sicherung wiederherstellen',
+  restoreHint:
+    'Stellt den Stand einer Sicherung wieder her. Der aktuelle Stand wird vorher automatisch gesichert – so kannst du jederzeit zurück.',
+  restoreEmpty: 'Noch keine Sicherungen vorhanden.',
+  restoreButton: 'Wiederherstellen',
+  restoreOtherFile: 'Andere Datei wählen …',
+  restoreOtherFileHint: 'z. B. eine Sicherung vom USB-Stick oder aus der Cloud (ZIP)',
+  restoreRunning: 'Wird wiederhergestellt …',
+  confirmRestore: (date: string) =>
+    `Stand vom ${date} wiederherstellen?
+
+Alles, was seitdem geändert wurde, geht verloren. Der aktuelle Stand wird vorher gesichert, damit du zurück kannst.`,
+  confirmRestoreFile: (file: string) =>
+    `Sicherung „${file}“ wiederherstellen?
+
+Der jetzige Stand wird dabei ersetzt. Er wird vorher gesichert, damit du zurück kannst.`,
+  restoreDone: (safety: string) =>
+    `Wiederhergestellt. Der vorherige Stand liegt als „${safety}“ in data/backups. Die Ansicht wird neu geladen.`,
+  confirmDeleteBackup: (date: string, reason: string) =>
+    `Sicherung vom ${date} (${reason}) endgültig löschen? Das lässt sich nicht rückgängig machen.`,
+  backupDamaged: 'beschädigt',
+  backupReasons: {
+    manual: 'von Hand erstellt',
+    'vor-loeschen': 'vor dem Löschen',
+    'vor-wiederherstellen': 'vor dem Wiederherstellen',
+    'vor-zuruecksetzen': 'vor dem Zurücksetzen',
+  },
   exportImage: 'Bild exportieren …',
   background: 'Hintergrundbild (diese Ansicht)',
   backgroundHint: 'Wird automatisch so groß, dass es alle Karten abdeckt. JPEG, PNG oder WebP.',
