@@ -3,8 +3,22 @@
 Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
 Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 
-> **Stand:** im Aufbau. Bisher beschrieben: Programm starten, Den Stammbaum lesen, Navigieren, Ansichten, Bild exportieren. Die übrigen Bereiche
-> (Personen und Familien erfassen, Fotos, Suche, Darstellung, Sicherung, Export) folgen.
+## Die Werkzeugleiste auf einen Blick
+
+| Element | Wirkung | Mehr dazu |
+|---|---|---|
+| **Person suchen … (Strg+F)** | Person per Namen finden und anspringen | [Personen suchen](#personen-suchen) |
+| Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
+| **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
+| **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
+| **Neue Person** | leeres Personenformular öffnen | [Personen erfassen](#personen-erfassen) |
+| **Text hinzufügen** | freien Text in die Ansicht setzen | [Freie Texte](#freie-texte) |
+| **Alles zeigen** | ganzen Baum ins Fenster einpassen | [Navigieren](#navigieren-zoomen-ausschnitt-verschieben-alles-zeigen) |
+| **Alle Zweige einblenden** | alle eingeklappten Zweige wieder zeigen | [Zweige ein- und ausblenden](#zweige-ein--und-ausblenden) |
+| **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild | [Darstellung und Farben](#darstellung-wechseln) |
+| **GEDCOM exportieren** | Daten für andere Ahnenprogramme speichern | [GEDCOM exportieren](#gedcom-exportieren) |
+| **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
+| **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
 
 ---
 
@@ -50,6 +64,145 @@ sich ohne schwarzes Konsolenfenster.
   und allen Kindern. Das ist die verlässliche Auskunft, wer wessen Eltern sind.
 - Steht eine Karte ungünstig, z. B. direkt über einer fremden Person, einfach an einen
   passenderen Platz ziehen.
+- **Auf der Karte** stehen Titel, Vornamen und Nachname, ggf. der Geburtsname, die Lebensdaten
+  (`*` Geburt, `†` Tod) und der Beruf. Im Kreis links ist das Foto, ohne Foto die Initialen.
+  Sehr lange Namen werden mit „…“ gekürzt, das Formular zeigt sie vollständig.
+- Ein **⚠** auf der Karte heißt: Die Angaben passen nicht zusammen. Fährt man mit der Maus
+  darüber, erscheint der Grund. Mehr dazu unter [Warnzeichen](#warnzeichen-angaben-die-nicht-zusammenpassen).
+
+---
+
+## Personen erfassen
+
+Ein **Klick auf eine Karte** öffnet rechts das Formular dieser Person. **„Neue Person“** in der
+Werkzeugleiste öffnet ein leeres Formular.
+
+**Die Felder:** Vorname(n), Nachname, Geburtsname (z. B. Mädchenname), Titel, Geschlecht
+(männlich, weiblich, divers, unbekannt), Geburt mit Geburtsort, Tod mit Sterbeort, Beruf und
+Anmerkungen (freier Text, mehrzeilig).
+
+**Gespeichert wird erst mit „Speichern“** (oder Enter in einem Eingabefeld). Wer das Formular
+ohne Speichern schließt oder eine andere Karte anklickt, verliert die Eingaben. Das ist anders als
+beim Verschieben von Karten, das sofort gespeichert wird.
+
+**„Löschen“** entfernt die Person nach einer Rückfrage **aus allen Ansichten**, samt Foto.
+Familien, die danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
+Anders als beim Löschen mehrerer markierter Personen legt die App hier **keine** automatische
+Sicherung an. Strg+Z holt eine gelöschte Person nicht zurück.
+
+### Daten eingeben: genau, ungefähr oder als Zeitspanne
+
+Ein Datum besteht aus einer Auswahl und einem Eingabefeld:
+
+- Im Eingabefeld geht **TT.MM.JJJJ** (12.03.1921), **MM.JJJJ** (03.1921) oder nur **JJJJ**
+  (1921). Bei alten Quellen ist oft nur das Jahr bekannt; mehr muss man nicht eintragen.
+- Die Auswahl davor sagt, wie sicher die Angabe ist: **genau**, **um** (ungefähr), **vor**,
+  **nach** oder **zwischen**. Bei „zwischen“ erscheint ein zweites Feld für das Ende der Spanne.
+- Ein ungültiges Datum wird direkt unter dem Feld gemeldet, und „Speichern“ bleibt gesperrt, bis es korrigiert ist.
+  Ein leeres Feld heißt einfach: Datum unbekannt.
+
+### Verwandte anlegen: die Schnellaktionen
+
+Unter dem Formular einer **gespeicherten** Person stehen drei Schnellaktionen. Jede legt eine
+**neue** Person an, verbindet sie passend und öffnet gleich ihr Formular zum Ausfüllen:
+
+- **Partner/in hinzufügen:** neue Person mit dem anderen Geschlecht, verbunden als Familie der
+  Art „Ehe“ (im Familienformular änderbar).
+- **Kind hinzufügen:** neues Kind mit dem Nachnamen der Person. Hat die Person mehrere
+  Verbindungen, wählst du vorher unter **„Kind aus Verbindung“**, zu welcher das Kind gehört.
+  Hat sie noch keine, entsteht eine Familie, in der sie allein als Elternteil steht.
+- **Elternteil hinzufügen:** neue Person mit demselben Nachnamen als Mutter oder Vater. Mehr als
+  zwei Elternteile gehen nicht; dann meldet die App „Beide Elternteile sind bereits eingetragen“.
+
+Die Schnellaktionen arbeiten mit dem **gespeicherten** Stand. Ungespeicherte Änderungen im
+Formular gehen dabei verloren, also vorher speichern.
+
+> **Grenze:** Zwei Personen, die es **schon gibt**, lassen sich bisher nicht nachträglich
+> verbinden, z. B. als Ehepaar oder als Elternteil und Kind. Eine über „Neue Person“ angelegte
+> Person steht deshalb zunächst ohne Verbindung im Baum. Am besten legt man Verwandte von Anfang an
+> über die Schnellaktionen an.
+
+### Warnzeichen: Angaben, die nicht zusammenpassen
+
+Die App prüft laufend, ob die Daten plausibel sind, und zeigt Auffälliges als **⚠** auf der
+Karte und als Liste oben im Formular:
+
+- Das **Sterbedatum liegt vor dem Geburtsdatum.**
+- Ein **Elternteil wäre bei der Geburt des Kindes jünger als 12 Jahre.**
+
+Das sind nur Hinweise: Gespeichert wird trotzdem, denn vielleicht ist die Quelle selbst falsch
+oder das Datum nur geschätzt. Gewarnt wird erst, wenn es **sicher** nicht passt. Bei „um 1900“
+oder einer Zeitspanne prüft die App den günstigsten Fall.
+
+**Unmögliches lehnt die App dagegen ab:** Niemand kann sein eigener Vorfahre werden. Eine
+Verbindung, die das bewirken würde, wird nicht gespeichert.
+
+## Familien bearbeiten
+
+Ein **Klick auf den Knotenpunkt** (den kleinen Kreis zwischen zwei Partnern) öffnet das
+Formular der Familie. Oben stehen die beiden Partner; sie lassen sich hier nicht austauschen.
+
+- **Art der Verbindung:** Ehe, Partnerschaft oder unbekannt. Nur bei „Ehe“ gibt es die Felder
+  **Heirat** (Datum) und **Heiratsort**.
+- **Ende (z. B. Scheidung, Trennung):** Datum, an dem die Verbindung endete. Für den Tod eines
+  Partners ist es nicht nötig, der steht bei der Person.
+- **Kinder:** Für jedes Kind lässt sich angeben, ob es **leiblich**, **adoptiert** oder
+  **Pflegekind** ist. Das **×** nimmt ein Kind aus dieser Familie heraus. Die Person selbst bleibt
+  erhalten und steht danach ohne diese Eltern im Baum.
+- Wie bei Personen wird erst mit **„Speichern“** übernommen.
+- **„Familie löschen“** löst die Verbindung nach einer Rückfrage auf. Alle Personen bleiben
+  erhalten, nur der Knotenpunkt und die Linien verschwinden.
+
+Mehrere Ehen einer Person sind kein Problem: Jede Verbindung ist eine eigene Familie mit eigenem
+Knotenpunkt und eigenen Kindern.
+
+## Fotos
+
+Jede Person kann ein Foto haben. Es erscheint rund auf der Karte und im Formular.
+
+- Erst nach dem ersten Speichern einer neuen Person möglich. Solange das Formular ungespeicherte
+  Änderungen hat, sind die Foto-Knöpfe gesperrt („Bitte zuerst die Änderungen speichern“).
+- **„Foto wählen …“** lädt ein Bild (JPEG, PNG oder WebP, höchstens 20 MB) und speichert es sofort.
+  **„Anderes Foto …“** ersetzt es, **„Foto entfernen“** löscht es nach einer Rückfrage.
+- **„Ausschnitt wählen …“** bestimmt, welcher Teil des Bildes auf der Karte zu sehen ist, z. B.
+  nur das Gesicht aus einem Gruppenbild. Den quadratischen Rahmen verschiebst du mit der Maus oder
+  den Pfeiltasten, seine Größe änderst du mit Mausrad, **+**/**−** oder dem Regler. Die Vorschau
+  zeigt das Ergebnis, **„Ausschnitt übernehmen“** speichert es. Das Original bleibt vollständig
+  erhalten.
+- Ein Klick auf das Vorschaubild im Formular öffnet das **Original** in voller Größe.
+- Fotos liegen im Ordner `data/photos` und sind in jeder Sicherung enthalten.
+
+## Personen suchen
+
+Das Suchfeld oben links (oder **Strg+F**) findet Personen nach Vorname, Nachname, Geburtsname
+oder Titel:
+
+- Schon ein Wortanfang genügt: „kar ber“ findet „Karl Berger“. Mehrere Wörter müssen **alle**
+  vorkommen, die Reihenfolge ist egal.
+- Groß- und Kleinschreibung spielen keine Rolle, ebenso Akzente: „muller“ findet „Müller“. Die
+  Schreibweise „Mueller“ findet „Müller“ dagegen bewusst nicht, sonst gäbe es zu viele Fehltreffer.
+- Es erscheinen höchstens 10 Treffer, Treffer am Wortanfang zuerst.
+- Mit **Pfeil hoch/runter** wählen, mit **Enter** oder Klick springen, **Esc** leert das Feld.
+
+Beim Springen öffnet die App das Formular der Person, holt ihre Karte in die Mitte und lässt sie
+kurz aufleuchten. Steckt die Person in einem **eingeklappten Zweig**, wird dieser dafür
+automatisch aufgeklappt.
+
+## Zweige ein- und ausblenden
+
+Bei großen Bäumen hilft es, Teile wegzuklappen. An Karten mit Eltern bzw. Kindern sitzen kleine
+Schalter: bei „Klassisch“ oben für die **Vorfahren**, unten für die **Nachkommen**; bei „Baum
+mit Ästen“ umgekehrt, weil der Baum nach oben wächst.
+
+- **−** klappt den Zweig ein. Danach zeigt der Schalter **+ und die Zahl** der verborgenen
+  Personen, z. B. „+12“. Ein Klick darauf klappt ihn wieder auf.
+- **„Alle Zweige einblenden“** in der Werkzeugleiste klappt alles auf einmal wieder auf.
+- Was eingeklappt ist, gehört zur **Ansicht** und bleibt gespeichert. So entsteht z. B. eine
+  Ansicht „Familie Müller“, in der die anderen Zweige weggeklappt sind.
+- Eingeklappte Personen sind nur verborgen, nicht gelöscht. Sie fehlen auch im Bildexport, nicht
+  aber im GEDCOM-Export und in der Sicherung.
+
+---
 
 ## Navigieren: Zoomen, Ausschnitt verschieben, Alles zeigen
 
@@ -199,6 +352,22 @@ aktuelle Ansicht. Weil die beiden Darstellungen in entgegengesetzte Richtungen w
 die Anordnung dabei senkrecht gespiegelt. Deine eigenen Verschiebungen bleiben erhalten. Die
 **Farben** gelten für alle Ansichten mit derselben Darstellung.
 
+### Farben anpassen
+
+Im Panel **„Darstellung“** stehen unter **„Farben“** acht Farbfelder: Hintergrund, Karte,
+Karte männlich, Karte weiblich, Kartenrahmen, Linien, Markierung (Hervorhebung und markierte
+Karten) und Schrift.
+
+- Ein Klick auf ein Feld öffnet die Farbauswahl. Die Änderung ist **sofort** zu sehen und
+  gespeichert.
+- Die Farben gehören zur **Darstellung**, nicht zur Ansicht: Wer die Farben von „Klassisch“ ändert,
+  ändert sie in allen Ansichten mit „Klassisch“. „Baum mit Ästen“ hat eigene Farben.
+- Geänderte Felder tragen den Vermerk **„angepasst“**. **„Auf Standard zurücksetzen“** stellt
+  die ursprünglichen Farben dieser Darstellung wieder her.
+- Die Farben stecken in der Datenbank und sind damit in jeder Sicherung enthalten.
+- Einzelne Karten hebst du nicht hier, sondern über die **Kartenfarbe (Rand)** markierter Karten
+  hervor (siehe [Markierte Karten ausrichten und verteilen](#markierte-karten-ausrichten-und-verteilen)).
+
 ### Hintergrundbild
 
 Im Panel **„Darstellung“** legst du unter **„Hintergrundbild (diese Ansicht)“** ein Bild
@@ -237,3 +406,47 @@ Zoom und Ausschnitt spielen dabei keine Rolle. Eingeklappte Zweige fehlen auch i
 Bedienelemente exportiert werden: Hervorhebung, markierte Karten, die Klapp-Schalter und die
 Warnzeichen. Der Dateiname ist der Name der Ansicht. Im Browser landet die Datei im
 Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
+
+## GEDCOM exportieren
+
+**GEDCOM** ist das gemeinsame Austauschformat fast aller Ahnenforschungs-Programme und -Portale
+(z. B. Ancestry, MyHeritage, FamilySearch, Gramps). **„GEDCOM exportieren“** speichert alle
+Personen und Familien als Datei `stammbaum.ged` im Format GEDCOM 5.5.1. Im Browser landet sie im
+Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
+
+- Exportiert werden **immer alle** Personen und Familien, unabhängig von Ansicht und eingeklappten
+  Zweigen.
+- **Nicht** enthalten sind alles, was nur diese App kennt: Ansichten, Kartenpositionen, Farben,
+  freie Texte, Hintergrundbilder und Fotos.
+- Grenzen des Formats: „divers“ kennt GEDCOM 5.5.1 nicht, es wird als „unbekannt“ exportiert.
+  Partnerschaften ohne Ehe haben dort kein Heirats- oder Scheidungsereignis.
+- Achtung Datenschutz: Die Datei enthält auch **lebende Personen** mit allen Angaben. Vor dem
+  Weitergeben oder Hochladen also prüfen, wer sie bekommt.
+- Ein **Import** von GEDCOM-Dateien ist geplant, aber noch nicht vorhanden.
+
+GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
+gibt es die Sicherung.
+
+## Sicherung und Wiederherstellung
+
+**„Sicherung erstellen“** packt alle Daten in eine ZIP-Datei: die Datenbank (Personen, Familien,
+Ansichten, Positionen, Texte, Farben) und den Ordner mit Fotos und Hintergrundbildern. Die Datei
+heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
+
+- Eine Kopie bleibt immer in `data/backups`. Zusätzlich bietet der Browser sie zum Herunterladen
+  an bzw. das Programmfenster fragt, wohin sie gespeichert werden soll.
+- Der Ordner `data/backups` liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
+  eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
+- Die App legt auch **von selbst** Sicherungen an, wenn eine Aktion viel auf einmal verändert:
+  vor dem Löschen mehrerer markierter Personen.
+
+**Wiederherstellen** (es gibt dafür noch keinen Knopf):
+
+1. Den Stammbaum **schließen**. Läuft er noch, ist die Datenbank gesperrt.
+2. Zur Vorsicht den aktuellen Ordner `data` kopieren, falls doch noch etwas daraus gebraucht wird.
+3. Die ZIP-Datei in den Ordner `data` entpacken und dabei `stammbaum.db` und den Ordner
+   `photos` **ersetzen**.
+4. Den Stammbaum wieder starten.
+
+Alles, was nach dieser Sicherung eingegeben wurde, ist danach weg. Deshalb lohnt es sich, vor
+größeren Umbauten eine Sicherung zu erstellen.
