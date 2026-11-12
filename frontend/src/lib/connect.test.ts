@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Api } from './api/client';
-import { applyChange, candidates, partnerOptions, type FamilyChange } from './connect';
+import {
+  applyChange,
+  candidates,
+  childChange,
+  parentOptions,
+  partnerOptions,
+  suggestedRelation,
+  type FamilyChange,
+} from './connect';
 import { L } from './labels.de';
 import { loadTestFamily, personId as id } from './test/testFamily';
 import type { Family, Tree } from './types';
@@ -137,5 +145,115 @@ describe('applyChange', () => {
       ['create', input],
       ['update', 3, input],
     ]);
+  });
+});
+
+describe('suggestedRelation', () => {
+  it('ohne Eltern: leiblich', () => {
+    expect(suggestedRelation(tree, id('p01'))).toEqual({ relation: 'birth', birthParents: null });
+  });
+
+  it('mit leiblichen Eltern: adoptiert, Eltern werden genannt', () => {
+    expect(suggestedRelation(tree, id('p12'))).toEqual({
+      relation: 'adopted',
+      birthParents: `Karl Berger ${L.and} Hedwig Berger`,
+    });
+  });
+
+  it('nur ein leiblicher Elternteil bekannt', () => {
+    expect(suggestedRelation(tree, id('p20'))).toEqual({
+      relation: 'adopted',
+      birthParents: 'Peter Berger',
+    });
+  });
+
+  it('nur adoptiert woanders: leiblich bleibt der Vorschlag', () => {
+    // Markus (p19) ist bei Thomas und Sabine adoptiert, leibliche Eltern sind unbekannt.
+    expect(suggestedRelation(tree, id('p19'))).toEqual({ relation: 'birth', birthParents: null });
+  });
+});
+
+describe('childChange', () => {
+  it('in eine bestehende Verbindung: Kind mit gewählter Art angehängt', () => {
+    // Familie 3: Karl (p05) + Hedwig (p07) mit Thomas und Ursula
+    expect(childChange(tree, id('p05'), id('p16'), 3, 'adopted')).toEqual({
+      op: 'update',
+      familyId: 3,
+      input: expect.objectContaining({
+        partner1_id: id('p05'),
+        partner2_id: id('p07'),
+        children: [
+          { child_id: id('p12'), relation: 'birth' },
+          { child_id: id('p14'), relation: 'birth' },
+          { child_id: id('p16'), relation: 'adopted' },
+        ],
+      }),
+    });
+  });
+
+  it('ohne Verbindung: neue Familie mit der Person als einzigem Elternteil', () => {
+    expect(childChange(tree, id('p17'), id('p16'), null, 'birth')).toEqual({
+      op: 'create',
+      input: expect.objectContaining({
+        partner1_id: id('p17'),
+        partner2_id: null,
+        children: [{ child_id: id('p16'), relation: 'birth' }],
+      }),
+    });
+  });
+});
+
+describe('parentOptions', () => {
+  it('Elternfamilie mit freier Stelle: diese wird gefüllt (einzige Option)', () => {
+    // Lena (p20) hat in Familie 8 nur Peter (p15) als Elternteil.
+    const options = parentOptions(tree, id('p20'), id('p16'));
+    expect(options).toHaveLength(1);
+    expect(options[0].label).toBe(L.connectAsParentNext('Peter Berger'));
+    expect(options[0].change).toMatchObject({
+      op: 'update',
+      familyId: 8,
+      input: { partner1_id: id('p15'), partner2_id: id('p16') },
+    });
+  });
+
+  it('beide Elternstellen besetzt: bekannte Meldung', () => {
+    expect(() => parentOptions(tree, id('p12'), id('p16'))).toThrow(L.bothParentsSet);
+  });
+
+  it('keine Eltern, Elternteil ohne eigene Familie: neue Familie', () => {
+    const options = parentOptions(tree, id('p01'), id('p17'));
+    expect(options).toEqual([
+      {
+        label: L.connectOnlyParent('Klaus Lindner'),
+        change: {
+          op: 'create',
+          input: expect.objectContaining({
+            partner1_id: id('p17'),
+            partner2_id: null,
+            children: [{ child_id: id('p01'), relation: 'birth' }],
+          }),
+        },
+      },
+    ]);
+  });
+
+  it('keine Eltern, Elternteil mit Familie: dort als Kind eintragen oder nur dieser Elternteil', () => {
+    // Familie 6: Ernst (p09) + Helga (p10) mit Klaus (p17)
+    const options = parentOptions(tree, id('p01'), id('p09'));
+    expect(options.map((o) => o.label)).toEqual([
+      L.connectAsChildOf(`Dr. Ernst Lindner ${L.and} Helga Lindner`),
+      L.connectOnlyParent('Dr. Ernst Lindner'),
+    ]);
+    expect(options[0].change).toMatchObject({
+      op: 'update',
+      familyId: 6,
+      input: {
+        children: [
+          { child_id: id('p17'), relation: 'birth' },
+          { child_id: id('p01'), relation: 'birth' },
+        ],
+      },
+    });
+    expect(options[1].change.op).toBe('create');
   });
 });

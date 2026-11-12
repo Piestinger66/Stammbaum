@@ -51,8 +51,8 @@ Baum und die Wahl und liefern **Optionen** für die Rückfrage sowie **genau ein
 1. [x] Backend: Zyklus-Meldung nennt Namen statt IDs
 2. [x] `connect.ts`: Kandidaten für die Suche
 3. [x] `connect.ts`: Partner verbinden
-4. [ ] `connect.ts`: Kind verbinden
-5. [ ] `connect.ts`: Elternteil verbinden
+4. [x] `connect.ts`: Kind verbinden
+5. [x] `connect.ts`: Elternteil verbinden
 6. [ ] Oberfläche: `PersonPicker`, `ConnectPanel`, Einbau in `PersonForm`, Browser-Prüfung
 7. [ ] Doku: Anleitung (Grenze entfällt), ROADMAP, Abweichungen hier
 
