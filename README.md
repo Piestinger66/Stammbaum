@@ -24,6 +24,11 @@ Die Verknüpfung startet das Programmfenster ohne Konsole (`uvw run … stammbau
 baut das Frontend vorher nur, wenn sich Quellen oder Abhängigkeiten geändert haben.
 Protokoll des letzten Starts: `data/logs/start.log`.
 
+Je Datenordner läuft höchstens ein Programm (Fenster oder Server): eine Betriebssystem-Sperre
+auf `data/stammbaum.lock` verhindert den Doppelstart und wird auch nach einem Absturz frei.
+Für die Entwicklung heißt das: Server (`python -m stammbaum`) und Programmfenster nicht
+gleichzeitig auf denselben Daten starten.
+
     # Frontend (zweites Terminal)
     cd frontend
     npm install

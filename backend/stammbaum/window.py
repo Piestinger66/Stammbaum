@@ -16,7 +16,8 @@ from pathlib import Path
 
 import uvicorn
 
-from stammbaum.config import HOST
+from stammbaum.config import HOST, load_settings
+from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
 from stammbaum.main import create_app
 
 
@@ -73,6 +74,17 @@ def make_save_dialog(window):
 
 
 def main() -> None:
+    """Befehl stammbaum-fenster: mit Schutz gegen doppelten Start."""
+    try:
+        with single_instance(load_settings().data_dir):
+            run_window()
+    except AlreadyRunning:
+        sys.exit(ALREADY_RUNNING_MESSAGE)
+
+
+def run_window() -> None:
+    """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
+    doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
     try:
         import webview
     except ImportError:

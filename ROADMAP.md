@@ -71,6 +71,8 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [ ] Datenschutz-Filter beim Export (lebende Personen ausblenden/anonymisieren)
 - [ ] Natives Programmfenster (pywebview) als Standardstart
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)
+- [x] Schutz gegen doppelten Start (Sperre je Datenordner; Fenster und Server schließen sich aus)
+- [ ] Hinweis „bereits geöffnet“ erscheint hinter anderen Fenstern, trotz MB_TOPMOST/MB_SETFOREGROUND. Ideen: Fenster der laufenden Instanz nach vorne holen statt Hinweis, oder AttachThreadInput/AllowSetForegroundWindow
 - [~] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
 - [ ] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)

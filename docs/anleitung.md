@@ -22,6 +22,11 @@ sich ohne schwarzes Konsolenfenster.
   Update oder wenn sie noch nie erzeugt wurde –, übersetzt das Programm sie beim Start neu. In
   dieser Zeit ist noch nichts zu sehen – bitte nicht ein zweites Mal klicken. Wer nur mit der App
   arbeitet und keinen Code ändert, bemerkt davon nichts.
+- **„Der Stammbaum ist bereits geöffnet“?** Es kann immer nur ein Stammbaum gleichzeitig laufen,
+  denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht sehen
+  und sich gegenseitig überschreiben. Das offene Fenster findest du in der Taskleiste. Das gilt
+  auch für den Betrieb im Browser (`uv run python -m stammbaum`): Server und Programmfenster
+  schließen sich gegenseitig aus. Nach einem Absturz ist die Sperre automatisch wieder frei.
 - **Fehlermeldung beim Start?** Ein Meldungsfenster nennt den Grund. Die Einzelheiten des letzten
   Starts stehen in `data/logs/start.log`.
 

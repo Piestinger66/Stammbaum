@@ -158,6 +158,32 @@ def test_main_shows_exit_message(start_env, monkeypatch):
     assert start_env == ["Server konnte nicht starten."]
 
 
+def test_main_refuses_second_start_and_keeps_log(start_env, monkeypatch, tmp_path):
+    from stammbaum.instance import single_instance
+
+    log_path = tmp_path / "data" / "logs" / "start.log"
+    touch(log_path, 1).write_text("Protokoll der laufenden Instanz", encoding="utf-8")
+    infos, opened = [], []
+    monkeypatch.setattr(launcher, "show_info", infos.append)
+    monkeypatch.setattr(launcher, "open_window", lambda: opened.append(True))
+
+    with single_instance(tmp_path / "data"):  # erste Instanz läuft
+        launcher.main()
+
+    assert opened == []
+    assert len(infos) == 1 and "bereits" in infos[0]
+    assert log_path.read_text(encoding="utf-8") == "Protokoll der laufenden Instanz"
+
+
+def test_message_boxes_stay_on_top():
+    """Ohne Konsole verliert der Start das Recht, sich nach vorne zu holen – das
+    Meldungsfenster muss deshalb „immer oben“ sein, sonst bleibt es unbemerkt hinten."""
+    MB_SETFOREGROUND, MB_TOPMOST = 0x10000, 0x40000
+    for icon in (launcher.MB_ICONERROR, launcher.MB_ICONINFORMATION):
+        flags = launcher.message_box_flags(icon)
+        assert flags & MB_TOPMOST and flags & MB_SETFOREGROUND and flags & icon
+
+
 # --- Verknüpfung ---------------------------------------------------------------------
 
 

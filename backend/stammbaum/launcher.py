@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import TextIO
 
 from stammbaum.config import PROJECT_ROOT, load_settings
+from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
@@ -134,25 +135,61 @@ def run_logged(args: list[str], log: TextIO, cwd: Path) -> None:
 # --- Start insgesamt -----------------------------------------------------------------
 
 
+# Windows-Meldungsfenster (MessageBoxW). Ohne Konsole verliert der Start über
+# Verknüpfung → uvw → pythonw das Recht, sich in den Vordergrund zu holen; das Fenster
+# bliebe dann unbemerkt hinter anderen. MB_TOPMOST legt es über alle normalen Fenster,
+# MB_SETFOREGROUND versucht zusätzlich, ihm den Fokus zu geben.
+MB_ICONERROR = 0x10
+MB_ICONINFORMATION = 0x40
+MB_SETFOREGROUND = 0x10000
+MB_TOPMOST = 0x40000
+
+
+def message_box_flags(icon: int) -> int:
+    return icon | MB_SETFOREGROUND | MB_TOPMOST
+
+
+def _message_box(message: str, icon: int) -> None:
+    import ctypes
+
+    ctypes.windll.user32.MessageBoxW(None, message, "Stammbaum", message_box_flags(icon))
+
+
 def show_error(message: str) -> None:
     """Meldungsfenster unter Windows, sonst Fehlerausgabe."""
     if sys.platform == "win32":
-        import ctypes
-
-        MB_ICONERROR = 0x10
-        ctypes.windll.user32.MessageBoxW(None, message, "Stammbaum", MB_ICONERROR)
+        _message_box(message, MB_ICONERROR)
     else:
         print(message, file=sys.stderr)
 
 
-def open_window() -> None:
-    from stammbaum.window import main as window_main
+def show_info(message: str) -> None:
+    """Hinweisfenster unter Windows, sonst normale Ausgabe."""
+    if sys.platform == "win32":
+        _message_box(message, MB_ICONINFORMATION)
+    else:
+        print(message)
 
-    window_main()
+
+def open_window() -> None:
+    from stammbaum.window import run_window
+
+    run_window()
 
 
 def main() -> None:
-    log_path = load_settings().data_dir / "logs" / "start.log"
+    data_dir = load_settings().data_dir
+    # Sperre zuerst: Ein zweiter Start darf weder bauen noch das Protokoll der laufenden
+    # Instanz überschreiben.
+    try:
+        with single_instance(data_dir):
+            _start(data_dir)
+    except AlreadyRunning:
+        show_info(ALREADY_RUNNING_MESSAGE)
+
+
+def _start(data_dir: Path) -> None:
+    log_path = data_dir / "logs" / "start.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w", encoding="utf-8") as log:
         # Unter pythonw gibt es weder stdout noch stderr – Ausgaben (z. B. Server-Warnungen)
@@ -172,7 +209,7 @@ def main() -> None:
             log.write(f"\nFEHLER: {exc}\n")
             show_error(str(exc))
         except SystemExit as exc:
-            # window.main beendet sich bei Problemen mit sys.exit("Meldung").
+            # run_window beendet sich bei Problemen mit sys.exit("Meldung").
             if exc.code not in (None, 0):
                 log.write(f"\nFEHLER: {exc.code}\n")
                 show_error(str(exc.code))
