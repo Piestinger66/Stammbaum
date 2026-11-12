@@ -39,6 +39,9 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] Datensicherung per Knopfdruck (SQLite-Backup)
 - [x] Familienformular (Art der Verbindung, Heirat, Ende, Kinder) per Klick auf den Knotenpunkt
 - [x] Backend liefert das gebaute Frontend aus (`http://127.0.0.1:8000`)
+- [ ] **Bestehende Personen verbinden** (als Partner, Elternteil oder Kind), z. B. Auswahl per Suche in Familien- und Personenformular. Bisher legen die Schnellaktionen immer eine neue Person an (Lücke gefunden beim Vervollständigen der Anleitung, 2026-11-12)
+- [ ] Automatische Sicherung auch beim Löschen einer einzelnen Person (wie schon beim Löschen mehrerer markierter Personen)
+- [ ] Sicherung wiederherstellen per Knopf (bisher ZIP bei geschlossenem Programm von Hand entpacken)
 
 ## Phase 2 – Darstellung und Komfort
 
