@@ -81,3 +81,9 @@ export function nameList(names: string[], max = 15): string {
   const rest = names.length - shown.length;
   return [...shown, ...(rest > 0 ? [`… und ${rest} weitere`] : [])].join('\n');
 }
+
+/** Seitenverhältnis wie „2,8 : 1“ (quer) oder „1 : 1,5“ (hoch) – für die Bildsuche. */
+export function aspectRatio(width: number, height: number): string {
+  const num = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  return width >= height ? `${num(width / height)} : 1` : `1 : ${num(height / width)}`;
+}

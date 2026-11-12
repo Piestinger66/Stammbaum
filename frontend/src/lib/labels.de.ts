@@ -55,6 +55,16 @@ export const L = {
   exportGedcom: 'GEDCOM exportieren',
   backup: 'Sicherung erstellen',
   exportImage: 'Bild exportieren …',
+  background: 'Hintergrundbild (diese Ansicht)',
+  backgroundHint: 'Wird automatisch so groß, dass es alle Karten abdeckt. JPEG, PNG oder WebP.',
+  backgroundArea: (w: number, h: number, ratio: string) =>
+    `Fläche dieser Ansicht: ${w.toLocaleString('de-DE')} × ${h.toLocaleString('de-DE')} Pixel, Seitenverhältnis ${ratio}. ` +
+    'Ein Bild in diesem Format wird kaum beschnitten. Mehr als 4.096 Pixel an der längeren Seite bringen nichts – größere Bilder werden verkleinert.',
+  backgroundChoose: 'Bild wählen …',
+  backgroundReplace: 'Anderes Bild …',
+  backgroundRemove: 'Entfernen',
+  backgroundOpacity: 'Deckkraft',
+  confirmRemoveBackground: 'Hintergrundbild dieser Ansicht entfernen?',
   groupTitle: (n: number) => `${n} Karten markiert`,
   groupClear: 'Markierung aufheben',
   groupAlign: 'Ausrichten',

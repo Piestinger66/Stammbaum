@@ -99,6 +99,17 @@ class View(Base):
     # Eingeklappte Zweige: {"up": [ids], "down": [ids], "order": [keys]} (frontend collapse.ts)
     collapse: Mapped[Any] = mapped_column(JSON)
     sort: Mapped[int] = mapped_column(default=0)  # Reihenfolge in der Auswahlliste
+    # Hintergrundbild (Plan 6, Schritt 5): Dateiname im Fotoordner, siehe services/backgrounds.py
+    background_path: Mapped[str | None] = mapped_column(String(40), default=None)
+    background_opacity: Mapped[float] = mapped_column(default=0.4, server_default="0.4")
+
+    @property
+    def background_url(self) -> str | None:
+        """Adresse mit Versionsparameter – ein neues Bild hat eine neue Adresse (Cache)."""
+        if not self.background_path:
+            return None
+        version = self.background_path.split("-", 1)[1].split(".", 1)[0]
+        return f"/api/views/{self.id}/background?v={version}"
 
 
 class ViewPosition(Base):

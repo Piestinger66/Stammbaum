@@ -175,6 +175,27 @@ aktuelle Ansicht. Weil die beiden Darstellungen in entgegengesetzte Richtungen w
 die Anordnung dabei senkrecht gespiegelt. Deine eigenen Verschiebungen bleiben erhalten. Die
 **Farben** gelten für alle Ansichten mit derselben Darstellung.
 
+### Hintergrundbild
+
+Im Panel **„Darstellung“** legst du unter **„Hintergrundbild (diese Ansicht)“** ein Bild
+(JPEG, PNG oder WebP, bis 20 MB) hinter den Baum:
+
+- Das Bild wird **automatisch eingepasst**: Es wird so groß, dass es alle Karten abdeckt. Das
+  Seitenverhältnis bleibt, was übersteht, wird abgeschnitten. Verschiebst du Karten oder kommen
+  Personen hinzu, wächst das Bild mit.
+- Unter der Überschrift steht die **Fläche dieser Ansicht** in Pixeln und ihr **Seitenverhältnis**,
+  z. B. „2.860 × 900 Pixel, Seitenverhältnis 3,2 : 1“. Such oder generiere ein Bild in diesem
+  Format, dann wird kaum etwas abgeschnitten. Die Werte ändern sich, wenn du Karten verschiebst
+  oder Zweige ein- und ausklappst. Freie Texte, die außerhalb der Karten stehen, zählen nicht
+  dazu und können über den Bildrand hinausragen.
+- Mit dem Regler **Deckkraft** (Start: 40 %) stellst du ein, wie kräftig es erscheint. Bei
+  niedriger Deckkraft bleiben Karten und Linien gut lesbar.
+- **„Anderes Bild …“** ersetzt das Bild, **„Entfernen“** nimmt es nach einer Rückfrage weg.
+- Jede Ansicht hat ihr eigenes Bild. Eine **kopierte Ansicht** bekommt eine eigene Kopie, und beim
+  **Bildexport** ist das Hintergrundbild mit drin.
+- Sehr große Bilder verkleinert die App auf höchstens 4096 Pixel Kantenlänge, Metadaten wie
+  Aufnahmeort entfernt sie. Das Bild liegt bei den Fotos und ist deshalb in jeder Sicherung enthalten.
+
 ## Bild der Ansicht exportieren
 
 Über die Auswahl **„Bild exportieren …“** in der Werkzeugleiste speicherst du die aktuelle

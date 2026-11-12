@@ -8,6 +8,7 @@ import {
   lifeSpan,
   parsePartialDate,
   truncate,
+  aspectRatio,
   nameList,
 } from './format';
 
@@ -105,5 +106,13 @@ describe('nameList', () => {
   it('zählt Namen auf und kürzt lange Listen', () => {
     expect(nameList(['A', 'B'])).toBe('A\nB');
     expect(nameList(['A', 'B', 'C', 'D'], 2)).toBe('A\nB\n… und 2 weitere');
+  });
+});
+
+describe('aspectRatio', () => {
+  it('Seitenverhältnis mit einer Nachkommastelle, die längere Seite zuerst als Zahl', () => {
+    expect(aspectRatio(2860, 1015)).toBe('2,8 : 1');
+    expect(aspectRatio(1000, 1500)).toBe('1 : 1,5');
+    expect(aspectRatio(1200, 1200)).toBe('1 : 1');
   });
 });

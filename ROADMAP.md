@@ -62,7 +62,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] Freies Verschieben von Gruppen (Strg+Klick, Rahmen mit Umschalt)
 - [x] Editierfunktionen für ganze Gruppen (ausrichten/verteilen, Kartenfarbe, löschen)
 - [x] Freie Platzierung von Texten (je Ansicht; Größe, Ausrichtung, Fett/Kursiv, Farbe, Rahmen)
-- [ ] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
+- [x] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
 - [x] Bild der aktuellen Ansicht erzeugen (PNG / SVG / PDF)
 
 ## Phase 4 – Verteilung

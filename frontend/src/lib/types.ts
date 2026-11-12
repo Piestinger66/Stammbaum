@@ -87,6 +87,10 @@ export interface View {
   style: StyleId;
   /** Eingeklappte Zweige dieser Ansicht. */
   collapse: CollapseState;
+  /** Hintergrundbild (Plan 6, Schritt 5) – Adresse mit Versionsparameter oder null. */
+  background_url: string | null;
+  /** Deckkraft des Hintergrundbilds, 0 < x ≤ 1. */
+  background_opacity: number;
 }
 
 export interface ViewPosition {

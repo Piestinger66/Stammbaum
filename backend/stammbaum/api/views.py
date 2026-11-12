@@ -1,6 +1,11 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse
 
 from stammbaum.api.deps import SessionDep
+from stammbaum.api.photos import photo_body
+from stammbaum.errors import NotFoundError
 from stammbaum.schemas import (
     CardColors,
     Position,
@@ -11,6 +16,7 @@ from stammbaum.schemas import (
     ViewOut,
     ViewUpdate,
 )
+from stammbaum.services import backgrounds, photos
 from stammbaum.services import views as service
 
 router = APIRouter(prefix="/api/views", tags=["Ansichten"])
@@ -23,8 +29,12 @@ def list_views(session: SessionDep) -> list[ViewOut]:
 
 
 @router.post("", status_code=201)
-def create_view(data: ViewCreate, session: SessionDep) -> ViewDetail:
-    return service.view_detail(session, service.create_view(session, data))
+def create_view(data: ViewCreate, request: Request, session: SessionDep) -> ViewDetail:
+    view = service.create_view(session, data)
+    if data.copy_from is not None:
+        source = service.get_view(session, data.copy_from)
+        backgrounds.copy_background(session, source, view, _photo_dir(request))
+    return service.view_detail(session, view)
 
 
 @router.get("/{view_id}")
@@ -38,8 +48,47 @@ def update_view(view_id: int, data: ViewUpdate, session: SessionDep) -> ViewOut:
 
 
 @router.delete("/{view_id}", status_code=204)
-def delete_view(view_id: int, session: SessionDep) -> None:
+def delete_view(view_id: int, request: Request, session: SessionDep) -> None:
+    path = backgrounds.background_file(service.get_view(session, view_id), _photo_dir(request))
     service.delete_view(session, view_id)
+    if path is not None:  # Datei erst nach erfolgreichem Löschen entfernen
+        path.unlink(missing_ok=True)
+
+
+# --- Hintergrundbild (Plan 6, Schritt 5) -----------------------------------------------
+
+
+def _photo_dir(request: Request):
+    return request.app.state.settings.photo_dir
+
+
+@router.put("/{view_id}/background")
+def upload_background(
+    view_id: int,
+    request: Request,
+    data: Annotated[bytes, Depends(photo_body)],
+    session: SessionDep,
+) -> ViewOut:
+    """Hintergrundbild hochladen (roher Body wie bei Personenfotos); ersetzt ein vorhandenes."""
+    view = service.get_view(session, view_id)
+    backgrounds.save_background(session, view, data, _photo_dir(request))
+    return ViewOut.model_validate(view)
+
+
+@router.get("/{view_id}/background")
+def get_background(view_id: int, request: Request, session: SessionDep) -> FileResponse:
+    path = backgrounds.background_file(service.get_view(session, view_id), _photo_dir(request))
+    if path is None or not path.is_file():
+        raise NotFoundError("Hintergrundbild der Ansicht", view_id)
+    return FileResponse(
+        path, media_type=photos.media_type(path), headers={"X-Content-Type-Options": "nosniff"}
+    )
+
+
+@router.delete("/{view_id}/background", status_code=204)
+def delete_background(view_id: int, request: Request, session: SessionDep) -> None:
+    view = service.get_view(session, view_id)
+    backgrounds.remove_background(session, view, _photo_dir(request))
 
 
 @router.put("/{view_id}/positions", status_code=204)

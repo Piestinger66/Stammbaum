@@ -79,6 +79,7 @@ def create_view(session: Session, data: ViewCreate) -> View:
         name=data.name,
         style=data.style,
         collapse=source.collapse if source else Collapse().model_dump(),
+        background_opacity=source.background_opacity if source else 0.4,
         sort=next_sort,
     )
     session.add(view)
@@ -110,6 +111,8 @@ def update_view(session: Session, view_id: int, data: ViewUpdate) -> View:
         view.style = data.style
     if data.collapse is not None:
         view.collapse = data.collapse.model_dump()
+    if data.background_opacity is not None:
+        view.background_opacity = data.background_opacity
     session.commit()
     return view
 

@@ -166,6 +166,8 @@ class ViewOut(BaseModel):
     name: str
     style: StyleId
     collapse: Collapse
+    background_url: str | None = None
+    background_opacity: float = 0.4
 
 
 class ViewDetail(ViewOut):
@@ -186,6 +188,7 @@ class ViewUpdate(BaseModel):
     name: ViewName | None = None
     style: StyleId | None = None
     collapse: Collapse | None = None
+    background_opacity: Annotated[float, Field(gt=0, le=1)] | None = None
 
 
 TextSize = Literal["small", "medium", "large"]

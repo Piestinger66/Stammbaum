@@ -163,6 +163,42 @@
     views = views.map((v) => (v.id === view.id ? view : v));
   }
 
+  // --- Hintergrundbild (Plan 6, Schritt 5) ----------------------------------------------
+  async function uploadBackground(file: File) {
+    if (viewId === null) return;
+    try {
+      setView(await viewsApi.uploadBackground(viewId, file));
+    } catch (e) {
+      showError(e);
+    }
+  }
+  async function removeBackground() {
+    const view = currentView;
+    if (!view || !confirm(L.confirmRemoveBackground)) return;
+    try {
+      await viewsApi.deleteBackground(view.id);
+      setView({ ...view, background_url: null });
+    } catch (e) {
+      showError(e);
+    }
+  }
+  async function setOpacity(opacity: number, save: boolean) {
+    const view = currentView;
+    if (!view) return;
+    setView({ ...view, background_opacity: opacity }); // sofort anzeigen
+    if (!save) return;
+    try {
+      await viewsApi.updateView(view.id, { background_opacity: opacity });
+    } catch (e) {
+      showError(e);
+    }
+  }
+  const background = $derived(
+    currentView?.background_url
+      ? { url: currentView.background_url, opacity: currentView.background_opacity }
+      : null,
+  );
+
   function setCollapse(next: CollapseState) {
     collapse = next;
     const id = viewId;
@@ -578,6 +614,7 @@
         }}
         {marked}
         {colors}
+        {background}
         onmarktoggle={(id) => (marked = toggleMark(marked, id))}
         {texts}
         selectedTextId={selection?.kind === 'text' ? selection.id : null}
@@ -616,6 +653,13 @@
           onstyle={changeStyle}
           onpreview={(next) => (appearance = next)}
           onsave={storeAppearance}
+          background={{ url: currentView?.background_url ?? null, opacity: currentView?.background_opacity ?? 0.4 }}
+          area={layout.persons.length > 0
+            ? { width: Math.round(layout.width), height: Math.round(layout.height) }
+            : null}
+          onbackgroundfile={uploadBackground}
+          onbackgroundremove={removeBackground}
+          onopacity={setOpacity}
           onclose={() => (selection = null)}
         />
       </aside>

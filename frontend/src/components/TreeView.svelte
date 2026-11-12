@@ -24,6 +24,8 @@
     flashPersonId?: number | null;
     /** Darstellung: Klassisch = rechtwinklige Linien, Äste = geschwungene Astlinien. */
     variant?: StyleId;
+    /** Hintergrundbild der Ansicht – wird über alle Karten gelegt (Plan 6, Schritt 5). */
+    background?: { url: string; opacity: number } | null;
     toggleState: (personId: number, direction: Direction) => ToggleState | null;
     onselectperson: (id: number) => void;
     onselectfamily: (id: number) => void;
@@ -59,6 +61,7 @@
     selectedFamilyId,
     flashPersonId = null,
     variant = 'classic',
+    background = null,
     toggleState,
     onselectperson,
     onselectfamily,
@@ -270,6 +273,19 @@
   onpointerleave={endDrag}
 >
   <g transform="translate({view.x} {view.y}) scale({view.scale})">
+    {#if background && layout.persons.length > 0}
+      <!-- slice: deckt den ganzen Inhalt ab, Seitenverhältnis bleibt, Überstand wird abgeschnitten -->
+      <image
+        class="background"
+        href={background.url}
+        x={layout.x}
+        y={layout.y}
+        width={layout.width}
+        height={layout.height}
+        preserveAspectRatio="xMidYMid slice"
+        opacity={background.opacity}
+      />
+    {/if}
     {#each orderedPaths as path (path.key)}
       {@const level = focus?.edge(path.key) ?? null}
       <path
@@ -360,6 +376,7 @@
 </svg>
 
 <style>
+  .background { pointer-events: none; } /* Klicks gehen an die Fläche (Fokus aufheben, Rahmen) */
   .free-text { cursor: move; outline: none; }
   .text-hit { fill: transparent; stroke: none; }
   .text-hit.framed { fill: var(--card-fill); stroke: var(--card-stroke); stroke-width: 1.2; }

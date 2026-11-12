@@ -13,7 +13,7 @@ Schritt wird vor der Umsetzung kurz abgestimmt (Detailfragen mit Empfehlung) und
 2. [x] Gruppen verschieben (mehrere Karten gemeinsam)
 3. [x] Editierfunktionen für ganze Gruppen
 4. [x] Freie Texte auf der Zeichenfläche
-5. [ ] Hintergrundbild je Ansicht
+5. [x] Hintergrundbild je Ansicht
 6. [x] Bild der aktuellen Ansicht exportieren (PNG / SVG / PDF)
 
 Reihenfolge ab Schritt 2 wird jeweils mit dem Nutzer abgestimmt.
@@ -106,6 +106,24 @@ ausblenden), mit **Rückfrage samt Namen** und **automatischer Sicherung** vorhe
 - [x] `TreeView`: Texte zeichnen (Zeilen als tspan, Rahmen), ziehen mit Raster; `TextPanel.svelte`
 - [x] `App.svelte`: Texte laden/anlegen/ändern/löschen; Rückgängig gemeinsam mit Karten
 - [x] Im Browser geprüft: anlegen, zweizeilig, Groß/Fett/Rahmen, ziehen, Strg+Z, Speichern
+
+## Schritt 5: Hintergrundbild
+
+**Entscheidungen des Nutzers (2026-11-12):** **automatisch einpassen** (deckt alle Karten ab,
+Seitenverhältnis bleibt, Überstand abgeschnitten) und **Deckkraft-Regler** mit Start 40 %.
+
+**Festlegungen:** Bedienung im Panel „Darstellung“. Datei im Fotoordner (`bg<Ansicht>-<hex>.<ext>`),
+dadurch automatisch in jeder Sicherung. Prüfung/Bereinigung wie bei Fotos, Verkleinerung auf
+max. 4096 px. Duplizieren kopiert die Datei, Löschen der Ansicht entfernt sie.
+
+- [x] Backend: `view.background_path`/`background_opacity` (Migration `9b6c5124a572`),
+      `PUT/GET/DELETE /api/views/{id}/background`, Deckkraft per `PATCH`, `services/backgrounds.py`;
+      `photos.load_clean`/`write_image` herausgelöst (+ Tests)
+- [x] `TreeView`: `<image>` über `layout`-Rahmen, `slice`, ohne Zeiger-Ereignisse;
+      `AppearancePanel`: Bild wählen/ersetzen/entfernen, Deckkraft-Regler (live, beim Loslassen speichern)
+- [x] Im Browser: Upload, Regler gespeichert, Bild im SVG-Export eingebettet; Testbild danach entfernt
+- [x] Nachtrag (Nutzerwunsch): Panel zeigt **Fläche und Seitenverhältnis** der Ansicht (`aspectRatio` in
+      `lib/format.ts` + Test), damit man ein passendes Bild suchen/generieren kann
 
 ## Schritt 6: Bildexport
 

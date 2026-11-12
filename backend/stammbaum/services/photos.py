@@ -163,24 +163,10 @@ def remove_photo_files(person: Person, photo_dir: Path) -> None:
 
 def save_photo(session: Session, person: Person, data: bytes, photo_dir: Path) -> None:
     """Prüft das Bild, speichert Original + Vorschau und ersetzt ein vorhandenes Foto."""
-    image = _open(data)
-    ext, _ = FORMATS[image.format]
-    icc_profile = image.info.get("icc_profile")  # Farbprofil behalten (keine Privatdaten)
-    image = ImageOps.exif_transpose(image)  # Handyfotos richtig herum drehen
-    image.info = {}  # alle übrigen Metadaten (EXIF, XMP, Kommentare) verwerfen
-
+    image, ext, icc_profile = load_clean(data)
     photo_dir.mkdir(parents=True, exist_ok=True)
     name = f"{person.id}-{secrets.token_hex(4)}.{ext}"
-    full_path = photo_dir / name
-    options: dict = {"icc_profile": icc_profile} if icc_profile else {}
-    if ext == "jpg":
-        if image.mode not in ("RGB", "L", "CMYK"):
-            image = _without_alpha(image)
-        image.save(full_path, "JPEG", quality=95, **options)
-    elif ext == "png":
-        image.save(full_path, "PNG", optimize=True, **options)
-    else:
-        image.save(full_path, "WEBP", quality=95, **options)
+    image = write_image(image, photo_dir / name, ext, icc_profile)
 
     crop = default_crop(*image.size)
     _write_thumb(image, crop, photo_dir / _thumb_name(name))
@@ -190,6 +176,33 @@ def save_photo(session: Session, person: Person, data: bytes, photo_dir: Path) -
     person.photo_path = name
     _set_crop_fields(person, crop)
     session.commit()
+
+
+def load_clean(data: bytes) -> tuple[Image.Image, str, bytes | None]:
+    """Prüft und öffnet ein hochgeladenes Bild: richtig gedreht, ohne Metadaten.
+
+    Liefert Bild, Dateiendung und Farbprofil (das bleibt – es enthält keine Privatdaten).
+    """
+    image = _open(data)
+    ext, _ = FORMATS[image.format]
+    icc_profile = image.info.get("icc_profile")
+    image = ImageOps.exif_transpose(image)  # Handyfotos richtig herum drehen
+    image.info = {}  # alle übrigen Metadaten (EXIF, XMP, Kommentare) verwerfen
+    return image, ext, icc_profile
+
+
+def write_image(image: Image.Image, path: Path, ext: str, icc_profile: bytes | None) -> Image.Image:
+    """Speichert im Originalformat; liefert das (für JPEG ggf. umgewandelte) Bild zurück."""
+    options: dict = {"icc_profile": icc_profile} if icc_profile else {}
+    if ext == "jpg":
+        if image.mode not in ("RGB", "L", "CMYK"):
+            image = _without_alpha(image)
+        image.save(path, "JPEG", quality=95, **options)
+    elif ext == "png":
+        image.save(path, "PNG", optimize=True, **options)
+    else:
+        image.save(path, "WEBP", quality=95, **options)
+    return image
 
 
 def _write_thumb(image: Image.Image, crop: Crop, path: Path) -> None:
