@@ -103,24 +103,52 @@ Ein Datum besteht aus einer Auswahl und einem Eingabefeld:
 
 ### Verwandte anlegen: die Schnellaktionen
 
-Unter dem Formular einer **gespeicherten** Person stehen drei Schnellaktionen. Jede legt eine
-**neue** Person an, verbindet sie passend und öffnet gleich ihr Formular zum Ausfüllen:
+Unter dem Formular einer **gespeicherten** Person stehen drei Zeilen: **Partner/in**, **Kind**
+und **Elternteil**. Jede hat zwei Knöpfe:
 
-- **Partner/in hinzufügen:** neue Person mit dem anderen Geschlecht, verbunden als Familie der
-  Art „Ehe“ (im Familienformular änderbar).
-- **Kind hinzufügen:** neues Kind mit dem Nachnamen der Person. Hat die Person mehrere
-  Verbindungen, wählst du vorher unter **„Kind aus Verbindung“**, zu welcher das Kind gehört.
-  Hat sie noch keine, entsteht eine Familie, in der sie allein als Elternteil steht.
-- **Elternteil hinzufügen:** neue Person mit demselben Nachnamen als Mutter oder Vater. Mehr als
-  zwei Elternteile gehen nicht; dann meldet die App „Beide Elternteile sind bereits eingetragen“.
+- **„+ Neue Person“** legt eine **neue** Person an, verbindet sie passend und öffnet gleich ihr
+  Formular zum Ausfüllen.
+- **„Bestehende wählen …“** verbindet eine Person, die es **schon gibt**, etwa wenn sich
+  herausstellt, dass zwei bereits erfasste Personen verheiratet waren, oder wenn eine über
+  „Neue Person“ angelegte Person noch ohne Verbindung im Baum steht.
+
+**Neue Person anlegen:**
+
+- **Partner/in:** neue Person mit dem anderen Geschlecht, verbunden als Familie der Art „Ehe“
+  (im Familienformular änderbar).
+- **Kind:** neues Kind mit dem Nachnamen der Person. Hat die Person mehrere Verbindungen, wählst
+  du vorher unter **„Kind aus Verbindung“**, zu welcher das Kind gehört. Hat sie noch keine,
+  entsteht eine Familie, in der sie allein als Elternteil steht.
+- **Elternteil:** neue Person mit demselben Nachnamen als Mutter oder Vater. Mehr als zwei
+  Elternteile gehen nicht; dann meldet die App „Beide Elternteile sind bereits eingetragen“.
+
+**Bestehende Person verbinden:** Nach einem Klick auf „Bestehende wählen …“ erscheint ein
+Suchfeld (es funktioniert wie die Suche oben links). Nach der Wahl zeigt ein Kasten, **was
+passieren wird**. Erst **„Übernehmen“** speichert, „Abbrechen“ oder **Esc** im Suchfeld lässt
+alles, wie es war.
+
+- **Partner/in:** Hat die Person eine Familie, in der der zweite Partner fehlt (z. B. Kinder mit
+  unbekannter Mutter), fragt die App: **„In die Familie mit ‹Kindern› eintragen“** (die gewählte
+  Person wird damit auch Elternteil dieser Kinder) oder **„Neue, eigene Verbindung“** (z. B. eine
+  zweite Ehe). Gibt es keine solche Familie, entsteht eine neue Verbindung der Art „Ehe“.
+- **Kind:** Das Kind kommt in die Verbindung, die unter „Kind aus Verbindung“ gewählt ist.
+  Unter **„Art“** wählst du leiblich, adoptiert oder Pflegekind. Hat das Kind schon **leibliche
+  Eltern**, nennt die App sie und schlägt „adoptiert“ vor. So entstehen nicht versehentlich zwei
+  Paar leibliche Eltern. Ist es wirklich leiblich (z. B. weil die alten Eltern falsch erfasst
+  waren), stellst du die Art um und entfernst die alte Zuordnung im Familienformular.
+- **Elternteil:** Fehlt dem Kind ein Elternteil, wird diese Stelle gefüllt. Hat es noch gar keine
+  Eltern und der gewählte Elternteil ist verheiratet, fragt die App: **„Als Kind von ‹beiden›
+  eintragen“** oder **„Nur ‹Elternteil› als Elternteil“**. Adoptiveltern verbindest du von ihrer
+  Seite aus: bei ihnen „Kind“ wählen und die Art „adoptiert“ einstellen.
+- Die Suche bietet nur Personen an, die passen: nicht die Person selbst, nicht wer schon genau so
+  verbunden ist, und keine, die zu ihrem eigenen Vorfahren würden (als Kind keine Vorfahren, als
+  Elternteil keine Nachkommen).
+- Die verbundene Person bleibt an ihrem Platz im Baum; nur die Linien kommen hinzu. Steht sie
+  ungünstig, einfach an einen passenderen Platz ziehen.
 
 Die Schnellaktionen arbeiten mit dem **gespeicherten** Stand. Ungespeicherte Änderungen im
-Formular gehen dabei verloren, also vorher speichern.
-
-> **Grenze:** Zwei Personen, die es **schon gibt**, lassen sich bisher nicht nachträglich
-> verbinden, z. B. als Ehepaar oder als Elternteil und Kind. Eine über „Neue Person“ angelegte
-> Person steht deshalb zunächst ohne Verbindung im Baum. Am besten legt man Verwandte von Anfang an
-> über die Schnellaktionen an.
+Formular gingen dabei verloren. „+ Neue Person“ also erst nach dem Speichern nutzen;
+„Bestehende wählen …“ ist bis dahin gesperrt.
 
 ### Warnzeichen: Angaben, die nicht zusammenpassen
 
@@ -135,7 +163,9 @@ oder das Datum nur geschätzt. Gewarnt wird erst, wenn es **sicher** nicht passt
 oder einer Zeitspanne prüft die App den günstigsten Fall.
 
 **Unmögliches lehnt die App dagegen ab:** Niemand kann sein eigener Vorfahre werden. Eine
-Verbindung, die das bewirken würde, wird nicht gespeichert.
+Verbindung, die das bewirken würde, wird nicht gespeichert, und die Meldung nennt die Person,
+z. B. „Unmöglich: Otto Berger wäre damit Vorfahre von sich selbst.“ Beim Verbinden über die
+Schnellaktionen bietet die Suche solche Personen gar nicht erst an.
 
 ## Familien bearbeiten
 

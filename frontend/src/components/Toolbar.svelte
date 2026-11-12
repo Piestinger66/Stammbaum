@@ -55,7 +55,7 @@
 
 <header class="toolbar">
   <h1>{L.appTitle}</h1>
-  <SearchBox {persons} onpick={onsearchpick} />
+  <SearchBox {persons} onpick={onsearchpick} shortcut />
   <div class="actions">
     <select
       aria-label={L.view}

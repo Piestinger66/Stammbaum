@@ -13,9 +13,12 @@
   import { api, deletePhoto, setPhotoCrop, thumbUrl, uploadPhoto } from '../lib/api/client';
   import { fullName, initials } from '../lib/format';
   import { L, SEX_LABELS } from '../lib/labels.de';
+  import { applyChange, candidates, type FamilyChange, type Relation } from '../lib/connect';
   import type { FuzzyDate, Person, PersonInput, Tree } from '../lib/types';
+  import ConnectPanel from './ConnectPanel.svelte';
   import CropEditor from './CropEditor.svelte';
   import DateInput from './DateInput.svelte';
+  import SearchBox from './SearchBox.svelte';
 
   interface Props {
     person: Person | null; // null = neue Person
@@ -92,6 +95,31 @@
       const id = person.id;
       run(async () => {
         await deletePhoto(id);
+        return id;
+      });
+    }
+  }
+
+  // Bestehende Person verbinden (Plan 7): erst suchen, dann in der Rückfrage bestätigen.
+  // Nach dem Speichern lädt der Baum neu und erzeugt das Formular neu – das setzt beides zurück.
+  let connecting = $state<Relation | null>(null);
+  let chosenId = $state<number | null>(null);
+
+  function startConnect(relation: Relation) {
+    connecting = connecting === relation ? null : relation; // zweiter Klick schließt wieder
+    chosenId = null;
+  }
+
+  function cancelConnect() {
+    connecting = null;
+    chosenId = null;
+  }
+
+  function connect(change: FamilyChange) {
+    if (person) {
+      const id = person.id;
+      run(async () => {
+        await applyChange(api, change);
         return id;
       });
     }
@@ -203,13 +231,48 @@
     <section class="quick">
       <h3>{L.quickActions}</h3>
       <p class="muted">{L.quickActionHint}</p>
-      <button
-        type="button"
-        disabled={busy}
-        onclick={() => quick((id) => addPartner(api, tree, id))}
-      >
-        {L.addPartner}
-      </button>
+      {#snippet row(relation: Relation, label: string, title: string, create: () => void)}
+        <div class="quick-row">
+          <span>{label}</span>
+          <button type="button" disabled={busy} {title} onclick={create}>{L.quickNew}</button>
+          <button
+            type="button"
+            disabled={busy || dirty}
+            title={dirty ? L.photoSaveFirst : undefined}
+            aria-expanded={connecting === relation}
+            onclick={() => startConnect(relation)}
+          >
+            {L.chooseExisting}
+          </button>
+        </div>
+        {#if connecting === relation && person}
+          {#if chosenId === null}
+            <SearchBox
+              persons={candidates(tree, person.id, relation)}
+              onpick={(id) => (chosenId = id)}
+              oncancel={cancelConnect}
+              placeholder={L.chooseExistingHint}
+              autofocus
+              wide
+            />
+          {:else}
+            <ConnectPanel
+              {tree}
+              {person}
+              {relation}
+              otherId={chosenId}
+              {childFamilyId}
+              {busy}
+              onapply={connect}
+              oncancel={cancelConnect}
+            />
+          {/if}
+        {/if}
+      {/snippet}
+
+      {@render row('partner', L.quickPartner, L.addPartner, () =>
+        quick((id) => addPartner(api, tree, id)),
+      )}
       {#if partnerFamilies.length > 1}
         <label>
           {L.childOf}
@@ -220,16 +283,12 @@
           </select>
         </label>
       {/if}
-      <button
-        type="button"
-        disabled={busy}
-        onclick={() => quick((id) => addChild(api, tree, id, childFamilyId))}
-      >
-        {L.addChild}
-      </button>
-      <button type="button" disabled={busy} onclick={() => quick((id) => addParent(api, tree, id))}>
-        {L.addParent}
-      </button>
+      {@render row('child', L.quickChild, L.addChild, () =>
+        quick((id) => addChild(api, tree, id, childFamilyId)),
+      )}
+      {@render row('parent', L.quickParent, L.addParent, () =>
+        quick((id) => addParent(api, tree, id)),
+      )}
     </section>
   {/if}
 </form>
@@ -254,4 +313,7 @@
   }
   .photo-actions { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
   .photo-actions p { margin: 0; font-size: 0.85rem; }
+  .quick-row { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
+  .quick-row span { width: 5.5rem; font-weight: 600; }
+  .quick-row button { flex: 1; }
 </style>

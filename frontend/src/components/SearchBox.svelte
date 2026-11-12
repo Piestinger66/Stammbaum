@@ -7,8 +7,25 @@
   interface Props {
     persons: Person[];
     onpick: (personId: number) => void;
+    /** Strg+F springt in dieses Feld – nur beim Suchfeld der Werkzeugleiste. */
+    shortcut?: boolean;
+    placeholder?: string;
+    /** Beim Erscheinen gleich hineinschreiben können (Auswahl beim Verbinden). */
+    autofocus?: boolean;
+    /** Esc im Feld – z. B. die Auswahl beim Verbinden schließen. */
+    oncancel?: () => void;
+    /** Volle Breite statt fester Breite der Werkzeugleiste. */
+    wide?: boolean;
   }
-  let { persons, onpick }: Props = $props();
+  let {
+    persons,
+    onpick,
+    shortcut = false,
+    placeholder = L.searchPlaceholder,
+    autofocus = false,
+    oncancel,
+    wide = false,
+  }: Props = $props();
 
   let query = $state('');
   let open = $state(false);
@@ -16,8 +33,13 @@
   let input: HTMLInputElement;
 
   const results = $derived(searchPersons(persons, query));
-  const listId = 'search-results';
-  const optionId = (i: number) => `search-option-${i}`;
+  // Eindeutige IDs: Es kann mehrere Suchfelder gleichzeitig geben.
+  const uid = $props.id();
+  const listId = `search-results-${uid}`;
+  const optionId = (i: number) => `search-option-${uid}-${i}`;
+  $effect(() => {
+    if (autofocus) input.focus();
+  });
 
   function pick(person: Person) {
     onpick(person.id);
@@ -40,13 +62,14 @@
       query = '';
       open = false;
       input.blur();
+      oncancel?.();
     }
   }
 
   // Strg+F: Suchfeld statt Browsersuche (die hilft auf der Zeichenfläche wenig und
   // fehlt im späteren pywebview-Fenster ohnehin).
   function onWindowKeydown(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+    if (shortcut && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       input.focus();
       input.select();
@@ -56,12 +79,12 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<div class="search">
+<div class="search" class:wide>
   <input
     bind:this={input}
     bind:value={query}
     type="search"
-    placeholder={L.searchPlaceholder}
+    {placeholder}
     aria-label={L.search}
     role="combobox"
     aria-autocomplete="list"
@@ -106,6 +129,7 @@
 
 <style>
   .search { position: relative; width: 18rem; }
+  .search.wide { width: 100%; }
   input { border: 1px solid var(--card-stroke); border-radius: 6px; }
   ul {
     position: absolute;

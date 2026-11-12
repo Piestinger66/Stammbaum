@@ -1,4 +1,4 @@
-# Plan 7: Bestehende Personen verbinden
+# Plan 7: Bestehende Personen verbinden (erledigt 2026-11-12)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md). Neue Funktionen auch in
@@ -53,8 +53,8 @@ Baum und die Wahl und liefern **Optionen** für die Rückfrage sowie **genau ein
 3. [x] `connect.ts`: Partner verbinden
 4. [x] `connect.ts`: Kind verbinden
 5. [x] `connect.ts`: Elternteil verbinden
-6. [ ] Oberfläche: `PersonPicker`, `ConnectPanel`, Einbau in `PersonForm`, Browser-Prüfung
-7. [ ] Doku: Anleitung (Grenze entfällt), ROADMAP, Abweichungen hier
+6. [x] Oberfläche: `PersonPicker`, `ConnectPanel`, Einbau in `PersonForm`, Browser-Prüfung
+7. [x] Doku: Anleitung (Grenze entfällt), ROADMAP, Abweichungen hier
 
 ---
 
@@ -171,3 +171,14 @@ Tests:
   wäre damit Vorfahre von sich selbst.“ Wiederverwendet `display_name` aus
   `services/warnings.py`; deren Ersatztext ohne Namen ist jetzt „Unbenannt“ statt „Person 12“
   (auch in Warnungen, einheitlich mit dem Frontend).
+- **Schritt 6:** Kein eigenes `PersonPicker`: Das vorhandene `SearchBox` bekam Optionen
+  (`shortcut` für Strg+F nur in der Werkzeugleiste, `placeholder`, `autofocus`, `oncancel`, `wide`)
+  und eindeutige Listen-IDs über `$props.id()`. Schnellaktionen als Zeilen „Partner/in / Kind /
+  Elternteil“ mit „+ Neue Person“ und „Bestehende wählen …“.
+- **Schritt 6:** `addChild` nutzt **nicht** `childChange` – das ergäbe einen Kreis-Import
+  `actions.ts` ↔ `connect.ts` für etwa sechs doppelte Zeilen. Doppelung bewusst belassen.
+- **Schritt 6, Browser-Prüfung** auf einer Kopie der Daten (launch-Eintrag `backend-test` mit
+  `--env-file`, gitignored): Partner in freie Stelle (Monika → Familie Peter/Lena), Kind mit
+  leiblichen Eltern (Hinweis + „adoptiert“ vorgewählt), Elternteil mit Familie (Johann als Kind
+  von Ernst & Helga), beide Elternstellen besetzt (Meldung, „Übernehmen“ gesperrt). Ergänzt:
+  „Kind aus Verbindung:“ vor der Familie in der Rückfrage.
