@@ -53,6 +53,26 @@ die anderen gehen denselben Weg. Ein Gruppenzug = ein Rückgängig-Schritt.
 - [x] Im Browser: Strg+Klick, Gruppenzug, Strg+Z, Esc geprüft; Rahmen nur mit nachgestellten
       Zeiger-Ereignissen (das Testwerkzeug schickt Umschalt beim Ziehen nicht mit)
 
+## Schritt 3: Gruppen bearbeiten
+
+**Entscheidungen des Nutzers (2026-11-12):** drei Teile, nacheinander umgesetzt: **3a Ausrichten/
+Verteilen**, **3b Kartenfarbe je Gruppe**, **3c Gruppe löschen**. (Felder gemeinsam setzen: nicht gewünscht.)
+
+**Festlegung:** Seitenleiste „n Karten markiert“ erscheint ab zwei markierten Karten (vor allen
+anderen Panels); × bzw. Esc hebt die Markierung auf.
+
+### 3a Ausrichten/Verteilen
+
+- [x] `lib/tree/group.ts` (+ Test): `alignGroup` (Links/Mitte/Rechts/Oben/Mitte/Unten, Bezug =
+      Rahmen der Markierten, Mitte eingerastet), `distributeGroup` (ab 3 Karten, äußere bleiben,
+      gerundet statt eingerastet für exakt gleiche Abstände)
+- [x] `GroupPanel.svelte`, `App.applyGroup`: ein Rückgängig-Schritt je Aktion, sofort gespeichert
+- [x] Im Browser geprüft: 4 Karten markiert, Oben + Waagerecht, 2× Strg+Z stellt alles her, Esc
+
+### 3b Kartenfarbe – offen
+
+### 3c Gruppe löschen – offen
+
 ## Schritt 4: Freie Texte
 
 **Entscheidungen des Nutzers (2026-11-11):** Texte **je Ansicht**; Gestaltung **Größe** (3 Stufen),

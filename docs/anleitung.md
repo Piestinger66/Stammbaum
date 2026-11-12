@@ -117,6 +117,19 @@ Das automatische Anordnen beim Anlegen lässt sich nicht mit Strg+Z zurücknehme
 - Ein normaler Klick auf eine Karte, ein Klick ins Leere oder **Esc** hebt die Markierung auf.
 - Markiert werden nur sichtbare Karten; eingeklappte Zweige bleiben, wo sie sind.
 
+### Markierte Karten ausrichten und verteilen
+
+Sobald **mindestens zwei Karten** markiert sind, zeigt die Seitenleiste „… Karten markiert“:
+
+- **Ausrichten**: Links, Mitte, Rechts setzt alle markierten Karten auf dieselbe senkrechte Linie,
+  Oben, Mitte, Unten auf dieselbe Höhe. Bezug ist der Rahmen um alle markierten Karten. „Oben“
+  heißt also: alle auf die Höhe der obersten Karte.
+- **Gleichmäßig verteilen** (ab drei Karten): Die beiden äußeren Karten bleiben stehen, die übrigen
+  rücken in gleichen Abständen dazwischen. Ihre Reihenfolge bleibt dabei erhalten.
+- Wie beim Ziehen gilt das nur für die aktuelle Ansicht und wird sofort gespeichert. **Strg+Z**
+  macht jeden Schritt einzeln rückgängig.
+- Das **×** oben in der Leiste oder **Esc** hebt die Markierung auf.
+
 ### Freie Texte
 
 - **„Text hinzufügen“** legt einen Text in der Mitte des sichtbaren Ausschnitts an und öffnet

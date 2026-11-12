@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import AppearancePanel from './components/AppearancePanel.svelte';
   import FamilyForm from './components/FamilyForm.svelte';
+  import GroupPanel from './components/GroupPanel.svelte';
   import PersonForm from './components/PersonForm.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import TreeView from './components/TreeView.svelte';
@@ -38,7 +39,7 @@
   } from './lib/tree/collapse';
   import { elkLayout } from './lib/tree/elkLayout';
   import { focusOf } from './lib/tree/focus';
-  import { toggleMark } from './lib/tree/group';
+  import { alignGroup, distributeGroup, toggleMark } from './lib/tree/group';
   import { EMPTY_LAYOUT } from './lib/tree/layout';
   import {
     buildLayout,
@@ -472,6 +473,14 @@
   const clearMarks = () => {
     if (marked.size > 0) marked = new Set();
   };
+
+  /** Ergebnis von Ausrichten/Verteilen übernehmen – ein Rückgängig-Schritt wie ein Gruppenzug. */
+  function applyGroup(changes: Positions) {
+    if (!positions || changes.size === 0) return;
+    const from = new Map([...changes.keys()].map((id) => [id, positions!.get(id)!]));
+    onmove(changes);
+    onmoved(from, changes);
+  }
 </script>
 
 <svelte:window {onkeydown} />
@@ -550,7 +559,16 @@
       {/if}
     </section>
 
-    {#if selection?.kind === 'appearance'}
+    {#if marked.size >= 2}
+      <aside>
+        <GroupPanel
+          count={marked.size}
+          onalign={(mode) => positions && applyGroup(alignGroup(positions, marked, mode))}
+          ondistribute={(axis) => positions && applyGroup(distributeGroup(positions, marked, axis))}
+          onclose={clearMarks}
+        />
+      </aside>
+    {:else if selection?.kind === 'appearance'}
       <aside>
         <AppearancePanel
           {appearance}

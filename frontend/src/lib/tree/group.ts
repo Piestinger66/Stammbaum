@@ -47,3 +47,44 @@ export function toggleMark(marked: Set<number>, id: number): Set<number> {
   if (!next.delete(id)) next.add(id);
   return next;
 }
+
+// --- Gruppen bearbeiten (Plan 6, Schritt 3a): ausrichten und verteilen ---
+
+export type AlignMode = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
+
+/**
+ * Markierte Karten an einer gemeinsamen Kante oder Mitte ausrichten. Bezug ist der Rahmen um alle
+ * markierten Karten (wie in Grafikprogrammen). Liefert nur die markierten Karten.
+ */
+export function alignGroup(from: Positions, ids: Set<number>, mode: AlignMode): Positions {
+  const cards = [...from].filter(([id]) => ids.has(id));
+  const xs = cards.map(([, p]) => p.x);
+  const ys = cards.map(([, p]) => p.y);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs); // linke Kante der rechtesten Karte (alle gleich breit)
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const target: Record<AlignMode, ['x' | 'y', number]> = {
+    left: ['x', left],
+    right: ['x', right],
+    hcenter: ['x', snap((left + right) / 2)],
+    top: ['y', top],
+    bottom: ['y', bottom],
+    vcenter: ['y', snap((top + bottom) / 2)],
+  };
+  const [axis, value] = target[mode];
+  return new Map(cards.map(([id, p]) => [id, { ...p, [axis]: value }]));
+}
+
+/**
+ * Markierte Karten mit gleichen Abständen verteilen: die äußeren bleiben, die anderen rücken
+ * dazwischen, in ihrer bisherigen Reihenfolge. Ab drei Karten, sonst leeres Ergebnis.
+ */
+export function distributeGroup(from: Positions, ids: Set<number>, axis: 'x' | 'y'): Positions {
+  const cards = [...from].filter(([id]) => ids.has(id)).sort(([, a], [, b]) => a[axis] - b[axis]);
+  if (cards.length < 3) return new Map();
+  const first = cards[0][1][axis];
+  const step = (cards[cards.length - 1][1][axis] - first) / (cards.length - 1);
+  // Gerundet statt eingerastet: gleiche Abstände sind hier wichtiger als das Raster.
+  return new Map(cards.map(([id, p], i) => [id, { ...p, [axis]: Math.round(first + i * step) }]));
+}

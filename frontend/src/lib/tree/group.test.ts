@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardsInRect, moveGroup, toggleMark } from './group';
+import { alignGroup, cardsInRect, distributeGroup, moveGroup, toggleMark } from './group';
 import { CARD_H, CARD_W, type Layout } from './layout';
 
 const node = (id: number, x: number, y: number) => ({ id, x, y, generation: 0 });
@@ -50,5 +50,52 @@ describe('toggleMark', () => {
     expect([...added]).toEqual([1, 2]);
     expect([...toggleMark(added, 1)]).toEqual([2]);
     expect([...start]).toEqual([1]);
+  });
+});
+
+describe('alignGroup', () => {
+  const pos = new Map([
+    [1, { x: 0, y: 10, generation: 0 }],
+    [2, { x: 300, y: 40, generation: 1 }],
+    [3, { x: 610, y: 100, generation: 2 }],
+    [9, { x: 5000, y: 5000, generation: 0 }], // nicht markiert
+  ]);
+  const ids = new Set([1, 2, 3]);
+  const xs = (p: Map<number, { x: number; y: number }>) => [...p.values()].map((v) => v.x);
+  const ys = (p: Map<number, { x: number; y: number }>) => [...p.values()].map((v) => v.y);
+
+  it('richtet an Kanten aus und liefert nur die Markierten', () => {
+    expect(ys(alignGroup(pos, ids, 'top'))).toEqual([10, 10, 10]);
+    expect(ys(alignGroup(pos, ids, 'bottom'))).toEqual([100, 100, 100]);
+    expect(xs(alignGroup(pos, ids, 'left'))).toEqual([0, 0, 0]);
+    expect(xs(alignGroup(pos, ids, 'right'))).toEqual([610, 610, 610]);
+    expect(alignGroup(pos, ids, 'top').has(9)).toBe(false);
+  });
+
+  it('mittig: Mitte des gemeinsamen Rahmens, auf das Raster gerundet', () => {
+    expect(xs(alignGroup(pos, ids, 'hcenter'))).toEqual([310, 310, 310]);
+    expect(ys(alignGroup(pos, ids, 'vcenter'))).toEqual([60, 60, 60]);
+  });
+});
+
+describe('distributeGroup', () => {
+  it('gleiche Abstände zwischen erster und letzter Karte, Reihenfolge bleibt', () => {
+    const pos = new Map([
+      [1, { x: 0, y: 0, generation: 0 }],
+      [2, { x: 900, y: 0, generation: 0 }],
+      [3, { x: 100, y: 0, generation: 0 }],
+      [4, { x: 400, y: 50, generation: 0 }],
+    ]);
+    const out = distributeGroup(pos, new Set([1, 2, 3, 4]), 'x');
+    expect(out.get(1)!.x).toBe(0);
+    expect(out.get(3)!.x).toBe(300);
+    expect(out.get(4)!.x).toBe(600);
+    expect(out.get(2)!.x).toBe(900);
+    expect(out.get(4)!.y).toBe(50); // andere Achse bleibt
+  });
+
+  it('weniger als drei Karten: nichts zu verteilen', () => {
+    const pos = new Map([[1, { x: 0, y: 0, generation: 0 }], [2, { x: 50, y: 0, generation: 0 }]]);
+    expect(distributeGroup(pos, new Set([1, 2]), 'x').size).toBe(0);
   });
 });
