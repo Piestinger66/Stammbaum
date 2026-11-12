@@ -124,6 +124,42 @@ def _check_revision(db_path: Path) -> None:
         )
 
 
+def _schema(connection: sqlite3.Connection) -> tuple[set[tuple[str, str, str]], dict[str, set]]:
+    """Alle Schema-Objekte (Art, Name, Tabelle) und die Spaltennamen jeder Tabelle."""
+    objects = set(
+        connection.execute(
+            "SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+    )
+    columns = {
+        name: {row[1] for row in connection.execute(f'PRAGMA table_info("{name}")')}
+        for kind, name, _ in objects
+        if kind == "table"
+    }
+    return objects, columns
+
+
+def _check_schema(db_path: Path, engine: Engine) -> None:
+    """Die migrierte Sicherung muss genau dieselbe Struktur haben wie die laufende Datenbank
+    (beide stehen jetzt auf demselben Schema-Stand). So kann eine präparierte Sicherung keine
+    Trigger, Views oder zusätzlichen Tabellen/Spalten in die laufende Datenbank schmuggeln –
+    die Backup-API kopiert das Schema nämlich 1:1 mit."""
+    backup = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+    backup.execute("PRAGMA trusted_schema = OFF")  # nichts aus dem fremden Schema ausführen
+    live = engine.raw_connection()
+    try:
+        expected = _schema(live.driver_connection)
+        actual = _schema(backup)
+    finally:
+        backup.close()
+        live.close()
+    if actual != expected:
+        raise DomainError(
+            "invalid_backup",
+            "Die Sicherung enthält eine unerwartete Datenbank-Struktur und wird nicht verwendet.",
+        )
+
+
 def _copy_into_live_database(source: Path, engine: Engine) -> None:
     """Kopiert über die SQLite-Backup-API **in** die geöffnete Datenbank – ohne Dateitausch,
     daher keine Probleme mit gesperrten Dateien unter Windows. Der Vorgang ist atomar: Er
@@ -142,10 +178,11 @@ def _copy_into_live_database(source: Path, engine: Engine) -> None:
 def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
     """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
 
-    Reihenfolge – bis Schritt 4 ändert sich an den laufenden Daten nichts:
+    Reihenfolge – bis Schritt 5 ändert sich an den laufenden Daten nichts:
     1. prüfen und entpacken, 2. Schema-Version prüfen, 3. Kopie auf den aktuellen Stand
-    migrieren, 4. Sicherheitskopie des jetzigen Stands, 5. Foto-Ordner tauschen,
-    6. Datenbank hineinkopieren – scheitert das, kommt der alte Foto-Ordner zurück.
+    migrieren, 4. Struktur mit der laufenden Datenbank vergleichen, 5. Sicherheitskopie des
+    jetzigen Stands, 6. Foto-Ordner tauschen, 7. Datenbank hineinkopieren – scheitert das,
+    kommt der alte Foto-Ordner zurück.
     """
     token = secrets.token_hex(4)
     work_dir = settings.data_dir / f"restore-{token}"
@@ -155,6 +192,7 @@ def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
         db_path = prepare_restore(zip_path, work_dir)
         _check_revision(db_path)
         upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
+        _check_schema(db_path, engine)
         safety = create_backup(
             engine, settings.backup_dir, photo_dir, reason="vor-wiederherstellen"
         )

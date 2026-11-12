@@ -276,3 +276,36 @@ def test_failed_photo_swap_keeps_old_photos(client, settings, karl_backup, monke
     assert (settings.photo_dir / PHOTO).read_bytes() == b"neues foto"
     assert names(client) == ["Karl", "Hedwig"]
     assert leftovers(settings) == []
+
+
+# --- Fremde Schema-Objekte (Sicherheitsprüfung) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    "extra_sql",
+    [
+        # Trigger würde nach dem Wiederherstellen bei jeder neuen Person alle Familien löschen.
+        "CREATE TRIGGER boese AFTER INSERT ON person BEGIN DELETE FROM family; END",
+        "CREATE VIEW boese AS SELECT * FROM person",
+        "CREATE TABLE boese (id INTEGER)",
+        "ALTER TABLE person ADD COLUMN boese TEXT",
+    ],
+)
+def test_unexpected_schema_objects_are_refused(client, settings, karl_backup, tmp_path, extra_sql):
+    bad_db = tmp_path / "boese.db"
+    with zipfile.ZipFile(karl_backup) as archive:
+        bad_db.write_bytes(archive.read("stammbaum.db"))
+    connection = sqlite3.connect(bad_db)
+    connection.execute(extra_sql)
+    connection.commit()
+    connection.close()
+    bad_zip = make_zip(tmp_path / "boese.zip", {"stammbaum.db": bad_db.read_bytes()})
+    backups_before = sorted(p.name for p in settings.backup_dir.iterdir())
+
+    with pytest.raises(DomainError, match="unerwartete") as excinfo:
+        restore_now(client, settings, bad_zip)
+
+    assert code_of(excinfo) == "invalid_backup"
+    assert names(client) == ["Karl", "Hedwig"]
+    assert sorted(p.name for p in settings.backup_dir.iterdir()) == backups_before
+    assert leftovers(settings) == []
