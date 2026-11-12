@@ -697,6 +697,7 @@
             person={selectedPerson}
             {tree}
             onchanged={reload}
+            onnotice={showNotice}
             onclose={() => (selection = null)}
           />
         </aside>

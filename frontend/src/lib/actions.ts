@@ -150,3 +150,12 @@ export async function addParent(api: Api, tree: Tree, personId: number): Promise
   });
   return parent.id;
 }
+
+/**
+ * Person löschen – über denselben Weg wie das Löschen markierter Personen, damit das Backend
+ * vorher eine Sicherung anlegt. Liefert den Hinweistext mit dem Dateinamen der Sicherung.
+ */
+export async function deletePersonWithBackup(api: Api, person: Person): Promise<string> {
+  const { backup } = await api.deletePersons([person.id]);
+  return L.personDeleted(fullName(person), backup);
+}

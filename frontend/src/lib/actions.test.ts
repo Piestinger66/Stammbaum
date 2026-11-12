@@ -1,14 +1,16 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addChild,
   addParent,
   addPartner,
   blankPerson,
+  deletePersonWithBackup,
   emptyFamily,
   familyLabel,
   normalizePersonInput,
 } from './actions';
 import type { Api } from './api/client';
+import { L } from './labels.de';
 import type { Family, FamilyInput, Person, PersonInput, Tree } from './types';
 
 /** Speicher-Attrappe statt echtem Backend. */
@@ -147,5 +149,17 @@ describe('Hilfsfunktionen', () => {
     expect(familyLabel(api.tree(), family, karl.id)).toBe('mit Rosa Berger');
     const single = await api.createFamily(emptyFamily({ partner1_id: karl.id }));
     expect(familyLabel(api.tree(), single, karl.id)).toBe('ohne Partner/in');
+  });
+});
+
+describe('deletePersonWithBackup', () => {
+  it('löscht über den Weg mit Sicherung und meldet deren Dateinamen', async () => {
+    const single = vi.spyOn(api, 'deletePerson');
+    const withBackup = vi.spyOn(api, 'deletePersons');
+    const message = await deletePersonWithBackup(api, karl);
+    expect(withBackup).toHaveBeenCalledWith([karl.id]);
+    expect(single).not.toHaveBeenCalled(); // der alte Weg ohne Sicherung
+    expect(api.persons.has(karl.id)).toBe(false);
+    expect(message).toBe(L.personDeleted('Karl Berger', 'test.zip'));
   });
 });

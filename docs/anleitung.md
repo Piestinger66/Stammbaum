@@ -87,8 +87,9 @@ beim Verschieben von Karten, das sofort gespeichert wird.
 
 **„Löschen“** entfernt die Person nach einer Rückfrage **aus allen Ansichten**, samt Foto.
 Familien, die danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
-Anders als beim Löschen mehrerer markierter Personen legt die App hier **keine** automatische
-Sicherung an. Strg+Z holt eine gelöschte Person nicht zurück.
+Vorher legt die App automatisch eine **Sicherung** in `data/backups` an, der Hinweis danach nennt
+ihren Dateinamen. Strg+Z holt eine gelöschte Person nicht zurück, ein Versehen machst du über
+diese Sicherung rückgängig (siehe [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)).
 
 ### Daten eingeben: genau, ungefähr oder als Zeitspanne
 
@@ -467,8 +468,10 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
   an bzw. das Programmfenster fragt, wohin sie gespeichert werden soll.
 - Der Ordner `data/backups` liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
   eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
-- Die App legt auch **von selbst** Sicherungen an, wenn eine Aktion viel auf einmal verändert:
-  vor dem Löschen mehrerer markierter Personen.
+- Die App legt auch **von selbst** Sicherungen an, und zwar vor jedem Löschen von Personen, ob
+  einzeln im Formular oder mehrere markierte auf einmal. Jede Sicherung enthält alle Fotos und
+  braucht entsprechend Platz (derzeit einige MB); alte Sicherungen in `data/backups` darfst du
+  von Hand löschen.
 
 **Wiederherstellen** (es gibt dafür noch keinen Knopf):
 

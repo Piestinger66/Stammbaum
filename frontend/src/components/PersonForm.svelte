@@ -5,6 +5,7 @@
     addParent,
     addPartner,
     blankPerson,
+    deletePersonWithBackup,
     familiesAsPartner,
     familyLabel,
     normalizePersonInput,
@@ -26,8 +27,10 @@
     /** Nach jeder Änderung: Baum neu laden und diese Person auswählen (null = keine). */
     onchanged: (selectPersonId: number | null) => void;
     onclose: () => void;
+    /** Kurzer Hinweis oben (z. B. Dateiname der Sicherung nach dem Löschen). */
+    onnotice?: (message: string) => void;
   }
-  let { person, tree, onchanged, onclose }: Props = $props();
+  let { person, tree, onchanged, onclose, onnotice }: Props = $props();
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<PersonInput>(
@@ -65,9 +68,10 @@
 
   function remove() {
     if (person && confirm(L.confirmDeletePerson(fullName(person)))) {
-      const id = person.id;
+      const target = person;
       run(async () => {
-        await api.deletePerson(id);
+        // Mit Sicherung vorher (wie beim Löschen markierter Personen).
+        onnotice?.(await deletePersonWithBackup(api, target));
         return null;
       });
     }

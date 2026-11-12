@@ -40,7 +40,7 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] Familienformular (Art der Verbindung, Heirat, Ende, Kinder) per Klick auf den Knotenpunkt
 - [x] Backend liefert das gebaute Frontend aus (`http://127.0.0.1:8000`)
 - [x] **Bestehende Personen verbinden** (als Partner, Elternteil oder Kind). Umgesetzt mit Plan 7: „Bestehende wählen …“ in den Schnellaktionen ([docs/plans/2026-11-12-plan7-verbinden.md](docs/plans/2026-11-12-plan7-verbinden.md))
-- [ ] Automatische Sicherung auch beim Löschen einer einzelnen Person (wie schon beim Löschen mehrerer markierter Personen)
+- [x] Automatische Sicherung auch beim Löschen einer einzelnen Person (nutzt denselben Weg wie das Löschen markierter Personen)
 - [ ] Sicherung wiederherstellen per Knopf (bisher ZIP bei geschlossenem Programm von Hand entpacken)
 
 ## Phase 2 – Darstellung und Komfort

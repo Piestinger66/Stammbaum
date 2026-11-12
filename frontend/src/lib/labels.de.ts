@@ -91,7 +91,12 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   close: 'Schließen',
   save: 'Speichern',
   delete: 'Löschen',
-  confirmDeletePerson: (name: string) => `${name} wirklich löschen?`,
+  confirmDeletePerson: (name: string) =>
+    `${name} wirklich löschen – aus allen Ansichten?
+
+Vorher wird automatisch eine Sicherung angelegt.`,
+  personDeleted: (name: string, backup: string) =>
+    `${name} gelöscht. Sicherung: „${backup}“ in data/backups.`,
   givenNames: 'Vorname(n)',
   surname: 'Nachname',
   birthName: 'Geburtsname',
