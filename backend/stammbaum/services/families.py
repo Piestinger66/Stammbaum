@@ -10,6 +10,7 @@ from stammbaum.db.models import Family, FamilyChild, Person
 from stammbaum.domain.rules import would_create_cycle
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.schemas import FamilyIn
+from stammbaum.services.warnings import display_name
 
 _SCALAR_FIELDS = (
     "partner1_id",
@@ -45,7 +46,10 @@ def _validate(session: Session, data: FamilyIn) -> None:
     parents_of = parents_lookup(session)
     for link in data.children:
         if would_create_cycle(link.child_id, partner_ids, parents_of):
-            raise DomainError("cycle", f"Person {link.child_id} wäre dadurch ihr eigener Vorfahre.")
+            child = session.get(Person, link.child_id)
+            raise DomainError(
+                "cycle", f"Unmöglich: {display_name(child)} wäre damit Vorfahre von sich selbst."
+            )
 
 
 def _apply(family: Family, data: FamilyIn) -> None:

@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import type { Api } from './api/client';
+import { applyChange, candidates, partnerOptions, type FamilyChange } from './connect';
+import { L } from './labels.de';
+import { loadTestFamily, personId as id } from './test/testFamily';
+import type { Family, Tree } from './types';
+
+// Testfamilie (seed/testfamilie.json), u. a.:
+//   Johann (p01) + Maria (p02)      → Karl (p05), Elisabeth (p06)
+//   Friedrich (p03) + Anna (p04)    → Hedwig (p07), Ernst (p09)
+//   Karl + Hedwig                   → Thomas (p12), Ursula (p14)
+//   Karl + Rosa (p08)               → Peter (p15)
+//   Thomas + Sabine (p13)           → Julia (p18), Markus (p19, adoptiert)
+//   Peter + (unbekannt)             → Lena (p20)
+const tree = loadTestFamily();
+const ids = (keys: string[]) => keys.map(id).sort((a, b) => a - b);
+const candidateIds = (key: string, relation: Parameters<typeof candidates>[2]) =>
+  candidates(tree, id(key), relation)
+    .map((p) => p.id)
+    .sort((a, b) => a - b);
+const allExcept = (keys: string[]) =>
+  tree.persons.map((p) => p.id).filter((pid) => !ids(keys).includes(pid));
+
+describe('candidates', () => {
+  it('Partner: ohne die Person selbst und ohne bestehende Partner', () => {
+    expect(candidateIds('p05', 'partner')).toEqual(allExcept(['p05', 'p07', 'p08']));
+  });
+
+  it('Kind: ohne bestehende Kinder (aller Verbindungen) und ohne Vorfahren', () => {
+    expect(candidateIds('p05', 'child')).toEqual(
+      allExcept(['p05', 'p12', 'p14', 'p15', 'p01', 'p02']),
+    );
+  });
+
+  it('Kind: Vorfahren über mehrere Generationen und beide Elternseiten', () => {
+    const excluded = ids(['p12', 'p18', 'p19', 'p05', 'p07', 'p01', 'p02', 'p03', 'p04']);
+    expect(candidateIds('p12', 'child')).toEqual(
+      tree.persons.map((p) => p.id).filter((pid) => !excluded.includes(pid)),
+    );
+  });
+
+  it('Elternteil: ohne bestehende Eltern und ohne Nachkommen (auch adoptierte)', () => {
+    expect(candidateIds('p05', 'parent')).toEqual(
+      allExcept(['p05', 'p01', 'p02', 'p12', 'p14', 'p15', 'p18', 'p19', 'p20']),
+    );
+  });
+
+  it('Person ohne Verwandte: alle anderen stehen zur Wahl', () => {
+    const lonely = { ...tree.persons[0], id: 99, given_names: 'Neu' };
+    const withLonely = { ...tree, persons: [...tree.persons, lonely] };
+    for (const relation of ['partner', 'child', 'parent'] as const) {
+      expect(candidates(withLonely, 99, relation)).toHaveLength(tree.persons.length);
+    }
+  });
+});
+
+/** Baum mit zusätzlicher Familie (nächste freie ID). */
+function withFamily(base: Tree, family: Omit<Family, 'id' | 'warnings' | 'kind' | 'marriage_date' | 'marriage_place' | 'end_date'>): Tree {
+  const extra: Family = {
+    kind: 'unknown',
+    marriage_date: null,
+    marriage_place: null,
+    end_date: null,
+    warnings: [],
+    ...family,
+    id: base.families.length + 1,
+  };
+  return { ...base, families: [...base.families, extra] };
+}
+
+describe('partnerOptions', () => {
+  it('ohne Familie mit freier Stelle: nur eine neue Verbindung (Ehe)', () => {
+    const options = partnerOptions(tree, id('p05'), id('p16'));
+    expect(options).toHaveLength(1);
+    expect(options[0].label).toBe(L.connectNewFamily);
+    expect(options[0].change).toMatchObject({
+      op: 'create',
+      input: { partner1_id: id('p05'), partner2_id: id('p16'), kind: 'marriage', children: [] },
+    });
+  });
+
+  it('Familie mit freier Stelle: eintragen (Kinder bleiben) oder neue Verbindung', () => {
+    // Peter (p15) hat eine Familie ohne zweiten Elternteil mit Kind Lena (p20) – Familie 8.
+    const options = partnerOptions(tree, id('p15'), id('p16'));
+    expect(options.map((o) => o.label)).toEqual([
+      L.connectIntoFamily('Lena Berger'),
+      L.connectNewFamily,
+    ]);
+    expect(options[0].change).toMatchObject({
+      op: 'update',
+      familyId: 8,
+      input: {
+        partner1_id: id('p15'),
+        partner2_id: id('p16'),
+        children: [{ child_id: id('p20'), relation: 'birth' }],
+      },
+    });
+  });
+
+  it('freie Stelle vorne und Familie ohne Kinder', () => {
+    const t = withFamily(tree, { partner1_id: null, partner2_id: id('p17'), children: [] });
+    const options = partnerOptions(t, id('p17'), id('p16'));
+    expect(options[0].label).toBe(L.connectIntoChildless);
+    expect(options[0].change).toMatchObject({
+      op: 'update',
+      input: { partner1_id: id('p16'), partner2_id: id('p17') },
+    });
+  });
+
+  it('mehrere Familien mit freier Stelle: je eine Option, neue Verbindung zuletzt', () => {
+    const t = withFamily(tree, { partner1_id: id('p15'), partner2_id: null, children: [] });
+    expect(partnerOptions(t, id('p15'), id('p16')).map((o) => o.label)).toEqual([
+      L.connectIntoFamily('Lena Berger'),
+      L.connectIntoChildless,
+      L.connectNewFamily,
+    ]);
+  });
+});
+
+describe('applyChange', () => {
+  function recordingApi() {
+    const calls: unknown[][] = [];
+    const api = {
+      createFamily: async (input: unknown) => (calls.push(['create', input]), {}),
+      updateFamily: async (familyId: number, input: unknown) =>
+        (calls.push(['update', familyId, input]), {}),
+    } as unknown as Api;
+    return { api, calls };
+  }
+
+  it('legt an bzw. ändert – genau ein Aufruf', async () => {
+    const { api, calls } = recordingApi();
+    const input = partnerOptions(tree, id('p05'), id('p16'))[0].change.input;
+    await applyChange(api, { op: 'create', input });
+    await applyChange(api, { op: 'update', familyId: 3, input } satisfies FamilyChange);
+    expect(calls).toEqual([
+      ['create', input],
+      ['update', 3, input],
+    ]);
+  });
+});

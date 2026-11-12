@@ -11,7 +11,7 @@ from stammbaum.domain.rules import PlausibilityWarning, check_life_dates, check_
 
 def display_name(person: Person) -> str:
     name = f"{person.given_names or ''} {person.surname or ''}".strip()
-    return name or f"Person {person.id}"
+    return name or "Unbenannt"  # wie L.unnamed im Frontend
 
 
 def _parent_child_pairs(session: Session, family: Family) -> Iterator[tuple[Person, Person]]:

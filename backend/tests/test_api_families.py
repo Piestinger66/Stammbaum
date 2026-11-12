@@ -85,3 +85,21 @@ def test_deleting_person_updates_family(client, make_person):
     assert body["partner1_id"] is None
     assert body["partner2_id"] == mother
     assert body["children"] == []
+
+
+def test_cycle_message_names_the_person(client, make_person):
+    grandpa = make_person("Otto", "Berger")
+    father = make_person("Karl", "Berger")
+    create_family(client, partner1_id=grandpa, children=[{"child_id": father}])
+    response = create_family(client, partner1_id=father, children=[{"child_id": grandpa}])
+    assert response.json()["detail"]["message"] == (
+        "Unmöglich: Otto Berger wäre damit Vorfahre von sich selbst."
+    )
+
+
+def test_cycle_message_without_name(client, make_person):
+    person = make_person("", "")
+    response = create_family(client, partner1_id=person, children=[{"child_id": person}])
+    assert response.json()["detail"]["message"] == (
+        "Unmöglich: Unbenannt wäre damit Vorfahre von sich selbst."
+    )
