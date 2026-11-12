@@ -11,7 +11,7 @@ Schritt wird vor der Umsetzung kurz abgestimmt (Detailfragen mit Empfehlung) und
 
 1. [x] **Fokus-Hervorhebung** der ausgewählten Person (Entscheidungen siehe unten)
 2. [x] Gruppen verschieben (mehrere Karten gemeinsam)
-3. [ ] Editierfunktionen für ganze Gruppen
+3. [x] Editierfunktionen für ganze Gruppen
 4. [x] Freie Texte auf der Zeichenfläche
 5. [ ] Hintergrundbild je Ansicht
 6. [x] Bild der aktuellen Ansicht exportieren (PNG / SVG / PDF)
@@ -84,7 +84,16 @@ farbe bleibt), Auswahl aus **8 Farben + eigene Farbe** und „Farbe entfernen“
       `GroupPanel` mit Palette, eigener Farbe, „Farbe entfernen“
 - [x] Im Browser: 3 Karten grün, gespeichert, Rand sichtbar; Testfarbe danach wieder entfernt
 
-### 3c Gruppe löschen – offen
+### 3c Gruppe löschen
+
+**Entscheidungen des Nutzers (2026-11-12):** **endgültig** löschen (nicht nur aus der Ansicht
+ausblenden), mit **Rückfrage samt Namen** und **automatischer Sicherung** vorher.
+
+- [x] Backend: `POST /api/persons/delete {person_ids}`: prüft erst alle IDs (sonst 404, keine
+      Sicherung), legt dann die Sicherung an und löscht in einer Transaktion; `delete_person` nutzt
+      jetzt `delete_persons` (+ Tests)
+- [x] `nameList` (+ Test), `GroupPanel`-Knopf, `App.deleteGroup` mit Hinweis auf die Sicherung
+- [x] Im Browser: zwei Wegwerf-Personen angelegt, markiert, gelöscht; Sicherung angelegt
 
 ## Schritt 4: Freie Texte
 

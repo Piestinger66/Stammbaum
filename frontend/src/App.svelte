@@ -11,6 +11,7 @@
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
   import { saveImage } from './lib/api/files';
+  import { fullName, nameList } from './lib/format';
   import { renderImage, type ImageFormat } from './lib/export/image';
   import { getAppearance, saveAppearance } from './lib/api/settings';
   import * as viewsApi from './lib/api/views';
@@ -495,6 +496,21 @@
     }
   }
 
+  /** Markierte Personen löschen (Plan 6, Schritt 3c) – mit Rückfrage, das Backend sichert vorher. */
+  async function deleteGroup() {
+    const ids = [...marked];
+    const names = ids.map((id) => tree.persons.find((p) => p.id === id)).flatMap((p) => (p ? [fullName(p)] : []));
+    if (!confirm(L.confirmDeleteGroup(ids.length, nameList(names)))) return;
+    try {
+      const { deleted, backup } = await api.deletePersons(ids);
+      clearMarks();
+      await reload(null);
+      showNotice(L.groupDeleted(deleted, backup));
+    } catch (e) {
+      showError(e);
+    }
+  }
+
   /** Ergebnis von Ausrichten/Verteilen übernehmen – ein Rückgängig-Schritt wie ein Gruppenzug. */
   function applyGroup(changes: Positions) {
     if (!positions || changes.size === 0) return;
@@ -588,6 +604,7 @@
           onalign={(mode) => positions && applyGroup(alignGroup(positions, marked, mode))}
           ondistribute={(axis) => positions && applyGroup(distributeGroup(positions, marked, axis))}
           oncolor={setGroupColor}
+          ondelete={deleteGroup}
           onclose={clearMarks}
         />
       </aside>

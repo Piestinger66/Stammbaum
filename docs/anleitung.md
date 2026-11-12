@@ -134,6 +134,13 @@ Sobald **mindestens zwei Karten** markiert sind, zeigt die Seitenleiste „… K
   und weiblich bleibt erhalten. Auch die Farbe gilt nur für diese Ansicht. Eine kopierte Ansicht
   übernimmt sie, und beim Bildexport ist sie mit im Bild. Strg+Z nimmt eine Farbe nicht
   zurück. Dafür gibt es den Knopf **„Farbe entfernen“**.
+- **Markierte Personen löschen …** entfernt die markierten Personen **endgültig aus allen
+  Ansichten**, wie „Löschen“ im Personenformular, nur für alle auf einmal. Eine Rückfrage zählt
+  die Namen auf. Vor dem Löschen legt die App automatisch eine **Sicherung** in `data/backups` an,
+  der Hinweis danach nennt ihren Dateinamen. Gelöscht wird ganz oder gar nicht. Familien, die
+  danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
+  Strg+Z holt gelöschte Personen nicht zurück. Ein Versehen machst du über diese Sicherung
+  rückgängig.
 - Das **×** oben in der Leiste oder **Esc** hebt die Markierung auf.
 
 ### Freie Texte

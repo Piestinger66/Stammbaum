@@ -51,10 +51,23 @@ def delete_person(session: Session, person_id: int, photo_dir: Path | None = Non
     Mit photo_dir werden auch die Fotodateien entfernt – erst nach dem Commit, damit bei
     einem Datenbankfehler kein Foto verloren geht.
     """
-    person = get_person(session, person_id)
-    session.delete(person)
+    delete_persons(session, [person_id], photo_dir)
+
+
+def check_persons_exist(session: Session, person_ids: list[int]) -> list[Person]:
+    """Alle Personen laden – NotFoundError bei der ersten unbekannten ID."""
+    return [get_person(session, person_id) for person_id in person_ids]
+
+
+def delete_persons(session: Session, person_ids: list[int], photo_dir: Path | None = None) -> None:
+    """Löscht mehrere Personen in einer Transaktion (ganz oder gar nicht), sonst wie
+    delete_person; leere Familien werden einmal am Ende aufgeräumt."""
+    persons = check_persons_exist(session, person_ids)
+    for person in persons:
+        session.delete(person)
     session.flush()
     remove_empty_families(session)
     session.commit()
     if photo_dir is not None:
-        remove_photo_files(person, photo_dir)
+        for person in persons:
+            remove_photo_files(person, photo_dir)

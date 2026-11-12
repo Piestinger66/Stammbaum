@@ -5,8 +5,16 @@ from sqlalchemy.orm import Session
 
 from stammbaum.api.deps import SessionDep
 from stammbaum.db.models import Person
-from stammbaum.schemas import PersonIn, PersonOut, PhotoCrop, WarningOut
+from stammbaum.schemas import (
+    PersonIn,
+    PersonOut,
+    PersonsDelete,
+    PersonsDeleted,
+    PhotoCrop,
+    WarningOut,
+)
 from stammbaum.services import persons as service
+from stammbaum.services.backup import create_backup
 from stammbaum.services.photos import crop_of, photo_url
 from stammbaum.services.warnings import person_warnings
 
@@ -50,3 +58,15 @@ def update_person(person_id: int, data: PersonIn, session: SessionDep) -> Person
 @router.delete("/{person_id}", status_code=204)
 def delete_person(person_id: int, request: Request, session: SessionDep) -> None:
     service.delete_person(session, person_id, request.app.state.settings.photo_dir)
+
+
+@router.post("/delete")
+def delete_persons(data: PersonsDelete, request: Request, session: SessionDep) -> PersonsDeleted:
+    """Löscht mehrere Personen in einem Schritt. Vorher entsteht eine Sicherung in data/backups,
+    damit sich ein Versehen zurücknehmen lässt; bei einer unbekannten ID passiert gar nichts."""
+    ids = list(dict.fromkeys(data.person_ids))  # doppelte IDs nur einmal
+    service.check_persons_exist(session, ids)
+    settings = request.app.state.settings
+    backup = create_backup(request.app.state.engine, settings.backup_dir, settings.photo_dir)
+    service.delete_persons(session, ids, settings.photo_dir)
+    return PersonsDeleted(deleted=len(ids), backup=backup.name)

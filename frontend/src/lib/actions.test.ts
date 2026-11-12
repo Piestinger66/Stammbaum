@@ -37,6 +37,10 @@ class FakeApi implements Api {
   async deletePerson(id: number) {
     this.persons.delete(id);
   }
+  async deletePersons(ids: number[]) {
+    ids.forEach((id) => this.persons.delete(id));
+    return { deleted: ids.length, backup: 'test.zip' };
+  }
   async createFamily(input: FamilyInput) {
     if (this.failFamilies) throw new Error('kaputt');
     const family = { ...input, id: this.next++, warnings: [] };

@@ -9,10 +9,12 @@
     ondistribute: (axis: 'x' | 'y') => void;
     /** Kartenfarbe setzen; null entfernt sie. */
     oncolor: (color: string | null) => void;
+    /** Markierte Personen löschen (fragt selbst nach). */
+    ondelete: () => void;
     /** Markierung aufheben. */
     onclose: () => void;
   }
-  let { count, onalign, ondistribute, oncolor, onclose }: Props = $props();
+  let { count, onalign, ondistribute, oncolor, ondelete, onclose }: Props = $props();
 
   // Gut unterscheidbar auf hellen und farbigen Karten, auch im Ausdruck.
   const PALETTE = ['#d62728', '#ff7f0e', '#d4a600', '#2ca02c', '#17becf', '#1f77b4', '#9467bd', '#8c564b'];
@@ -59,6 +61,10 @@
   </div>
 
   <p class="hint">{L.groupHint}</p>
+
+  <div class="buttons">
+    <button class="danger" onclick={ondelete}>{L.groupDelete}</button>
+  </div>
 </div>
 
 <style>

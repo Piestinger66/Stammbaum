@@ -80,6 +80,8 @@ export interface Api {
   createPerson(input: PersonInput): Promise<Person>;
   updatePerson(id: number, input: PersonInput): Promise<Person>;
   deletePerson(id: number): Promise<void>;
+  /** Mehrere Personen löschen; das Backend legt vorher eine Sicherung an. */
+  deletePersons(ids: number[]): Promise<{ deleted: number; backup: string }>;
   createFamily(input: FamilyInput): Promise<Family>;
   updateFamily(id: number, input: FamilyInput): Promise<Family>;
   deleteFamily(id: number): Promise<void>;
@@ -90,6 +92,7 @@ export const api: Api = {
   createPerson: (input) => request('POST', '/persons', input),
   updatePerson: (id, input) => request('PUT', `/persons/${id}`, input),
   deletePerson: (id) => request('DELETE', `/persons/${id}`),
+  deletePersons: (ids) => request('POST', '/persons/delete', { person_ids: ids }),
   createFamily: (input) => request('POST', '/families', input),
   updateFamily: (id, input) => request('PUT', `/families/${id}`, input),
   deleteFamily: (id) => request('DELETE', `/families/${id}`),

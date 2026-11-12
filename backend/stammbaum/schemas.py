@@ -133,6 +133,18 @@ class Position(BaseModel):
     generation: int
 
 
+class PersonsDelete(BaseModel):
+    """Mehrere Personen auf einmal löschen (Plan 6, Schritt 3c)."""
+
+    model_config = ConfigDict(extra="forbid")
+    person_ids: Annotated[list[int], Field(min_length=1, max_length=10_000)]
+
+
+class PersonsDeleted(BaseModel):
+    deleted: int
+    backup: str  # Dateiname der vorher angelegten Sicherung in data/backups
+
+
 class PositionOut(Position):
     """Gespeicherte Position mit Kartenfarbe (die Farbe wird separat gesetzt, siehe CardColors)."""
 

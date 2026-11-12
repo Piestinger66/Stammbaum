@@ -104,3 +104,36 @@ def test_deleting_sibling_removes_family_with_only_one_child_left(client, make_p
     client.delete(f"/api/persons/{a}")
     # Ohne Eltern und mit nur noch einem Kind sagt die Familie nichts mehr aus.
     assert client.get(f"/api/families/{family}").status_code == 404
+
+
+# --- Gruppe löschen (Plan 6, Schritt 3c) ---
+
+
+def test_delete_many_with_backup(client, make_person, settings):
+    karl, hedwig, lena = make_person("Karl"), make_person("Hedwig"), make_person("Lena")
+    family = client.post(
+        "/api/families",
+        json={"partner1_id": karl, "partner2_id": hedwig, "children": [{"child_id": lena}]},
+    ).json()["id"]
+
+    response = client.post("/api/persons/delete", json={"person_ids": [karl, hedwig]})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["deleted"] == 2
+    assert (settings.backup_dir / body["backup"]).is_file()  # Sicherung vor dem Löschen
+    assert [p["id"] for p in client.get("/api/persons").json()] == [lena]
+    # Familie ohne Partner mit nur einem Kind wird wie beim Einzellöschen aufgeräumt
+    assert client.get(f"/api/families/{family}").status_code == 404
+
+
+def test_delete_many_is_all_or_nothing(client, make_person, settings):
+    karl = make_person("Karl")
+    response = client.post("/api/persons/delete", json={"person_ids": [karl, 999]})
+    assert response.status_code == 404
+    assert client.get(f"/api/persons/{karl}").status_code == 200
+    assert not settings.backup_dir.exists() or not any(settings.backup_dir.iterdir())
+
+
+def test_delete_many_validation(client):
+    assert client.post("/api/persons/delete", json={"person_ids": []}).status_code == 422
+    assert client.post("/api/persons/delete", json={"ids": [1]}).status_code == 422

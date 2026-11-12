@@ -8,6 +8,7 @@ import {
   lifeSpan,
   parsePartialDate,
   truncate,
+  nameList,
 } from './format';
 
 describe('formatPartialDate', () => {
@@ -97,5 +98,12 @@ describe('initials', () => {
 
   it('liefert ein Fragezeichen ohne Namen', () => {
     expect(initials({ given_names: ' ', surname: '' })).toBe('?');
+  });
+});
+
+describe('nameList', () => {
+  it('zählt Namen auf und kürzt lange Listen', () => {
+    expect(nameList(['A', 'B'])).toBe('A\nB');
+    expect(nameList(['A', 'B', 'C', 'D'], 2)).toBe('A\nB\n… und 2 weitere');
   });
 });

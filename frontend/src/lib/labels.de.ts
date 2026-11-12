@@ -65,6 +65,14 @@ export const L = {
   groupColor: 'Kartenfarbe (Rand)',
   groupColorCustom: 'Eigene:',
   groupColorRemove: 'Farbe entfernen',
+  groupDelete: 'Markierte Personen löschen …',
+  confirmDeleteGroup: (count: number, names: string) =>
+    `Diese ${count} Personen endgültig löschen – aus allen Ansichten?
+
+${names}
+
+Vorher wird automatisch eine Sicherung angelegt.`,
+  groupDeleted: (count: number, backup: string) => `${count} Personen gelöscht. Sicherung: „${backup}“ in data/backups.`,
   distributeX: 'Waagerecht',
   distributeY: 'Senkrecht',
   groupHint:

@@ -74,3 +74,10 @@ export function parsePartialDate(text: string): PartialDate | null {
 export function truncate(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
+
+/** Namen untereinander für eine Rückfrage; ab `max` Einträgen gekürzt. */
+export function nameList(names: string[], max = 15): string {
+  const shown = names.slice(0, max);
+  const rest = names.length - shown.length;
+  return [...shown, ...(rest > 0 ? [`… und ${rest} weitere`] : [])].join('\n');
+}
