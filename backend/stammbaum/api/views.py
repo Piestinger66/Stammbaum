@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from stammbaum.api.deps import SessionDep
 from stammbaum.schemas import (
+    CardColors,
     Position,
     TextIn,
     TextOut,
@@ -45,6 +46,12 @@ def delete_view(view_id: int, session: SessionDep) -> None:
 def save_positions(view_id: int, positions: list[Position], session: SessionDep) -> None:
     """Setzt die genannten Kartenpositionen; nicht genannte bleiben unverändert."""
     service.save_positions(session, view_id, positions)
+
+
+@router.put("/{view_id}/colors", status_code=204)
+def set_card_colors(view_id: int, data: CardColors, session: SessionDep) -> None:
+    """Kartenfarbe für mehrere Personen dieser Ansicht setzen oder entfernen."""
+    service.set_card_colors(session, view_id, data)
 
 
 @router.post("/{view_id}/texts", status_code=201)

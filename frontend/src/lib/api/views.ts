@@ -25,6 +25,10 @@ export const deleteView = (id: number): Promise<void> => request('DELETE', `/vie
 export const savePositions = (id: number, positions: ViewPosition[]): Promise<void> =>
   request('PUT', `/views/${id}/positions`, positions);
 
+/** Kartenfarbe für mehrere Personen setzen (null entfernt sie). */
+export const setCardColors = (id: number, personIds: number[], color: string | null): Promise<void> =>
+  request('PUT', `/views/${id}/colors`, { person_ids: personIds, color });
+
 export const createText = (viewId: number, text: TextInput): Promise<ViewText> =>
   request('POST', `/views/${viewId}/texts`, text);
 

@@ -17,6 +17,8 @@
     dimmed?: boolean;
     /** Für das gemeinsame Verschieben markiert (Strg+Klick oder Rahmen). */
     marked?: boolean;
+    /** Gruppenfarbe dieser Ansicht – als kräftiger Rand. */
+    color?: string;
     /** Darstellung: bestimmt Kartenform und Lage der Klapp-Schalter. */
     variant?: StyleId;
     /** Klapp-Schalter oben/unten; null = dort gibt es nichts zum Einklappen. */
@@ -33,6 +35,7 @@
     flash = false,
     dimmed = false,
     marked = false,
+    color,
     variant = 'classic',
     up = null,
     down = null,
@@ -100,6 +103,8 @@
   class:flash
   class:dimmed
   class:marked
+  class:colored={color !== undefined}
+  style:--group={color}
   class:male={person.sex === 'M'}
   class:female={person.sex === 'F'}
   transform="translate({x} {y})"
@@ -165,6 +170,8 @@
 <style>
   .card { cursor: move; outline: none; transition: opacity 0.15s; }
   .card.dimmed { opacity: 0.35; }
+  /* vor .marked/.selected, damit Markierung und Auswahl sichtbar bleiben */
+  .colored .body { stroke: var(--group); stroke-width: 4; }
   .marked .body { stroke: var(--selected); stroke-width: 3; stroke-dasharray: 8 4; }
   .body { fill: var(--card-fill); stroke: var(--card-stroke); stroke-width: 1.2; }
   .male .body { fill: var(--card-male); }

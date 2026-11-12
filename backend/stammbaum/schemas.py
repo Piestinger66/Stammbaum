@@ -133,6 +133,20 @@ class Position(BaseModel):
     generation: int
 
 
+class PositionOut(Position):
+    """Gespeicherte Position mit Kartenfarbe (die Farbe wird separat gesetzt, siehe CardColors)."""
+
+    color: str | None = None
+
+
+class CardColors(BaseModel):
+    """Kartenfarbe für mehrere Personen einer Ansicht setzen; None entfernt sie."""
+
+    model_config = ConfigDict(extra="forbid")
+    person_ids: list[int]
+    color: HexColor | None
+
+
 class ViewOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -143,7 +157,7 @@ class ViewOut(BaseModel):
 
 
 class ViewDetail(ViewOut):
-    positions: list[Position] = []
+    positions: list[PositionOut] = []
     texts: list["TextOut"] = []
 
 

@@ -128,6 +128,12 @@ Sobald **mindestens zwei Karten** markiert sind, zeigt die Seitenleiste „… K
   rücken in gleichen Abständen dazwischen. Ihre Reihenfolge bleibt dabei erhalten.
 - Wie beim Ziehen gilt das nur für die aktuelle Ansicht und wird sofort gespeichert. **Strg+Z**
   macht jeden Schritt einzeln rückgängig.
+- **Kartenfarbe (Rand)**: Ein Klick auf eine der acht Farben gibt allen markierten Karten einen
+  kräftigen Rand in dieser Farbe. So lassen sich z. B. ein Familienzweig oder eine Herkunftsregion
+  kennzeichnen. Unter „Eigene“ wählst du jede beliebige Farbe. Die Hintergrundfarbe für männlich
+  und weiblich bleibt erhalten. Auch die Farbe gilt nur für diese Ansicht. Eine kopierte Ansicht
+  übernimmt sie, und beim Bildexport ist sie mit im Bild. Strg+Z nimmt eine Farbe nicht
+  zurück. Dafür gibt es den Knopf **„Farbe entfernen“**.
 - Das **×** oben in der Leiste oder **Esc** hebt die Markierung auf.
 
 ### Freie Texte

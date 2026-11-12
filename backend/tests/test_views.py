@@ -38,7 +38,9 @@ def test_get_view_includes_positions(client, make_person):
     body = [{"person_id": karl, "x": 10.5, "y": 20, "generation": 0}]
     assert client.put(f"{URL}/{view_id}/positions", json=body).status_code == 204
     view = client.get(f"{URL}/{view_id}").json()
-    assert view["positions"] == [{"person_id": karl, "x": 10.5, "y": 20.0, "generation": 0}]
+    assert view["positions"] == [
+        {"person_id": karl, "x": 10.5, "y": 20.0, "generation": 0, "color": None}
+    ]
 
 
 def test_get_unknown_view_is_404(client):
@@ -104,7 +106,9 @@ def test_create_view_as_copy(client, make_person):
 
     copy = client.post(URL, json={"name": "Kopie", "copy_from": source}).json()
     assert copy["collapse"] == collapse
-    assert copy["positions"] == [{"person_id": karl, "x": 7.0, "y": 8.0, "generation": 2}]
+    assert copy["positions"] == [
+        {"person_id": karl, "x": 7.0, "y": 8.0, "generation": 2, "color": None}
+    ]
     # Die Kopie ist unabhängig vom Original.
     client.put(
         f"{URL}/{copy['id']}/positions", json=[{"person_id": karl, "x": 1, "y": 1, "generation": 2}]
@@ -236,3 +240,60 @@ def test_texts_are_copied_and_deleted_with_view(client):
     assert client.delete(f"{URL}/{copy['id']}").status_code == 204
     # Original behält seinen Text
     assert len(client.get(f"{URL}/{view_id}").json()["texts"]) == 1
+
+
+# --- Kartenfarbe je Ansicht (Plan 6, Schritt 3b) ---
+
+
+def _place(client, view, *persons):
+    client.put(
+        f"{URL}/{view}/positions",
+        json=[{"person_id": p, "x": 0, "y": 0, "generation": 0} for p in persons],
+    )
+
+
+def _colors(client, view) -> dict[int, str | None]:
+    return {p["person_id"]: p["color"] for p in client.get(f"{URL}/{view}").json()["positions"]}
+
+
+def test_set_and_clear_card_color(client, make_person):
+    view = default_view_id(client)
+    karl, hedwig, lena = make_person("Karl"), make_person("Hedwig"), make_person("Lena")
+    _place(client, view, karl, hedwig, lena)
+
+    body = {"person_ids": [karl, hedwig], "color": "#AA3300"}
+    assert client.put(f"{URL}/{view}/colors", json=body).status_code == 204
+    assert _colors(client, view) == {karl: "#aa3300", hedwig: "#aa3300", lena: None}
+
+    client.put(f"{URL}/{view}/colors", json={"person_ids": [karl], "color": None})
+    assert _colors(client, view)[karl] is None
+
+
+def test_moving_a_card_keeps_its_color(client, make_person):
+    view = default_view_id(client)
+    karl = make_person("Karl")
+    _place(client, view, karl)
+    client.put(f"{URL}/{view}/colors", json={"person_ids": [karl], "color": "#123456"})
+    _place(client, view, karl)  # Ziehen speichert Positionen ohne Farbe
+    assert _colors(client, view) == {karl: "#123456"}
+
+
+def test_card_color_validation(client, make_person):
+    view = default_view_id(client)
+    karl, unplaced = make_person("Karl"), make_person("Ohne Platz")
+    _place(client, view, karl)
+    url = f"{URL}/{view}/colors"
+    assert client.put(url, json={"person_ids": [karl], "color": "rot"}).status_code == 422
+    assert client.put(url, json={"person_ids": [unplaced], "color": "#123456"}).status_code == 422
+    assert (
+        client.put(f"{URL}/999/colors", json={"person_ids": [], "color": None}).status_code == 404
+    )
+
+
+def test_card_colors_are_copied_with_view(client, make_person):
+    view = default_view_id(client)
+    karl = make_person("Karl")
+    _place(client, view, karl)
+    client.put(f"{URL}/{view}/colors", json={"person_ids": [karl], "color": "#123456"})
+    copy = client.post(URL, json={"name": "Kopie", "copy_from": view}).json()
+    assert copy["positions"][0]["color"] == "#123456"

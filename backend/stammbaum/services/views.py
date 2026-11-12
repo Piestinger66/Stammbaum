@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from stammbaum.db.models import Person, Setting, View, ViewPosition, ViewText
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.schemas import (
+    CardColors,
     Collapse,
     Position,
+    PositionOut,
     StyleId,
     TextIn,
     TextOut,
@@ -63,7 +65,7 @@ def _texts(session: Session, view_id: int) -> list[ViewText]:
 
 
 def view_detail(session: Session, view: View) -> ViewDetail:
-    positions = [Position.model_validate(p) for p in _positions(session, view.id)]
+    positions = [PositionOut.model_validate(p) for p in _positions(session, view.id)]
     texts = [TextOut.model_validate(t) for t in _texts(session, view.id)]
     return ViewDetail.model_validate(view).model_copy(
         update={"positions": positions, "texts": texts}
@@ -85,7 +87,12 @@ def create_view(session: Session, data: ViewCreate) -> View:
         for p in _positions(session, source.id):
             session.add(
                 ViewPosition(
-                    view_id=view.id, person_id=p.person_id, x=p.x, y=p.y, generation=p.generation
+                    view_id=view.id,
+                    person_id=p.person_id,
+                    x=p.x,
+                    y=p.y,
+                    generation=p.generation,
+                    color=p.color,
                 )
             )
         for t in _texts(session, source.id):
@@ -123,8 +130,25 @@ def save_positions(session: Session, view_id: int, positions: list[Position]) ->
     unknown = sorted(ids - known)
     if unknown:
         raise DomainError("unknown_person", f"Unbekannte Person(en): {unknown}")
+    existing = {p.person_id: p for p in _positions(session, view_id)}
     for p in positions:
-        session.merge(ViewPosition(view_id=view_id, **p.model_dump()))
+        row = existing.get(p.person_id)
+        if row is None:
+            session.add(ViewPosition(view_id=view_id, **p.model_dump()))
+        else:  # nur Lage ändern – die Kartenfarbe bleibt
+            row.x, row.y, row.generation = p.x, p.y, p.generation
+    session.commit()
+
+
+def set_card_colors(session: Session, view_id: int, data: CardColors) -> None:
+    """Kartenfarbe (Plan 6, Schritt 3b) für Personen setzen, die in der Ansicht platziert sind."""
+    get_view(session, view_id)
+    rows = {p.person_id: p for p in _positions(session, view_id)}
+    missing = sorted(set(data.person_ids) - rows.keys())
+    if missing:
+        raise DomainError("unknown_person", f"Nicht in dieser Ansicht platziert: {missing}")
+    for person_id in data.person_ids:
+        rows[person_id].color = data.color
     session.commit()
 
 

@@ -120,6 +120,8 @@ class ViewPosition(Base):
     x: Mapped[float] = mapped_column()
     y: Mapped[float] = mapped_column()
     generation: Mapped[int] = mapped_column(default=0)
+    # Kartenfarbe in dieser Ansicht (Plan 6, Schritt 3b), z. B. "#aa3300"; None = keine.
+    color: Mapped[str | None] = mapped_column(String(7), default=None)
 
 
 class ViewText(Base):

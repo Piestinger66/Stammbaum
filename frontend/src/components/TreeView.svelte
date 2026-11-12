@@ -34,6 +34,8 @@
     ondragend?: (from: Positions, to: Positions) => void;
     /** Für das gemeinsame Verschieben markierte Karten. */
     marked?: Set<number>;
+    /** Kartenfarben dieser Ansicht (Plan 6, Schritt 3b). */
+    colors?: Map<number, string>;
     /** Strg+Klick auf eine Karte: markieren bzw. Markierung entfernen. */
     onmarktoggle?: (personId: number) => void;
     /** Rahmen mit Umschalt aufgezogen: diese Karten markieren (add = zur Markierung hinzu). */
@@ -66,6 +68,7 @@
     focus = null,
     onbackground,
     marked = new Set<number>(),
+    colors = new Map<number, string>(),
     onmarktoggle,
     onmark,
     texts = [],
@@ -305,6 +308,7 @@
           up={toggleState(node.id, 'up')}
           down={toggleState(node.id, 'down')}
           marked={marked.has(node.id)}
+          color={colors.get(node.id)}
           onselect={clickUnlessDragged(() => {
             if (ctrlClick && onmarktoggle) onmarktoggle(node.id);
             else onselectperson(node.id);

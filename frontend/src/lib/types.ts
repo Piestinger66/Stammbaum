@@ -96,6 +96,11 @@ export interface ViewPosition {
   generation: number;
 }
 
+/** Gespeicherte Position mit Kartenfarbe dieser Ansicht (Plan 6, Schritt 3b). */
+export interface ViewPositionOut extends ViewPosition {
+  color: string | null;
+}
+
 /** Freier Text auf der Zeichenfläche einer Ansicht (Plan 6, Schritt 3). */
 export interface TextInput {
   x: number;
@@ -117,6 +122,6 @@ export interface ViewText extends TextInput {
 }
 
 export interface ViewDetail extends View {
-  positions: ViewPosition[];
+  positions: ViewPositionOut[];
   texts: ViewText[];
 }

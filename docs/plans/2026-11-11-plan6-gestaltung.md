@@ -69,7 +69,20 @@ anderen Panels); × bzw. Esc hebt die Markierung auf.
 - [x] `GroupPanel.svelte`, `App.applyGroup`: ein Rückgängig-Schritt je Aktion, sofort gespeichert
 - [x] Im Browser geprüft: 4 Karten markiert, Oben + Waagerecht, 2× Strg+Z stellt alles her, Esc
 
-### 3b Kartenfarbe – offen
+### 3b Kartenfarbe
+
+**Entscheidungen des Nutzers (2026-11-12):** Farbe **je Ansicht**, als **kräftiger Rand** (Geschlechts-
+farbe bleibt), Auswahl aus **8 Farben + eigene Farbe** und „Farbe entfernen“.
+
+**Festlegungen:** Kein Rückgängig für Farben (dafür „Farbe entfernen“). Markierung und Auswahl
+überdecken den Farbrand, solange sie aktiv sind. Duplizieren übernimmt die Farben.
+
+- [x] Backend: Spalte `view_position.color` (Migration `eb29d3e86009`), `PUT /api/views/{id}/colors`
+      `{person_ids, color}`; Positionen speichern lässt die Farbe unberührt (vorher `merge`, jetzt
+      gezieltes Aktualisieren); Farbe in `GET` und beim Duplizieren (+ Tests)
+- [x] `PersonCard` (Rand über CSS-Variable `--group`), `TreeView`/`App` (`colors`-Map),
+      `GroupPanel` mit Palette, eigener Farbe, „Farbe entfernen“
+- [x] Im Browser: 3 Karten grün, gespeichert, Rand sichtbar; Testfarbe danach wieder entfernt
 
 ### 3c Gruppe löschen – offen
 

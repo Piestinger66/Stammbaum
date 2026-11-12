@@ -182,6 +182,7 @@
       if (viewId !== id) return; // inzwischen andere Ansicht gewählt
       collapse = view.collapse;
       positions = toPositions(view.positions);
+      colors = new Map(view.positions.flatMap((p) => (p.color ? [[p.person_id, p.color]] : [])));
       texts = view.texts;
       needsFit = true;
     } catch (e) {
@@ -474,6 +475,26 @@
     if (marked.size > 0) marked = new Set();
   };
 
+  // Kartenfarben dieser Ansicht (Plan 6, Schritt 3b) – Person → Farbe.
+  let colors = $state.raw(new Map<number, string>());
+  async function setGroupColor(color: string | null) {
+    const id = viewId;
+    if (id === null) return;
+    const ids = [...marked];
+    const next = new Map(colors);
+    for (const personId of ids) {
+      if (color) next.set(personId, color);
+      else next.delete(personId);
+    }
+    colors = next; // sofort anzeigen
+    try {
+      await viewsApi.setCardColors(id, ids, color);
+    } catch (e) {
+      showError(e);
+      selectView(id); // Stand des Backends wiederherstellen
+    }
+  }
+
   /** Ergebnis von Ausrichten/Verteilen übernehmen – ein Rückgängig-Schritt wie ein Gruppenzug. */
   function applyGroup(changes: Positions) {
     if (!positions || changes.size === 0) return;
@@ -540,6 +561,7 @@
           clearMarks();
         }}
         {marked}
+        {colors}
         onmarktoggle={(id) => (marked = toggleMark(marked, id))}
         {texts}
         selectedTextId={selection?.kind === 'text' ? selection.id : null}
@@ -565,6 +587,7 @@
           count={marked.size}
           onalign={(mode) => positions && applyGroup(alignGroup(positions, marked, mode))}
           ondistribute={(axis) => positions && applyGroup(distributeGroup(positions, marked, axis))}
+          oncolor={setGroupColor}
           onclose={clearMarks}
         />
       </aside>
