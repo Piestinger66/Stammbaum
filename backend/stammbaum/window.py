@@ -6,8 +6,13 @@ Der Server läuft wie im Browserbetrieb auf 127.0.0.1 – nur auf einem freien P
 einem Hintergrund-Thread; das Fenster zeigt die gewohnte Oberfläche. Das Frontend spricht
 weiterhin nur per HTTP mit dem Backend (keine js_api-Brücke). Einzige Ergänzung: ein
 nativer „Speichern unter“-Dialog für Sicherung und Export (POST /api/files/save).
+
+Programmsymbol: Das Fenster läuft unter pythonw.exe; ohne eigene App-ID würde Windows es in der
+Taskleiste unter „Python“ einsortieren und dessen Symbol zeigen. Daher eigene App-ID + Symbol
+am Fenster (pywebview setzt `icon` unter WinForms tatsächlich, obwohl die Doku nur GTK/QT nennt).
 """
 
+import ctypes
 import socket
 import sys
 import threading
@@ -16,7 +21,7 @@ from pathlib import Path
 
 import uvicorn
 
-from stammbaum.config import HOST, load_settings
+from stammbaum.config import HOST, ICON_PATH, load_settings
 from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
 from stammbaum.main import create_app
 
@@ -82,6 +87,24 @@ def main() -> None:
         sys.exit(ALREADY_RUNNING_MESSAGE)
 
 
+APP_USER_MODEL_ID = "Stammbaum.Programm"
+
+
+def set_app_user_model_id(shell32) -> bool:
+    """Eigene Taskleisten-Identität setzen; muss vor dem ersten Fenster passieren.
+
+    `shell32` ist ctypes.windll.shell32 (oder ein Ersatz im Test), None außerhalb von Windows.
+    Scheitert der Aufruf, öffnet das Fenster trotzdem – nur mit Python-Gruppierung.
+    """
+    if shell32 is None:
+        return False
+    return shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID) == 0
+
+
+def _windows_shell32():
+    return ctypes.windll.shell32 if sys.platform == "win32" else None
+
+
 def run_window() -> None:
     """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
     doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
@@ -104,7 +127,8 @@ def run_window() -> None:
             sys.exit("Server konnte nicht starten.")
         time.sleep(0.05)
 
-    webview.start()  # blockiert, bis das Fenster geschlossen wird
+    set_app_user_model_id(_windows_shell32())
+    webview.start(icon=str(ICON_PATH))  # blockiert, bis das Fenster geschlossen wird
     server.should_exit = True
     thread.join(timeout=5)
 

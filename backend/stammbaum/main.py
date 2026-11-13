@@ -1,7 +1,7 @@
 """App-Fabrik: erzeugt die FastAPI-Anwendung für ein bestimmtes Datenverzeichnis."""
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -9,7 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from stammbaum.api import backups, families, files, persons, photos, tree, views
 from stammbaum.api import settings as settings_api
 from stammbaum.api.files import SaveDialog
-from stammbaum.config import Settings, load_settings
+from stammbaum.config import ICON_PATH, Settings, load_settings
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError, NotFoundError
@@ -45,6 +45,10 @@ def create_app(settings: Settings | None = None, save_dialog: SaveDialog | None 
         return JSONResponse(
             status_code=422, content={"detail": {"code": exc.code, "message": exc.message}}
         )
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> FileResponse:
+        return FileResponse(ICON_PATH, media_type="image/x-icon")
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

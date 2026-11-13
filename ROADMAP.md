@@ -78,7 +78,9 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 1. [x] **Hintergrundbild ausblenden** – Häkchen „Hintergrundbild anzeigen“ im Panel
        „Darstellung“; vorübergehend für alle Ansichten bis zum Neuladen, nichts gespeichert
        (Nutzerentscheidung). Bildexport folgt dem, was zu sehen ist.
-2. [ ] **Eigenes Programm-Icon** – *klein bis mittel, sinnvoll.* Es gibt schon
+2. [x] **Eigenes Programm-Icon** – vorhandenes Baum-Symbol (Nutzerentscheidung) jetzt auch für
+       Fenster, Taskleiste (eigene App-ID) und Browser-Tab (`/favicon.ico`); Task-Manager zeigt
+       weiterhin „Python“ bis zum Installer. Ursprüngliche Bewertung: Es gibt schon
        `assets/stammbaum.ico` für die Desktop-Verknüpfung, aber das Fenster und die Taskleiste zeigen
        das Python-Symbol (das Fenster läuft unter `pythonw.exe`), und der Browser-Tab hat kein
        Symbol. Machbar: Favicon für den Browser, Fenster-/Taskleistensymbol per Windows-Aufruf

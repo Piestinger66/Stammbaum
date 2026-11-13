@@ -7,7 +7,11 @@ export default defineConfig({
     port: 5173,
     // Im Entwicklungsmodus leitet Vite /api an das Backend weiter.
     // changeOrigin setzt den Host-Header auf 127.0.0.1:8000 (Backend prüft den Host).
-    proxy: { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      // Programmsymbol liefert das Backend (eine Quelle: backend/stammbaum/assets).
+      '/favicon.ico': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+    },
   },
   build: {
     // ELK.js (~1,5 MB) wird bei Bedarf als eigene Datei nachgeladen; für eine lokale

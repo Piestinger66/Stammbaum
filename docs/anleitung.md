@@ -26,7 +26,8 @@ Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 ## Programm starten
 
 Doppelklick auf **Stammbaum** (das Baum-Symbol) auf dem Desktop. Das Programmfenster öffnet
-sich ohne schwarzes Konsolenfenster.
+sich ohne schwarzes Konsolenfenster. Fenster, Taskleiste und Browser-Tab zeigen dasselbe
+Baum-Symbol.
 
 - **Verknüpfung fehlt?** Einmalig im Ordner `backend` ausführen: `uv run stammbaum-verknuepfung`.
   Sie landet auf dem Desktop und kann von dort z. B. ins Startmenü oder an die Taskleiste.

@@ -73,6 +73,13 @@ folgt als Roadmap-Punkt (Phase 2 zum Ausprobieren, Phase 4 im Installer).
 Start: `uv run --extra fenster stammbaum-fenster` (`backend/stammbaum/window.py`). pywebview ist eine
 *optionale* Abhängigkeit (Extra `fenster`); unter Windows nutzt es das vorinstallierte Edge WebView2.
 
+- **Programmsymbol (2026-11-13):** eine Quelle `backend/stammbaum/assets/stammbaum.ico`
+  (`config.ICON_PATH`) für Desktop-Verknüpfung, Fenster (`webview.start(icon=…)` – wirkt unter
+  WinForms, obwohl die pywebview-Doku nur GTK/QT nennt) und Browser-Tab (`GET /favicon.ico`, im
+  Entwicklungsmodus per Vite-Proxy). Eigene App-ID `Stammbaum.Programm`
+  (`SetCurrentProcessExplicitAppUserModelID`), sonst sortiert Windows das Fenster unter
+  `pythonw.exe` ein. Grenze: Der Task-Manager zeigt weiterhin „Python“ – das ändert erst eine
+  eigene `.exe` (Installer).
 - Der Server läuft unverändert auf 127.0.0.1, nur auf einem **freien Port** und in einem
   Hintergrund-Thread; das Fenster öffnet erst, wenn er Anfragen annimmt. Fenster schließen beendet
   den Server. Host- und Origin-Schutz gelten unverändert.

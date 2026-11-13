@@ -22,12 +22,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO
 
-from stammbaum.config import PROJECT_ROOT, load_settings
+from stammbaum.config import ICON_PATH, PROJECT_ROOT, load_settings
 from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
-ICON_PATH = Path(__file__).parent / "assets" / "stammbaum.ico"
 
 # Alles, was in den Build eingeht. Fehlende Einträge werden übersprungen.
 BUILD_INPUTS = (

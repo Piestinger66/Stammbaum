@@ -7,6 +7,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
+# Programmsymbol: Desktop-Verknüpfung, Fenster/Taskleiste und Browser-Tab (eine Quelle).
+ICON_PATH = Path(__file__).resolve().parent / "assets" / "stammbaum.ico"
 
 # Nur lokal erreichbar – die App hat keine Anmeldung (siehe docs/design.md).
 HOST = "127.0.0.1"

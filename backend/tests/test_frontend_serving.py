@@ -17,3 +17,13 @@ def test_serves_built_frontend(tmp_path):
 
 def test_without_built_frontend_root_is_404(client):
     assert client.get("/").status_code == 404
+
+
+def test_favicon_is_the_program_icon(client):
+    """Browser-Tab zeigt dasselbe Symbol wie Verknüpfung und Fenster (eine Quelle)."""
+    from stammbaum.config import ICON_PATH
+
+    response = client.get("/favicon.ico")
+    assert response.status_code == 200
+    assert response.headers["content-type"] in ("image/x-icon", "image/vnd.microsoft.icon")
+    assert response.content == ICON_PATH.read_bytes()
