@@ -87,7 +87,8 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        (eigene App-ID + Symbol am Fenster setzen). Vollständig sauber (auch im Task-Manager) erst
        mit dem Installer, der das Symbol in die `.exe` einbettet. Offen: Motiv – vorhandenes Symbol
        übernehmen oder neu gestalten.
-3. [ ] **Mehrere Stammbäume** – *mittel bis groß, sinnvoll.* Getrennte Bäume (z. B. „Meine
+3. [ ] **Mehrere Stammbäume** – Entwurf mit Nutzer abgestimmt, Umsetzung nach
+       `docs/plans/2026-11-13-plan10-mehrere-baeume.md`. *Mittel bis groß, sinnvoll.* Getrennte Bäume (z. B. „Meine
        Familie“, „Testfamilie“) mit Wechsel per Menü, „Neuer Stammbaum“, umbenennen, löschen.
        Empfohlener Weg: je Baum ein eigener Datenordner (Datenbank, Fotos, Sicherungen) – Sicherung,
        Wiederherstellen, Migration und Doppelstart-Schutz arbeiten schon je Ordner und lassen sich

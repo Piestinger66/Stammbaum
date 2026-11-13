@@ -16,10 +16,51 @@ PORT = 8000
 
 
 @dataclass(frozen=True)
+class TreePaths:
+    """Pfade EINES Stammbaums (Plan 10): Ordner mit Datenbank, Fotos und Sicherungen – genau
+    das, was früher direkt in data/ lag. Gleiche Eigenschaftsnamen wie bisher bei Settings,
+    damit Sicherung, Wiederherstellen und Fotos unverändert weiterarbeiten."""
+
+    data_dir: Path
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "stammbaum.db"
+
+    @property
+    def db_url(self) -> str:
+        return f"sqlite:///{self.db_path.as_posix()}"
+
+    @property
+    def backup_dir(self) -> Path:
+        return self.data_dir / "backups"
+
+    @property
+    def photo_dir(self) -> Path:
+        return self.data_dir / "photos"
+
+
+@dataclass(frozen=True)
 class Settings:
+    """Wurzel-Datenordner. Übergreifend: Doppelstart-Sperre, Logs, zuletzt geöffneter Baum,
+    Sicherungen gelöschter Bäume; die Bäume selbst liegen in trees_dir."""
+
     data_dir: Path
     frontend_dir: Path | None = None  # gebautes Frontend (npm run build); None = keins
 
+    @property
+    def trees_dir(self) -> Path:
+        return self.data_dir / "baeume"
+
+    @property
+    def deleted_dir(self) -> Path:
+        return self.data_dir / "geloeschte-baeume"
+
+    @property
+    def program_file(self) -> Path:
+        return self.data_dir / "programm.json"
+
+    # Bis Schritt 3 (Workspace) nutzt die App weiter die alte Ablage direkt in data_dir.
     @property
     def db_path(self) -> Path:
         return self.data_dir / "stammbaum.db"

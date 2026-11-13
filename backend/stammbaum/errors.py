@@ -2,7 +2,7 @@
 
 
 class NotFoundError(Exception):
-    def __init__(self, entity: str, entity_id: int) -> None:
+    def __init__(self, entity: str, entity_id: int | str) -> None:
         super().__init__(f"{entity} {entity_id} wurde nicht gefunden.")
 
 
