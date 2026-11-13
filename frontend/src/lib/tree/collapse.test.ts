@@ -56,7 +56,7 @@ describe('visibleTree', () => {
     const result = visibleTree(tree, state);
     // Nur Johann und Maria bleiben – die Lindners hängen allein über Hedwig am Baum.
     expect(result.tree.persons.map((p) => p.id)).toEqual(ids('p01', 'p02'));
-    expect(result.hiddenCount.get(`down:${k('p01')}`)).toBe(18);
+    expect(result.hiddenCount.get(`down:${k('p01')}`)).toBe(29); // alle außer Johann und Maria
     // Familie von Johann und Maria bleibt sichtbar, aber ohne Kinder.
     const family = result.tree.families.find((f) => f.partner1_id === k('p01'));
     expect(family?.children).toEqual([]);
@@ -64,8 +64,9 @@ describe('visibleTree', () => {
 
   it('Vorfahren von Hedwig (eingeheiratet): Eltern und Geschwisterlinie verschwinden', () => {
     const state = clicks(['p07', 'up']);
-    expect(hidden(state)).toEqual(ids('p03', 'p04', 'p09', 'p10', 'p17'));
-    expect(visibleTree(tree, state).hiddenCount.get(`up:${k('p07')}`)).toBe(5);
+    // Klaus' Ehefrauen und Kinder (Plan 11) hängen nur über die Lindner-Linie am Baum.
+    expect(hidden(state)).toEqual(ids('p03', 'p04', 'p09', 'p10', 'p17', 'p21', 'p22', 'p23', 'p24'));
+    expect(visibleTree(tree, state).hiddenCount.get(`up:${k('p07')}`)).toBe(9);
     // Ihre Herkunftsfamilie ist weg, ihre eigene Familie mit Karl bleibt.
     const visibleFamilies = visibleTree(tree, state).tree.families;
     expect(visibleFamilies.some((f) => f.children.some((c) => c.child_id === k('p07')))).toBe(
@@ -76,11 +77,12 @@ describe('visibleTree', () => {
 
   it('verschachtelt: innerer Zweig verschwindet mit, zählt aber getrennt', () => {
     const state = clicks(['p05', 'down'], ['p01', 'down']);
-    expect(hidden(state).length).toBe(18);
+    expect(hidden(state).length).toBe(29);
     const counts = visibleTree(tree, state).hiddenCount;
-    expect(counts.get(`down:${k('p01')}`)).toBe(18);
-    // Karls Nachkommen: Thomas, Sabine, Julia, Markus, Ursula, Peter, Lena
-    expect(counts.get(`down:${k('p05')}`)).toBe(7);
+    expect(counts.get(`down:${k('p01')}`)).toBe(29);
+    // Karls Nachkommen: Thomas, Sabine, Julia, Markus, Ursula, Peter, Lena – seit Plan 11 auch
+    // Florian, Alex, die Zwillinge Emma und Noah sowie Markus' Partner Daniel.
+    expect(counts.get(`down:${k('p05')}`)).toBe(12);
   });
 
   it('Widerspruch: die zuletzt geklappte Person bleibt sichtbar', () => {

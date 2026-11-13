@@ -63,7 +63,7 @@ Ausschnitt im Bild bleibt. Ablage `seed/fotos/karl.jpg`, `hedwig.jpg`, `lena.jpg
 ## Schritte
 
 1. [x] Fotos verkleinern und `seed/fotos/` anlegen; `load_seed` lernt Fotos mit Ausschnitt
-2. [ ] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
+2. [x] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
 3. [ ] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
 4. [ ] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
 5. [ ] Doku: Anleitung, ROADMAP, Abweichungen
@@ -141,3 +141,10 @@ ins Repo), `backend/stammbaum/seed.py`, `backend/tests/test_seed.py`.
   Ergebnis: Karl 485/43/256, Hedwig 414/59/376, Lena 524/28/252; zusammen 231 KB (statt
   7,8 MB). Fotos bekommen nur p05, p07, p20 ein neues Feld `photo`, sonst bleiben sie gleich.
   `load_seed` liest Fotos nur aus dem Seed-Ordner (Pfad außerhalb → `ValueError`).
+- Schritt 2: 11 neue Personen (p21–p31), 6 neue Familien (31 Personen, 14 Familien); längste
+  Linie jetzt **5** Generationen (Zwillinge Emma/Noah). Statt „nur erwartete Warnungen“ gilt
+  weiter der strengere bestehende Test: **keine** Warnung im ganzen Set. `test_four_generations`
+  ersetzt durch `test_five_generations`. Frontend-Erwartungen (Einklappen, Verbinden) an das
+  gewachsene Set angepasst – inhaltlich nachgerechnet. **Befund:** Die Cousin-Ehe reißt im
+  ELK-Layout Karl–Hedwig und Florian–Julia auseinander; keine ELK-Einstellung hilft (gemessen).
+  Nutzerentscheidung: bekannte Lücke, im Test ausdrücklich benannt, ROADMAP Wunschliste 8.

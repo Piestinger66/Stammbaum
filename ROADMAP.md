@@ -123,6 +123,14 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        der Dateiauswahl vorzugeben. Vorschlag Startordner: „Aus Sicherung anlegen“ →
        `data/geloeschte-baeume` (dort liegen die Sicherungen gelöschter Bäume), sonst `data/baeume`;
        „Andere Datei wählen“ beim Wiederherstellen → `backups` des geöffneten Baums.
+8. [ ] **Layout bei Ahnenschwund** (Befund aus Plan 11, 2026-11-13) – *mittel, eigener Entwurf.*
+       Die Testfamilie enthält eine Cousin-Ehe (Florian–Julia). Das automatische Layout (ELK) reißt
+       dadurch zwei Paare auseinander: Karl–Hedwig (1077 px) und Florian–Julia (560 px, eine Karte
+       dazwischen). Gemessen ohne Erfolg: `thoroughness 50`, Greedy-Switch zweiseitig, Modell-
+       reihenfolge (nur verschoben), interaktive Kreuzungsminimierung (8 Paare getrennt). Paare
+       stehen bisher nur „von selbst“ nebeneinander – Idee: ein Paar als **einen** Block an ELK geben.
+       Bis dahin: Karten von Hand ziehen (Position bleibt gespeichert). Der Test
+       `elkLayout.test.ts` nennt die zwei Paare als bekannte Lücke und schlägt bei jeder Änderung an.
 
 ## Phase 4 – Verteilung
 

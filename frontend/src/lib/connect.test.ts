@@ -49,7 +49,8 @@ describe('candidates', () => {
 
   it('Elternteil: ohne bestehende Eltern und ohne Nachkommen (auch adoptierte)', () => {
     expect(candidateIds('p05', 'parent')).toEqual(
-      allExcept(['p05', 'p01', 'p02', 'p12', 'p14', 'p15', 'p18', 'p19', 'p20']),
+      // Nachkommen seit Plan 11 auch Florian, Alex und die Zwillinge Emma und Noah.
+      allExcept(['p05', 'p01', 'p02', 'p12', 'p14', 'p15', 'p18', 'p19', 'p20', 'p27', 'p28', 'p29', 'p30']),
     );
   });
 
@@ -221,14 +222,15 @@ describe('parentOptions', () => {
   });
 
   it('keine Eltern, Elternteil ohne eigene Familie: neue Familie', () => {
-    const options = parentOptions(tree, id('p01'), id('p17'));
+    // Tobias hat keine eigene Familie (Klaus hat seit Plan 11 zwei Ehen).
+    const options = parentOptions(tree, id('p01'), id('p22'));
     expect(options).toEqual([
       {
-        label: L.connectOnlyParent('Klaus Lindner'),
+        label: L.connectOnlyParent('Tobias Lindner'),
         change: {
           op: 'create',
           input: expect.objectContaining({
-            partner1_id: id('p17'),
+            partner1_id: id('p22'),
             partner2_id: null,
             children: [{ child_id: id('p01'), relation: 'birth' }],
           }),

@@ -1,11 +1,10 @@
 import json
 import zipfile
-from functools import cache
 
 from stammbaum.config import PROJECT_ROOT
 from stammbaum.domain.fuzzy_date import Qualifier
 from stammbaum.seed import load_seed, main
-from stammbaum.services.families import list_families, parents_lookup
+from stammbaum.services.families import list_families
 from stammbaum.services.persons import list_persons
 from stammbaum.services.warnings import family_warnings, person_warnings
 
@@ -18,19 +17,11 @@ def load_test_family(session):
 
 def test_counts(session):
     load_test_family(session)
-    assert len(list_persons(session)) == 20
-    assert len(list_families(session)) == 8
+    assert len(list_persons(session)) == 31
+    assert len(list_families(session)) == 14
 
 
-def test_four_generations(session):
-    load_test_family(session)
-    parents_of = parents_lookup(session)
-
-    @cache
-    def generation(person_id):
-        return 1 + max((generation(p) for p in parents_of(person_id)), default=0)
-
-    assert max(generation(p.id) for p in list_persons(session)) == 4
+# Generationen: siehe test_testfamily_content.test_five_generations (Plan 11).
 
 
 def test_test_data_is_plausible(session):
