@@ -7,6 +7,7 @@ Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 
 | Element | Wirkung | Mehr dazu |
 |---|---|---|
+| **Name des Stammbaums ▾** (ganz links) | Stammbaum wechseln, neu anlegen, aus Sicherung anlegen, umbenennen, löschen | [Mehrere Stammbäume](#mehrere-stammbäume) |
 | **Person suchen … (Strg+F)** | Person per Namen finden und anspringen | [Personen suchen](#personen-suchen) |
 | Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
 | **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
@@ -38,13 +39,77 @@ Baum-Symbol.
   Update oder wenn sie noch nie erzeugt wurde –, übersetzt das Programm sie beim Start neu. In
   dieser Zeit ist noch nichts zu sehen – bitte nicht ein zweites Mal klicken. Wer nur mit der App
   arbeitet und keinen Code ändert, bemerkt davon nichts.
-- **„Der Stammbaum ist bereits geöffnet“?** Es kann immer nur ein Stammbaum gleichzeitig laufen,
-  denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht sehen
-  und sich gegenseitig überschreiben. Das offene Fenster findest du in der Taskleiste. Das gilt
+- **„Der Stammbaum ist bereits geöffnet“?** Das Programm kann immer nur einmal gleichzeitig
+  laufen, denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht
+  sehen und sich gegenseitig überschreiben. Zwischen mehreren Stammbäumen wechselst du im
+  laufenden Programm (siehe [Mehrere Stammbäume](#mehrere-stammbäume)). Das offene Fenster findest du in der Taskleiste. Das gilt
   auch für den Betrieb im Browser (`uv run python -m stammbaum`): Server und Programmfenster
   schließen sich gegenseitig aus. Nach einem Absturz ist die Sperre automatisch wieder frei.
 - **Fehlermeldung beim Start?** Ein Meldungsfenster nennt den Grund. Die Einzelheiten des letzten
   Starts stehen in `data/logs/start.log`.
+
+---
+
+## Mehrere Stammbäume
+
+Du kannst mehrere **völlig getrennte** Stammbäume führen, z. B. „Meine Familie“ und eine
+„Testfamilie“ zum Ausprobieren. Jeder Stammbaum hat seine eigenen Personen, Familien, Ansichten,
+Darstellung und Farben, Fotos und Sicherungen. Eine Person gibt es immer nur in einem Stammbaum –
+kommt sie in zweien vor, wird sie in jedem getrennt gepflegt.
+
+Oben links steht der **Name des geöffneten Stammbaums**, ebenso in der Titelleiste des Fensters,
+in der Taskleiste und im Browser-Tab. So siehst du immer, wo du gerade arbeitest. Ein Klick auf
+den Namen öffnet die Auswahl:
+
+- **Liste der Stammbäume** – der geöffnete hat ein Häkchen. Ein Klick auf einen anderen wechselt
+  dorthin. Die Seite lädt dabei neu, der Rückgängig-Verlauf (Strg+Z) beginnt im anderen
+  Stammbaum von vorn.
+- **Neuer Stammbaum …** legt einen leeren Stammbaum an und öffnet ihn.
+- **Aus Sicherung anlegen …** macht aus einer Sicherungsdatei (ZIP) einen **neuen** Stammbaum,
+  ohne einen bestehenden zu verändern. So holst du einen gelöschten Stammbaum zurück oder machst
+  eine Kopie eines Stammbaums (erst „Sicherung erstellen“, dann daraus anlegen). Die Datei wird
+  genauso geprüft wie beim [Wiederherstellen](#wiederherstellen-per-knopf).
+- **Umbenennen …** ändert den Namen des geöffneten Stammbaums.
+- **Stammbaum löschen …** – siehe unten.
+
+Namen müssen eindeutig sein (Groß-/Kleinschreibung zählt dabei nicht) und höchstens 60 Zeichen
+haben. Beim Programmstart öffnet sich der Stammbaum, mit dem du zuletzt gearbeitet hast.
+
+### Einen Stammbaum löschen
+
+Gelöscht werden kann nur ein Stammbaum, der **gerade nicht geöffnet** ist – wechsle also vorher in
+einen anderen. Im Panel wählst du den Stammbaum aus (nichts ist vorgewählt) und tippst zur
+Bestätigung seinen Namen genau ein. Dann:
+
+1. legt die App eine Sicherung im Ordner `data/geloeschte-baeume` an (Dateiname: Ordnername des
+   Stammbaums plus Datum und Uhrzeit),
+2. und legt den Ordner des Stammbaums in den **Windows-Papierkorb**.
+
+Zurückholen geht also auf zwei Wegen: aus dem Papierkorb, oder – auch wenn der Papierkorb
+geleert ist – mit **„Aus Sicherung anlegen …“** und der Datei aus `data/geloeschte-baeume`. Lässt
+sich der Ordner nicht in den Papierkorb legen, bleibt er erhalten, und die Meldung nennt ihn zum
+Löschen von Hand.
+
+### Wo die Daten liegen
+
+Jeder Stammbaum ist ein eigener Ordner unter `data/baeume`, z. B.
+`data/baeume/meine-familie-3f9a`. Der Ordnername entsteht beim Anlegen aus dem Namen plus einer
+kurzen Kennung und **ändert sich beim Umbenennen nicht** – der Name steht in der Datei `baum.json`
+im Ordner. Darin liegen:
+
+| Datei/Ordner | Inhalt |
+|---|---|
+| `stammbaum.db` | Personen, Familien, Ansichten, Positionen, Texte, Darstellung und Farben |
+| `photos` | Fotos und Hintergrundbilder |
+| `backups` | Sicherungen **dieses** Stammbaums |
+
+Für alle Stammbäume gemeinsam liegen direkt in `data`: `programm.json` (welcher Stammbaum zuletzt
+offen war), `geloeschte-baeume`, die Logs und die Sperre gegen doppelten Start.
+
+**Umzug beim ersten Start mit dieser Programmversion:** Früher lagen Datenbank, Fotos und
+Sicherungen direkt in `data`. Beim ersten Start legt das Programm daraus den Stammbaum „Mein
+Stammbaum“ an. Vorher entsteht eine Sicherung (`…-vor-umzug.zip`, sie wandert mit). Die Dateien
+werden dabei nur verschoben, nicht verändert.
 
 ---
 
@@ -94,7 +159,8 @@ beim Verschieben von Karten, das sofort gespeichert wird.
 
 **„Löschen“** entfernt die Person nach einer Rückfrage **aus allen Ansichten**, samt Foto.
 Familien, die danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
-Vorher legt die App automatisch eine **Sicherung** in `data/backups` an, der Hinweis danach nennt
+Vorher legt die App automatisch eine **Sicherung** im Ordner `backups` des Stammbaums an, der
+Hinweis danach nennt
 ihren Dateinamen. Strg+Z holt eine gelöschte Person nicht zurück, ein Versehen machst du über
 diese Sicherung rückgängig (siehe [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)).
 
@@ -208,7 +274,8 @@ Jede Person kann ein Foto haben. Es erscheint rund auf der Karte und im Formular
   zeigt das Ergebnis, **„Ausschnitt übernehmen“** speichert es. Das Original bleibt vollständig
   erhalten.
 - Ein Klick auf das Vorschaubild im Formular öffnet das **Original** in voller Größe.
-- Fotos liegen im Ordner `data/photos` und sind in jeder Sicherung enthalten.
+- Fotos liegen im Ordner `photos` des Stammbaums (siehe
+  [Wo die Daten liegen](#wo-die-daten-liegen)) und sind in jeder Sicherung enthalten.
 
 ## Personen suchen
 
@@ -351,7 +418,7 @@ Sobald **mindestens zwei Karten** markiert sind, zeigt die Seitenleiste „… K
   zurück. Dafür gibt es den Knopf **„Farbe entfernen“**.
 - **Markierte Personen löschen …** entfernt die markierten Personen **endgültig aus allen
   Ansichten**, wie „Löschen“ im Personenformular, nur für alle auf einmal. Eine Rückfrage zählt
-  die Namen auf. Vor dem Löschen legt die App automatisch eine **Sicherung** in `data/backups` an,
+  die Namen auf. Vor dem Löschen legt die App automatisch eine **Sicherung** im Ordner `backups` an,
   der Hinweis danach nennt ihren Dateinamen. Gelöscht wird ganz oder gar nicht. Familien, die
   danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
   Strg+Z holt gelöschte Personen nicht zurück. Ein Versehen machst du über diese Sicherung
@@ -501,13 +568,14 @@ ist.
 
 ## Sicherung und Wiederherstellung
 
-**„Sicherung erstellen“** packt alle Daten in eine ZIP-Datei: die Datenbank (Personen, Familien,
+**„Sicherung erstellen“** packt alle Daten des **geöffneten** Stammbaums in eine ZIP-Datei: die Datenbank (Personen, Familien,
 Ansichten, Positionen, Texte, Farben) und den Ordner mit Fotos und Hintergrundbildern. Die Datei
 heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 
-- Eine Kopie bleibt immer in `data/backups`. Zusätzlich bietet der Browser sie zum Herunterladen
+- Eine Kopie bleibt immer im Ordner `backups` des Stammbaums (siehe
+  [Wo die Daten liegen](#wo-die-daten-liegen)). Zusätzlich bietet der Browser sie zum Herunterladen
   an bzw. das Programmfenster fragt, wohin sie gespeichert werden soll.
-- Der Ordner `data/backups` liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
+- Dieser Ordner liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
   eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
 - Die App legt auch **von selbst** Sicherungen an: vor jedem Löschen von Personen (einzeln im
   Formular oder mehrere markierte auf einmal) und vor jedem Wiederherstellen. Der Anlass steht
@@ -518,8 +586,10 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 
 ### Wiederherstellen per Knopf
 
-**„Wiederherstellen …“** in der Werkzeugleiste öffnet rechts ein Panel mit allen Sicherungen aus
-`data/backups`, die neueste oben. Je Eintrag siehst du Datum und Uhrzeit, den Anlass (von Hand
+**„Wiederherstellen …“** in der Werkzeugleiste öffnet rechts ein Panel mit allen Sicherungen des
+geöffneten Stammbaums, die neueste oben. Wiederherstellen ersetzt nur den geöffneten Stammbaum;
+die anderen bleiben unberührt. Eine Sicherung als **zusätzlichen** Stammbaum holst du mit
+[„Aus Sicherung anlegen …“](#mehrere-stammbäume). Je Eintrag siehst du Datum und Uhrzeit, den Anlass (von Hand
 erstellt, vor dem Löschen, vor dem Wiederherstellen, vor dem Zurücksetzen), die Zahl der Personen
 und die Dateigröße. Steht statt der Personenzahl **„beschädigt“**, lässt sich die Datei nicht
 lesen und taugt nicht zum Wiederherstellen.
@@ -527,7 +597,7 @@ lesen und taugt nicht zum Wiederherstellen.
 - **Wiederherstellen** am Eintrag: Nach einer Rückfrage mit dem Datum wird der Stand dieser
   Sicherung zurückgeholt – Personen, Familien, Ansichten, Farben **und** Fotos. Danach lädt die
   Seite neu.
-- **Andere Datei wählen …**: dasselbe für ein ZIP, das nicht in `data/backups` liegt, z. B. vom
+- **Andere Datei wählen …**: dasselbe für ein ZIP, das nicht im Ordner `backups` liegt, z. B. vom
   USB-Stick oder aus der Cloud.
 - **Löschen** am Eintrag: entfernt die Sicherungsdatei nach einer Rückfrage endgültig.
 
@@ -557,8 +627,9 @@ eigene Sicherung.
 Nur nötig, wenn das Programm gar nicht mehr startet:
 
 1. Den Stammbaum **schließen**. Läuft er noch, ist die Datenbank gesperrt.
-2. Zur Vorsicht den aktuellen Ordner `data` kopieren, falls doch noch etwas daraus gebraucht wird.
-3. Die ZIP-Datei in den Ordner `data` entpacken und dabei `stammbaum.db` und den Ordner
+2. Den Ordner des betroffenen Stammbaums unter `data/baeume` suchen (der Name steht in
+   `baum.json`) und zur Vorsicht kopieren, falls doch noch etwas daraus gebraucht wird.
+3. Die ZIP-Datei in diesen Ordner entpacken und dabei `stammbaum.db` und den Ordner
    `photos` **ersetzen**.
 4. Den Stammbaum wieder starten. Eine Sicherung aus einer älteren Programmversion wird beim Start
    automatisch auf den heutigen Stand gebracht.

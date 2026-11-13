@@ -1,4 +1,4 @@
-# Plan 10: Mehrere Stammbäume
+# Plan 10: Mehrere Stammbäume (FERTIG 2026-11-13)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md). Browser-Prüfungen nur auf
@@ -69,7 +69,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 4. [x] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
 5. [x] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
 6. [x] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
-7. [ ] Doku: Anleitung, README, design.md, ROADMAP, Abweichungen
+7. [x] Doku: Anleitung, README, design.md, ROADMAP, Abweichungen
 
 ---
 
@@ -283,3 +283,7 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
   Aus Sicherung (22 Personen, Fotos, Hintergrund), Löschen mit echtem Papierkorb und Sicherung,
   Neustart öffnet zuletzt geöffneten Baum. Fenstertitel im echten Programmfenster noch nicht
   geprüft (nur Browser-Tab).
+- Schritt 7: Anleitung neues Kapitel „Mehrere Stammbäume“ (inkl. Löschen, „Wo die Daten
+  liegen“, Umzug) direkt nach „Programm starten“; alle `data/backups`-/`data/photos`-Stellen und
+  der Notweg auf die Baumordner umgestellt; „nur ein Stammbaum gleichzeitig“ klargestellt (das
+  Programm läuft einmal, Bäume wechseln darin). README, design.md, ROADMAP angepasst.

@@ -40,14 +40,21 @@ Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 
 ## Daten und Sicherung
 
-Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`):
-`stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen) und `photos/` (Fotos).
-„Sicherung erstellen“ legt ein ZIP mit beidem in `data/backups/` ab und bietet es zum
-Herunterladen an (im Programmfenster: „Speichern unter“-Dialog). Vor jedem Löschen von Personen
-und vor jedem Wiederherstellen sichert die App automatisch (Anlass im Dateinamen).
-„Wiederherstellen …“ holt eine Sicherung aus `data/backups` oder eine andere ZIP-Datei im
-laufenden Betrieb zurück – geprüft, ganz oder gar nicht, mit Sicherheitskopie des vorherigen
-Stands. Details und der Notweg von Hand: [docs/anleitung.md](docs/anleitung.md#sicherung-und-wiederherstellung).
+Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`).
+Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` mit `baum.json` (Name),
+`stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen), `photos/` und `backups/`. Über das
+Menü am Baumnamen oben links wechselst du zwischen Stammbäumen, legst neue an (leer oder aus einer
+Sicherung), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann
+Papierkorb). Beim Start öffnet sich der zuletzt geöffnete Stammbaum (`data/programm.json`). Eine
+ältere Ablage direkt in `data/` zieht beim ersten Start einmalig in „Mein Stammbaum“ um.
+
+„Sicherung erstellen“ legt ein ZIP des geöffneten Stammbaums in dessen `backups/` ab und bietet es
+zum Herunterladen an (im Programmfenster: „Speichern unter“-Dialog). Vor jedem Löschen von
+Personen und vor jedem Wiederherstellen sichert die App automatisch (Anlass im Dateinamen).
+„Wiederherstellen …“ holt eine Sicherung oder eine andere ZIP-Datei im laufenden Betrieb zurück –
+geprüft, ganz oder gar nicht, mit Sicherheitskopie des vorherigen Stands. Details:
+[Mehrere Stammbäume](docs/anleitung.md#mehrere-stammbäume) und
+[Sicherung, Wiederherstellen, Notweg von Hand](docs/anleitung.md#sicherung-und-wiederherstellung).
 
 ## Bekannte Grenzen
 

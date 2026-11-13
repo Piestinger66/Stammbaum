@@ -87,14 +87,11 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        (eigene App-ID + Symbol am Fenster setzen). Vollständig sauber (auch im Task-Manager) erst
        mit dem Installer, der das Symbol in die `.exe` einbettet. Offen: Motiv – vorhandenes Symbol
        übernehmen oder neu gestalten.
-3. [ ] **Mehrere Stammbäume** – Entwurf mit Nutzer abgestimmt, Umsetzung nach
-       `docs/plans/2026-11-13-plan10-mehrere-baeume.md`. *Mittel bis groß, sinnvoll.* Getrennte Bäume (z. B. „Meine
-       Familie“, „Testfamilie“) mit Wechsel per Menü, „Neuer Stammbaum“, umbenennen, löschen.
-       Empfohlener Weg: je Baum ein eigener Datenordner (Datenbank, Fotos, Sicherungen) – Sicherung,
-       Wiederherstellen, Migration und Doppelstart-Schutz arbeiten schon je Ordner und lassen sich
-       wiederverwenden; Wechsel im laufenden Betrieb wie beim Wiederherstellen. Die heutigen Daten
-       werden beim ersten Start der erste Baum. Risiken: Pfade in Launcher und Fenster, welcher
-       Baum beim Start geöffnet wird.
+3. [x] **Mehrere Stammbäume** – umgesetzt nach `docs/plans/2026-11-13-plan10-mehrere-baeume.md`:
+       je Baum ein eigener Ordner `data/baeume/<name-kennung>/`, Menü am Baumnamen oben links
+       (wechseln, neu, aus Sicherung anlegen, umbenennen, löschen mit Sicherung + Papierkorb),
+       Start mit dem zuletzt geöffneten Baum, Baumname in Titelleiste und Browser-Tab, einmaliger
+       Umzug der alten Ablage. Offen: Fenstertitel im echten Programmfenster bestätigen.
 4. [ ] **Testdaten-Set „Testfamilie“** – *mittel, sinnvoll; setzt 3 voraus.* Ausbau von
        `seed/testfamilie.json` (heute 20 Personen, 1890–1985, eine Adoption, eine Scheidung) zu einem
        Set, das jede Beziehungsart abdeckt: Halbgeschwister aus zweiter Ehe, Scheidung und

@@ -123,6 +123,34 @@ sonst die Löschregeln auslösen. Genau das ist mit der Migration `495e7ac3419e`
 Zuordnungen und Kartenpositionen waren weg, Partner leer. Nach jeder Migration prüft
 `PRAGMA foreign_key_check` die Verweise; der Test `test_migrations_keep_linked_rows` sichert das ab.
 
+### Mehrere Stammbäume (Plan 10, seit 2026-11-13)
+
+**Entscheidung:** je Baum ein eigener Ordner `data/baeume/<slug-kennung>/` mit genau der früheren
+Ablage (`stammbaum.db`, `photos/`, `backups/`) plus `baum.json` (Name). Verworfen: eine Datenbank
+mit Baum-Spalte (jede Abfrage müsste filtern, eine vergessene Stelle mischt Bäume; große Migration
+auf echten Daten) und Neustart des Programms bei jedem Wechsel (langsam, umständlich im
+Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Personen.
+
+- **Ordnerverwaltung** in `trees.py` (nur Dateisystem): Liste, anlegen, umbenennen (nur
+  `baum.json`, der Ordner bleibt – robust gegen gesperrte Dateien), zuletzt geöffnet
+  (`data/programm.json`), einmaliger Umzug der alten Ablage. Baum-IDs werden nur nach Muster
+  `^[a-z0-9-]{1,40}$` **und** Lage direkt unter `baeume/` angenommen (Schutz gegen Pfad-Tricks).
+- **Geöffneter Baum** in `workspace.py`: `Workspace` (unveränderlich: Pfade, Engine,
+  Sessionmaker) und `TreeManager` in `app.state.trees`. Ein Wechsel öffnet (und migriert) den
+  neuen Baum vollständig, erst dann wird umgeschaltet; scheitert das Öffnen, bleibt der alte
+  offen. Jede Anfrage holt sich den Workspace **einmal** (`api/deps.get_workspace`, gemerkt in
+  `request.state`) – Session und Pfade einer Anfrage gehören immer zum selben Baum, auch wenn
+  währenddessen gewechselt wird. `app.state.engine` gibt es bewusst nicht mehr.
+- **Übergreifend** in `data/`: Doppelstart-Sperre (weiter ein laufendes Programm), Logs,
+  `programm.json`, `geloeschte-baeume/`.
+- **Löschen** nur für nicht geöffnete Bäume, Name muss eingetippt werden; erst ZIP-Sicherung nach
+  `geloeschte-baeume/`, dann Papierkorb (`send2trash`). **Aus Sicherung anlegen** nutzt dieselbe
+  Prüfkette wie das Wiederherstellen (`restore.prepare_checked_copy`).
+- **Frontend:** Menü am Baumnamen oben links (`TreeMenu`), Formulare als Panel rechts
+  (`TreePanel`). Nach einem Wechsel lädt die Seite neu – nichts vom alten Baum (Verlauf, Auswahl,
+  Ansicht) bleibt im Speicher. Fenstertitel setzt das Backend über pywebview (in einem Thread,
+  weil pywebview beim Setzen auf das geladene Fenster wartet).
+
 ### Datenfluss
 
 1. Frontend lädt `GET /api/tree` – alle Personen und Familien in einem Aufruf.
