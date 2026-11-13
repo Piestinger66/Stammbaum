@@ -1,4 +1,4 @@
-# Plan 11: Testdaten-Set „Testfamilie“
+# Plan 11: Testdaten-Set „Testfamilie“ (FERTIG 2026-11-13)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md). Browser-Prüfungen nur auf
@@ -66,7 +66,7 @@ Ausschnitt im Bild bleibt. Ablage `seed/fotos/karl.jpg`, `hedwig.jpg`, `lena.jpg
 2. [x] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
 3. [x] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
 4. [x] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
-5. [ ] Doku: Anleitung, ROADMAP, Abweichungen
+5. [x] Doku: Anleitung, ROADMAP, Abweichungen
 
 ---
 
@@ -162,3 +162,6 @@ ins Repo), `backend/stammbaum/seed.py`, `backend/tests/test_seed.py`.
   neu laden (31 Personen, 45 Linien, 3 Fotos mit Ausschnitt, 5 Generationen), bei geöffneter
   Testfamilie ersetzen (eigene Person weg, Sicherung `vor-testfamilie`), andere Bäume
   unverändert (je 22 Personen, 13 Kinder). `confirm` dafür per Skript beantwortet.
+- Schritt 5: Anleitung Abschnitt „Testfamilie zum Ausprobieren“ im Kapitel „Mehrere
+  Stammbäume“ (Inhalt, Neu laden = zurücksetzen mit Sicherung, nur dieser Baum, bekannte
+  Layout-Grenze); README-Hinweis auf den Menüpunkt; ROADMAP Wunschliste 4 abgehakt.

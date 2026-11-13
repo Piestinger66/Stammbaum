@@ -92,17 +92,13 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        (wechseln, neu, aus Sicherung anlegen, umbenennen, löschen mit Sicherung + Papierkorb),
        Start mit dem zuletzt geöffneten Baum, Baumname in Titelleiste und Browser-Tab, einmaliger
        Umzug der alten Ablage. Offen: Fenstertitel im echten Programmfenster bestätigen.
-4. [ ] **Testdaten-Set „Testfamilie“** – Entwurf abgestimmt, Umsetzung nach
-       `docs/plans/2026-11-13-plan11-testfamilie.md`. *Mittel, sinnvoll; setzt 3 voraus.* Ausbau von
-       `seed/testfamilie.json` (heute 20 Personen, 1890–1985, eine Adoption, eine Scheidung) zu einem
-       Set, das jede Beziehungsart abdeckt: Halbgeschwister aus zweiter Ehe, Scheidung und
-       Wiederheirat, Pflege- und Adoptivkind, Zwillinge, unbekannter Elternteil, Alleinerziehende,
-       gleichgeschlechtliches Paar, „divers“, Ahnenschwund (Ehe unter Cousins), verstorben ohne
-       Datum, alle Arten unscharfer Daten, Lebende für den Datenschutz-Filter – über 4 volle
-       Generationen. Laden per Menü als eigener Baum „Testfamilie“ (ersetzt nur diesen Baum, nie
-       deine echten Daten). Offen: die drei KI-Porträts liegen nur lokal in `data/testfotos`
-       (gitignored) – ins (private) Repo aufnehmen, damit das Set vollständig ist? Hinweis: Die
-       Frontend-Tests nutzen dieselbe Datei und müssen mitwachsen.
+4. [x] **Testdaten-Set „Testfamilie“** – umgesetzt nach
+       `docs/plans/2026-11-13-plan11-testfamilie.md`: 31 Personen in fünf Generationen mit allen
+       Beziehungsarten (Scheidung/Wiederheirat, Halbgeschwister, Adoptiv- und Pflegekind,
+       Zwillinge, Alleinerziehende, gleichgeschlechtliches Paar, divers/unbekannt, Ahnenschwund,
+       verstorben ohne Datum, alle unscharfen Daten, Lebende), Fotos mit Bildausschnitt
+       (`seed/fotos`). Menüpunkt „Testfamilie laden …“ ersetzt nur den Baum „Testfamilie“ (mit
+       Sicherung). Befund dabei: Layout bei Ahnenschwund → Punkt 8.
 5. [ ] **Seitenleiste links statt Werkzeugleiste oben** – *mittel, sinnvoll.* Die Leiste oben hat
        inzwischen 12 Bedienelemente und wird eng. Neu: Leiste links, nach Themen gruppiert (Baum,
        Ansicht, Gestaltung, Export/Sicherung), wegklappbar auf eine schmale Symbolleiste; der

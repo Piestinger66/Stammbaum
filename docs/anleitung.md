@@ -69,11 +69,41 @@ den Namen öffnet die Auswahl:
   ohne einen bestehenden zu verändern. So holst du einen gelöschten Stammbaum zurück oder machst
   eine Kopie eines Stammbaums (erst „Sicherung erstellen“, dann daraus anlegen). Die Datei wird
   genauso geprüft wie beim [Wiederherstellen](#wiederherstellen-per-knopf).
+- **Testfamilie laden …** – siehe [Testfamilie zum Ausprobieren](#testfamilie-zum-ausprobieren).
 - **Umbenennen …** ändert den Namen des geöffneten Stammbaums.
 - **Stammbaum löschen …** – siehe unten.
 
 Namen müssen eindeutig sein (Groß-/Kleinschreibung zählt dabei nicht) und höchstens 60 Zeichen
 haben. Beim Programmstart öffnet sich der Stammbaum, mit dem du zuletzt gearbeitet hast.
+
+### Testfamilie zum Ausprobieren
+
+**„Testfamilie laden …“** im Menü am Baumnamen legt einen Stammbaum „Testfamilie“ an und öffnet
+ihn. Er ist zum gefahrlosen Ausprobieren gedacht – jede Funktion lässt sich daran testen, ohne
+deine echten Daten anzufassen. Die Testfamilie hat 31 Personen in fünf Generationen und enthält
+jeden Fall, den die App kennt:
+
+- Wiederheirat nach dem Tod der Ehefrau (Karl) und nach einer Scheidung (Klaus), dadurch
+  Halbgeschwister
+- getrennte Partnerschaft ohne Ehe, gleichgeschlechtliches Paar (Markus und Daniel)
+- Adoptivkind (Markus), Pflegekind (Kim), Zwillinge (Emma und Noah)
+- alleinerziehender Vater mit unbekannter Mutter (Peter), alleinerziehende Mutter (Ursula)
+- Geschlecht „divers“ (Alex) und „unbekannt“ (Kim)
+- **Ahnenschwund:** Julia hat ihren Cousin Florian geheiratet – beide stammen von Karl und Hedwig
+  ab
+- „verstorben“ ohne Sterbedatum (Stefan), alle Arten ungenauer Daten (genau, nur Monat und Jahr,
+  nur Jahr, um, vor, nach, zwischen), Lebende für den Datenschutz-Filter beim GEDCOM-Export
+- Fotos mit Bildausschnitt bei Karl, Hedwig und Lena
+
+**Noch einmal laden** setzt die Testfamilie auf diesen Ausgangsstand zurück. Die Rückfrage sagt
+das ausdrücklich, und vorher sichert die App den bisherigen Stand der Testfamilie
+(`…-vor-testfamilie.zip` in ihrem Ordner `backups`). Ersetzt wird **nur** der Stammbaum mit dem
+Namen „Testfamilie“ – auch dann, wenn er gerade geöffnet ist. Andere Stammbäume bleiben immer
+unverändert. Willst du einen Testfamilien-Stand behalten, benenne den Stammbaum vorher um.
+
+**Bekannte Grenze:** Beim automatischen Anordnen stehen Karl und Hedwig sowie Florian und Julia
+nicht nebeneinander. Das liegt am Ahnenschwund, für den das Layout noch keine Lösung hat (siehe
+ROADMAP). Die Karten lassen sich wie immer von Hand an ihren Platz ziehen.
 
 ### Einen Stammbaum löschen
 
