@@ -24,7 +24,7 @@ def test_list_creates_default_view(client):
 def test_default_view_takes_style_from_old_appearance(client):
     # Vor Plan 5 stand die Darstellung in der Einstellung "appearance".
     client.put("/api/settings/appearance", json={"style": "branches", "colors": {}})
-    with client.app.state.sessionmaker() as session:
+    with client.app.state.trees.current.sessionmaker() as session:
         from stammbaum.db.models import Setting
 
         session.get(Setting, "appearance").value = {"style": "branches", "colors": {}}

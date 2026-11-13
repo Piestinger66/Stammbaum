@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 
 from sqlalchemy import Engine
 
-from stammbaum.config import Settings
+from stammbaum.config import TreePaths
 from stammbaum.db.migrate import known_revisions, upgrade_to_head
 from stammbaum.errors import DomainError
 from stammbaum.services.backup import create_backup
@@ -175,7 +175,7 @@ def _copy_into_live_database(source: Path, engine: Engine) -> None:
         destination.close()
 
 
-def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
+def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
     """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
 
     Reihenfolge – bis Schritt 5 ändert sich an den laufenden Daten nichts:

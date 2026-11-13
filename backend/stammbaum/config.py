@@ -60,23 +60,6 @@ class Settings:
     def program_file(self) -> Path:
         return self.data_dir / "programm.json"
 
-    # Bis Schritt 3 (Workspace) nutzt die App weiter die alte Ablage direkt in data_dir.
-    @property
-    def db_path(self) -> Path:
-        return self.data_dir / "stammbaum.db"
-
-    @property
-    def db_url(self) -> str:
-        return f"sqlite:///{self.db_path.as_posix()}"
-
-    @property
-    def backup_dir(self) -> Path:
-        return self.data_dir / "backups"
-
-    @property
-    def photo_dir(self) -> Path:
-        return self.data_dir / "photos"
-
 
 def load_settings() -> Settings:
     """Datenverzeichnis aus STAMMBAUM_DATA_DIR, sonst <Projekt>/data."""

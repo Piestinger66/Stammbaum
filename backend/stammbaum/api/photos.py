@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.api.persons import to_person_out
 from stammbaum.errors import NotFoundError
 from stammbaum.schemas import PersonOut, PhotoCrop
@@ -30,7 +30,7 @@ async def photo_body(request: Request) -> bytes:
 
 
 def _photo_dir(request: Request):
-    return request.app.state.settings.photo_dir
+    return get_workspace(request).paths.photo_dir
 
 
 @router.put("/{person_id}/photo")

@@ -109,7 +109,7 @@ def test_deleting_sibling_removes_family_with_only_one_child_left(client, make_p
 # --- Gruppe löschen (Plan 6, Schritt 3c) ---
 
 
-def test_delete_many_with_backup(client, make_person, settings):
+def test_delete_many_with_backup(client, make_person, tree_paths):
     karl, hedwig, lena = make_person("Karl"), make_person("Hedwig"), make_person("Lena")
     family = client.post(
         "/api/families",
@@ -120,19 +120,19 @@ def test_delete_many_with_backup(client, make_person, settings):
     assert response.status_code == 200
     body = response.json()
     assert body["deleted"] == 2
-    assert (settings.backup_dir / body["backup"]).is_file()  # Sicherung vor dem Löschen
+    assert (tree_paths.backup_dir / body["backup"]).is_file()  # Sicherung vor dem Löschen
     assert body["backup"].endswith("-vor-loeschen.zip")
     assert [p["id"] for p in client.get("/api/persons").json()] == [lena]
     # Familie ohne Partner mit nur einem Kind wird wie beim Einzellöschen aufgeräumt
     assert client.get(f"/api/families/{family}").status_code == 404
 
 
-def test_delete_many_is_all_or_nothing(client, make_person, settings):
+def test_delete_many_is_all_or_nothing(client, make_person, tree_paths):
     karl = make_person("Karl")
     response = client.post("/api/persons/delete", json={"person_ids": [karl, 999]})
     assert response.status_code == 404
     assert client.get(f"/api/persons/{karl}").status_code == 200
-    assert not settings.backup_dir.exists() or not any(settings.backup_dir.iterdir())
+    assert not tree_paths.backup_dir.exists() or not any(tree_paths.backup_dir.iterdir())
 
 
 def test_delete_many_validation(client):

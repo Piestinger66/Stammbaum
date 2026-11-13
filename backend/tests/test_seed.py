@@ -61,11 +61,16 @@ def test_main_refuses_to_overwrite_and_backs_up_on_reset(tmp_path, monkeypatch):
     monkeypatch.setenv("STAMMBAUM_DATA_DIR", str(tmp_path))
     assert main([]) == 0
     assert main([]) == 1  # Datenbank nicht leer → Abbruch ohne --reset
-    photo = tmp_path / "photos" / "1-abcdef12.jpg"
+    # seed arbeitet im zuletzt geöffneten Stammbaum (Plan 10)
+    from stammbaum.config import Settings
+    from stammbaum.trees import current_tree_paths
+
+    paths = current_tree_paths(Settings(data_dir=tmp_path))
+    photo = paths.photo_dir / "1-abcdef12.jpg"
     photo.parent.mkdir()
     photo.write_bytes(b"bild")
     assert main(["--reset"]) == 0
-    backups = list((tmp_path / "backups").glob("stammbaum-*.zip"))
+    backups = list(paths.backup_dir.glob("stammbaum-*.zip"))
     assert len(backups) == 1
     with zipfile.ZipFile(backups[0]) as archive:
         assert "photos/1-abcdef12.jpg" in archive.namelist()  # erst gesichert …

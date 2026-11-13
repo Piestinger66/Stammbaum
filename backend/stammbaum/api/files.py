@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.domain.living import is_living
 from stammbaum.services.backup import create_backup
 from stammbaum.services.families import list_families
@@ -33,8 +33,9 @@ def _gedcom(session: SessionDep, anonymize_living: bool) -> str:
 
 
 def _backup(request: Request) -> Path:
-    settings = request.app.state.settings
-    return create_backup(request.app.state.engine, settings.backup_dir, settings.photo_dir)
+    workspace = get_workspace(request)
+    paths = workspace.paths
+    return create_backup(workspace.engine, paths.backup_dir, paths.photo_dir)
 
 
 class GedcomSummary(BaseModel):

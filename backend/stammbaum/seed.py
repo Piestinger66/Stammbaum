@@ -21,6 +21,7 @@ from stammbaum.schemas import FamilyIn, PersonIn
 from stammbaum.services.backup import create_backup
 from stammbaum.services.families import create_family
 from stammbaum.services.persons import create_person
+from stammbaum.trees import current_tree_paths
 
 DEFAULT_SEED_FILE = PROJECT_ROOT / "seed" / "testfamilie.json"
 
@@ -62,8 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    settings = load_settings()
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    # Arbeitet auf dem zuletzt geöffneten Stammbaum (Plan 10) – wie das Programm beim Start.
+    settings = current_tree_paths(load_settings())
+    print(f"Stammbaum: {settings.data_dir.name}")
 
     if args.reset and settings.db_path.exists():
         # Sicherheitsnetz: Vor dem Löschen immer eine Sicherung anlegen.

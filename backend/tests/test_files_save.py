@@ -29,7 +29,7 @@ def window_client(settings, tmp_path):
     with TestClient(app, base_url="http://127.0.0.1:8000") as test_client:
         test_client.dialog = dialog
         yield test_client
-    app.state.engine.dispose()
+    app.state.trees.close()
 
 
 def test_capabilities_in_browser_without_dialog(client):
@@ -66,14 +66,14 @@ def test_save_gedcom_complete_on_request(window_client):
     assert "1 NAME Karl /Berger/" in window_client.dialog.target.read_text(encoding="utf-8")
 
 
-def test_save_backup_writes_zip_to_chosen_path(window_client, settings):
+def test_save_backup_writes_zip_to_chosen_path(window_client, tree_paths):
     response = window_client.post("/api/files/save", json={"kind": "backup"})
     assert response.json() == {"saved": window_client.dialog.target.name}
     assert window_client.dialog.suggested[0].startswith("stammbaum-")
     with zipfile.ZipFile(window_client.dialog.target) as archive:
         assert "stammbaum.db" in archive.namelist()
     # Wie im Browser bleibt die Sicherung zusätzlich in data/backups.
-    assert any(settings.backup_dir.glob("stammbaum-*.zip"))
+    assert any(tree_paths.backup_dir.glob("stammbaum-*.zip"))
 
 
 def test_save_cancelled_writes_nothing(window_client, tmp_path):

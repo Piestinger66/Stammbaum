@@ -3,7 +3,7 @@ from dataclasses import asdict
 from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.db.models import Person
 from stammbaum.schemas import (
     PersonIn,
@@ -57,18 +57,18 @@ def update_person(person_id: int, data: PersonIn, session: SessionDep) -> Person
 
 @router.delete("/{person_id}", status_code=204)
 def delete_person(person_id: int, request: Request, session: SessionDep) -> None:
-    service.delete_person(session, person_id, request.app.state.settings.photo_dir)
+    service.delete_person(session, person_id, get_workspace(request).paths.photo_dir)
 
 
 @router.post("/delete")
 def delete_persons(data: PersonsDelete, request: Request, session: SessionDep) -> PersonsDeleted:
-    """Löscht mehrere Personen in einem Schritt. Vorher entsteht eine Sicherung in data/backups,
+    """Löscht mehrere Personen in einem Schritt. Vorher entsteht eine Sicherung im Baum,
     damit sich ein Versehen zurücknehmen lässt; bei einer unbekannten ID passiert gar nichts."""
     ids = list(dict.fromkeys(data.person_ids))  # doppelte IDs nur einmal
     service.check_persons_exist(session, ids)
-    settings = request.app.state.settings
+    paths = (workspace := get_workspace(request)).paths
     backup = create_backup(
-        request.app.state.engine, settings.backup_dir, settings.photo_dir, reason="vor-loeschen"
+        workspace.engine, paths.backup_dir, paths.photo_dir, reason="vor-loeschen"
     )
-    service.delete_persons(session, ids, settings.photo_dir)
+    service.delete_persons(session, ids, paths.photo_dir)
     return PersonsDeleted(deleted=len(ids), backup=backup.name)

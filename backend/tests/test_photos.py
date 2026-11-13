@@ -35,8 +35,8 @@ def person(session):
 
 
 @pytest.fixture
-def photo_dir(settings):
-    return settings.photo_dir
+def photo_dir(tree_paths):
+    return tree_paths.photo_dir
 
 
 # --- Dienst -------------------------------------------------------------------------------
@@ -112,12 +112,12 @@ def test_delete_photo(session, person, photo_dir):
     assert list(photo_dir.iterdir()) == []
 
 
-def test_manipulated_path_is_not_used(session, person, photo_dir, settings):
-    settings.data_dir.joinpath("geheim.txt").write_text("x")
+def test_manipulated_path_is_not_used(session, person, photo_dir, tree_paths):
+    tree_paths.data_dir.joinpath("geheim.txt").write_text("x")
     person.photo_path = "../geheim.txt"
     assert photo_file(person, photo_dir, "full") is None
     delete_photo(session, person, photo_dir)
-    assert settings.data_dir.joinpath("geheim.txt").exists()
+    assert tree_paths.data_dir.joinpath("geheim.txt").exists()
 
 
 # --- API ----------------------------------------------------------------------------------
@@ -193,11 +193,11 @@ def test_updating_person_keeps_photo(client, make_person):
     assert response.json()["photo_url"] == url
 
 
-def test_deleting_person_removes_files(client, make_person, settings):
+def test_deleting_person_removes_files(client, make_person, tree_paths):
     pid = make_person()
     upload(client, pid)
     assert client.delete(f"/api/persons/{pid}").status_code == 204
-    assert list(settings.photo_dir.iterdir()) == []
+    assert list(tree_paths.photo_dir.iterdir()) == []
 
 
 # --- Ausschnitt fürs Vorschaubild -------------------------------------------------------

@@ -1,32 +1,39 @@
 """App-Fabrik: erzeugt die FastAPI-Anwendung für ein bestimmtes Datenverzeichnis."""
 
+from collections.abc import Callable
+
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from stammbaum.api import backups, families, files, persons, photos, tree, views
 from stammbaum.api import settings as settings_api
 from stammbaum.api.files import SaveDialog
 from stammbaum.config import ICON_PATH, Settings, load_settings
-from stammbaum.db.migrate import upgrade_to_head
-from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.security import LOCAL_HOSTS, LocalOriginMiddleware
+from stammbaum.trees import TreeInfo
+from stammbaum.workspace import TreeManager
 
 
-def create_app(settings: Settings | None = None, save_dialog: SaveDialog | None = None) -> FastAPI:
-    """save_dialog: nativer Speichern-Dialog – nur im pywebview-Fenster (window.py)."""
+def create_app(
+    settings: Settings | None = None,
+    save_dialog: SaveDialog | None = None,
+    set_window_title: Callable[[str], None] | None = None,
+) -> FastAPI:
+    """settings: Wurzel-Datenordner. save_dialog: nativer Speichern-Dialog, set_window_title:
+    Fenstertitel setzen – beides nur im pywebview-Fenster (window.py)."""
     settings = settings or load_settings()
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    upgrade_to_head(settings.db_url)
 
-    engine = make_engine(settings.db_url)
+    def on_open(tree: TreeInfo) -> None:
+        if set_window_title is not None:
+            set_window_title(f"{tree.name} – Stammbaum")
+
     app = FastAPI(title="Stammbaum")
     app.state.settings = settings
-    app.state.engine = engine
-    app.state.sessionmaker = sessionmaker(engine)
+    # Bewusst KEIN app.state.engine mehr: alles läuft über den geöffneten Baum (api/deps.py).
+    app.state.trees = TreeManager(settings, on_open=on_open)
     app.state.save_dialog = save_dialog
 
     # Schutz gegen fremde Webseiten (siehe security.py). Die zuletzt hinzugefügte

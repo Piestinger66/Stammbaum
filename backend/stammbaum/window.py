@@ -17,6 +17,7 @@ import socket
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import uvicorn
@@ -105,6 +106,16 @@ def _windows_shell32():
     return ctypes.windll.shell32 if sys.platform == "win32" else None
 
 
+def title_setter(window) -> Callable[[str], None]:
+    """Fenstertitel setzen, ohne zu blockieren: pywebview wartet beim Setzen, bis das Fenster
+    geladen ist – der erste Aufruf kommt aber schon aus create_app, VOR webview.start."""
+
+    def set_title(title: str) -> None:
+        threading.Thread(target=setattr, args=(window, "title", title), daemon=True).start()
+
+    return set_title
+
+
 def run_window() -> None:
     """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
     doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
@@ -117,7 +128,7 @@ def run_window() -> None:
     window = webview.create_window(
         "Stammbaum", f"http://{HOST}:{port}/", width=1400, height=900, min_size=(800, 500)
     )
-    app = create_app(save_dialog=make_save_dialog(window))
+    app = create_app(save_dialog=make_save_dialog(window), set_window_title=title_setter(window))
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

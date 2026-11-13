@@ -46,39 +46,39 @@ def test_restore_invalid_or_missing_name(client):
     assert missing.status_code == 404
 
 
-def test_restore_upload(client, make_person, settings):
+def test_restore_upload(client, make_person, tree_paths):
     make_person("Karl")
     name = make_backup(client)
-    data = (settings.backup_dir / name).read_bytes()
+    data = (tree_paths.backup_dir / name).read_bytes()
     make_person("Hedwig")
 
     response = client.post("/api/backups/restore", content=data)
 
     assert response.status_code == 200
     assert names(client) == ["Karl"]
-    assert not any(p.name.startswith("upload-") for p in settings.data_dir.iterdir())
+    assert not any(p.name.startswith("upload-") for p in tree_paths.data_dir.iterdir())
 
 
-def test_restore_upload_garbage(client, make_person, settings):
+def test_restore_upload_garbage(client, make_person, tree_paths):
     make_person("Karl")
     response = client.post("/api/backups/restore", content=b"kein zip")
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "invalid_backup"
     assert names(client) == ["Karl"]
-    assert not any(p.name.startswith("upload-") for p in settings.data_dir.iterdir())
+    assert not any(p.name.startswith("upload-") for p in tree_paths.data_dir.iterdir())
 
 
-def test_restore_upload_too_large(client, settings, monkeypatch):
+def test_restore_upload_too_large(client, tree_paths, monkeypatch):
     monkeypatch.setattr(backups_api, "MAX_UPLOAD_BYTES", 10)
     response = client.post("/api/backups/restore", content=b"x" * 100)
     assert response.status_code == 413
-    assert not any(p.name.startswith("upload-") for p in settings.data_dir.iterdir())
+    assert not any(p.name.startswith("upload-") for p in tree_paths.data_dir.iterdir())
 
 
-def test_delete_backup(client, settings):
+def test_delete_backup(client, tree_paths):
     name = make_backup(client)
     assert client.delete(f"/api/backups/{name}").status_code == 204
-    assert not (settings.backup_dir / name).exists()
+    assert not (tree_paths.backup_dir / name).exists()
     assert client.get("/api/backups").json() == []
 
 

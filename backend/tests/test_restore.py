@@ -22,11 +22,11 @@ def make_zip(path, entries):
 
 
 @pytest.fixture
-def real_db(client, make_person, settings, tmp_path):
+def real_db(client, make_person, tree_paths, tmp_path):
     """Bytes einer echten Stammbaum-Datenbank mit einer Person (aus einer Sicherung)."""
     make_person("Karl", "Berger")
-    engine = make_engine(settings.db_url)
-    backup = create_backup(engine, settings.backup_dir, settings.photo_dir)
+    engine = make_engine(tree_paths.db_url)
+    backup = create_backup(engine, tree_paths.backup_dir, tree_paths.photo_dir)
     engine.dispose()
     with zipfile.ZipFile(backup) as archive:
         return archive.read("stammbaum.db")
@@ -146,53 +146,56 @@ def names(client):
     return [p["given_names"] for p in client.get("/api/persons").json()]
 
 
-def leftovers(settings):
+def leftovers(tree_paths):
     """Arbeitsordner, die nach dem Wiederherstellen nicht liegen bleiben dürfen."""
     return [
         p.name
-        for p in settings.data_dir.iterdir()
+        for p in tree_paths.data_dir.iterdir()
         if p.name.startswith(("restore-", "photos-alt-"))
     ]
 
 
-def backup_now(client, settings, reason=None):
+def backup_now(client, tree_paths, reason=None):
     return create_backup(
-        client.app.state.engine, settings.backup_dir, settings.photo_dir, reason=reason
+        client.app.state.trees.current.engine,
+        tree_paths.backup_dir,
+        tree_paths.photo_dir,
+        reason=reason,
     )
 
 
 @pytest.fixture
-def karl_backup(client, make_person, settings):
+def karl_backup(client, make_person, tree_paths):
     """Sicherung mit Karl und einem Foto; danach wird der Stand verändert."""
     make_person("Karl", "Berger")
-    settings.photo_dir.mkdir()
-    (settings.photo_dir / PHOTO).write_bytes(b"altes foto")
-    backup = backup_now(client, settings)
+    tree_paths.photo_dir.mkdir()
+    (tree_paths.photo_dir / PHOTO).write_bytes(b"altes foto")
+    backup = backup_now(client, tree_paths)
     make_person("Hedwig", "Berger")
-    (settings.photo_dir / PHOTO).write_bytes(b"neues foto")
-    (settings.photo_dir / "2-12345678.jpg").write_bytes(b"neu dazu")
+    (tree_paths.photo_dir / PHOTO).write_bytes(b"neues foto")
+    (tree_paths.photo_dir / "2-12345678.jpg").write_bytes(b"neu dazu")
     return backup
 
 
-def restore_now(client, settings, zip_path):
-    return restore.restore_backup(client.app.state.engine, settings, zip_path)
+def restore_now(client, tree_paths, zip_path):
+    return restore.restore_backup(client.app.state.trees.current.engine, tree_paths, zip_path)
 
 
-def test_restore_brings_back_data_and_photos(client, settings, karl_backup, tmp_path):
-    safety = restore_now(client, settings, karl_backup)
+def test_restore_brings_back_data_and_photos(client, tree_paths, karl_backup, tmp_path):
+    safety = restore_now(client, tree_paths, karl_backup)
 
     assert names(client) == ["Karl"]
-    assert sorted(p.name for p in settings.photo_dir.iterdir()) == [PHOTO]
-    assert (settings.photo_dir / PHOTO).read_bytes() == b"altes foto"
-    assert leftovers(settings) == []
+    assert sorted(p.name for p in tree_paths.photo_dir.iterdir()) == [PHOTO]
+    assert (tree_paths.photo_dir / PHOTO).read_bytes() == b"altes foto"
+    assert leftovers(tree_paths) == []
     # Die Sicherheitskopie enthält den Stand davor – das Wiederherstellen ist umkehrbar.
     assert safety.endswith("-vor-wiederherstellen.zip")
-    restore_now(client, settings, settings.backup_dir / safety)
+    restore_now(client, tree_paths, tree_paths.backup_dir / safety)
     assert names(client) == ["Karl", "Hedwig"]
-    assert (settings.photo_dir / PHOTO).read_bytes() == b"neues foto"
+    assert (tree_paths.photo_dir / PHOTO).read_bytes() == b"neues foto"
 
 
-def test_restore_older_version_is_migrated(client, settings, karl_backup, tmp_path):
+def test_restore_older_version_is_migrated(client, tree_paths, karl_backup, tmp_path):
     # Datenbank der Sicherung um eine Migration zurückdrehen = Sicherung einer älteren Version.
     old_db = tmp_path / "alt" / "stammbaum.db"
     old_db.parent.mkdir()
@@ -201,13 +204,13 @@ def test_restore_older_version_is_migrated(client, settings, karl_backup, tmp_pa
     command.downgrade(alembic_config(f"sqlite:///{old_db.as_posix()}"), "-1")
     old_zip = make_zip(tmp_path / "alt.zip", {"stammbaum.db": old_db.read_bytes()})
 
-    restore_now(client, settings, old_zip)
+    restore_now(client, tree_paths, old_zip)
 
     assert names(client) == ["Karl"]
     assert client.get("/api/views").status_code == 200  # neue Spalten sind wieder da
 
 
-def test_restore_newer_version_is_refused(client, settings, karl_backup, tmp_path):
+def test_restore_newer_version_is_refused(client, tree_paths, karl_backup, tmp_path):
     new_db = tmp_path / "neu.db"
     with zipfile.ZipFile(karl_backup) as archive:
         new_db.write_bytes(archive.read("stammbaum.db"))
@@ -216,66 +219,66 @@ def test_restore_newer_version_is_refused(client, settings, karl_backup, tmp_pat
     connection.commit()
     connection.close()
     new_zip = make_zip(tmp_path / "neu.zip", {"stammbaum.db": new_db.read_bytes()})
-    backups_before = sorted(p.name for p in settings.backup_dir.iterdir())
+    backups_before = sorted(p.name for p in tree_paths.backup_dir.iterdir())
 
     with pytest.raises(DomainError, match="neueren Programmversion") as excinfo:
-        restore_now(client, settings, new_zip)
+        restore_now(client, tree_paths, new_zip)
 
     assert code_of(excinfo) == "newer_backup"
     assert names(client) == ["Karl", "Hedwig"]
-    assert sorted(p.name for p in settings.backup_dir.iterdir()) == backups_before
-    assert leftovers(settings) == []
+    assert sorted(p.name for p in tree_paths.backup_dir.iterdir()) == backups_before
+    assert leftovers(tree_paths) == []
 
 
-def test_failed_database_step_rolls_back_photos(client, settings, karl_backup, monkeypatch):
+def test_failed_database_step_rolls_back_photos(client, tree_paths, karl_backup, monkeypatch):
     def broken(*args):
         raise sqlite3.OperationalError("Festplatte voll")
 
     monkeypatch.setattr(restore, "_copy_into_live_database", broken)
 
     with pytest.raises(DomainError) as excinfo:
-        restore_now(client, settings, karl_backup)
+        restore_now(client, tree_paths, karl_backup)
 
     assert code_of(excinfo) == "restore_failed"
     assert names(client) == ["Karl", "Hedwig"]
-    assert (settings.photo_dir / PHOTO).read_bytes() == b"neues foto"
-    assert (settings.photo_dir / "2-12345678.jpg").is_file()
-    assert leftovers(settings) == []
+    assert (tree_paths.photo_dir / PHOTO).read_bytes() == b"neues foto"
+    assert (tree_paths.photo_dir / "2-12345678.jpg").is_file()
+    assert leftovers(tree_paths) == []
 
 
-def test_restore_without_photo_dir(client, make_person, settings):
+def test_restore_without_photo_dir(client, make_person, tree_paths):
     make_person("Karl")
-    backup = backup_now(client, settings)
-    restore_now(client, settings, backup)
+    backup = backup_now(client, tree_paths)
+    restore_now(client, tree_paths, backup)
     assert names(client) == ["Karl"]
-    assert list(settings.photo_dir.iterdir()) == []
+    assert list(tree_paths.photo_dir.iterdir()) == []
 
 
-def test_known_revisions_contains_current_head(client, settings):
-    connection = sqlite3.connect(settings.db_path)
+def test_known_revisions_contains_current_head(client, tree_paths):
+    connection = sqlite3.connect(tree_paths.db_path)
     head = connection.execute("SELECT version_num FROM alembic_version").fetchone()[0]
     connection.close()
     assert head in known_revisions()
 
 
-def test_failed_photo_swap_keeps_old_photos(client, settings, karl_backup, monkeypatch):
+def test_failed_photo_swap_keeps_old_photos(client, tree_paths, karl_backup, monkeypatch):
     """Scheitert das Einsetzen der neuen Fotos, kommt der alte Ordner zurück."""
-    real_rename = type(settings.photo_dir).rename
+    real_rename = type(tree_paths.photo_dir).rename
 
     def rename(self, target):
         if self.name == "photos" and self.parent.name.startswith("restore-"):
             raise PermissionError("Datei in Benutzung")
         return real_rename(self, target)
 
-    monkeypatch.setattr(type(settings.photo_dir), "rename", rename)
+    monkeypatch.setattr(type(tree_paths.photo_dir), "rename", rename)
 
     with pytest.raises(DomainError) as excinfo:
-        restore_now(client, settings, karl_backup)
+        restore_now(client, tree_paths, karl_backup)
 
     assert code_of(excinfo) == "restore_failed"
-    assert (settings.photo_dir / PHOTO).read_bytes() == b"neues foto"
+    assert (tree_paths.photo_dir / PHOTO).read_bytes() == b"neues foto"
     assert names(client) == ["Karl", "Hedwig"]
-    assert leftovers(settings) == []
+    assert leftovers(tree_paths) == []
 
 
 # --- Fremde Schema-Objekte (Sicherheitsprüfung) --------------------------------------
@@ -291,7 +294,9 @@ def test_failed_photo_swap_keeps_old_photos(client, settings, karl_backup, monke
         "ALTER TABLE person ADD COLUMN boese TEXT",
     ],
 )
-def test_unexpected_schema_objects_are_refused(client, settings, karl_backup, tmp_path, extra_sql):
+def test_unexpected_schema_objects_are_refused(
+    client, tree_paths, karl_backup, tmp_path, extra_sql
+):
     bad_db = tmp_path / "boese.db"
     with zipfile.ZipFile(karl_backup) as archive:
         bad_db.write_bytes(archive.read("stammbaum.db"))
@@ -300,12 +305,12 @@ def test_unexpected_schema_objects_are_refused(client, settings, karl_backup, tm
     connection.commit()
     connection.close()
     bad_zip = make_zip(tmp_path / "boese.zip", {"stammbaum.db": bad_db.read_bytes()})
-    backups_before = sorted(p.name for p in settings.backup_dir.iterdir())
+    backups_before = sorted(p.name for p in tree_paths.backup_dir.iterdir())
 
     with pytest.raises(DomainError, match="unerwartete") as excinfo:
-        restore_now(client, settings, bad_zip)
+        restore_now(client, tree_paths, bad_zip)
 
     assert code_of(excinfo) == "invalid_backup"
     assert names(client) == ["Karl", "Hedwig"]
-    assert sorted(p.name for p in settings.backup_dir.iterdir()) == backups_before
-    assert leftovers(settings) == []
+    assert sorted(p.name for p in tree_paths.backup_dir.iterdir()) == backups_before
+    assert leftovers(tree_paths) == []

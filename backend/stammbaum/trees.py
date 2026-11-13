@@ -14,7 +14,7 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
-from stammbaum.config import Settings
+from stammbaum.config import Settings, TreePaths
 from stammbaum.errors import DomainError, NotFoundError
 
 log = logging.getLogger(__name__)
@@ -221,3 +221,10 @@ def _backup_legacy(root: Settings) -> None:
     finally:
         engine.dispose()  # Windows: Datei muss für das Verschieben frei sein
     log.info("Sicherung vor dem Umzug: %s", path)
+
+
+def current_tree_paths(root: Settings) -> TreePaths:
+    """Pfade des Baums, den das Programm beim Start öffnen würde – für Werkzeuge ohne laufendes
+    Programm (seed, alembic von Hand). Führt dafür auch einen ausstehenden Umzug aus."""
+    migrate_legacy_layout(root)
+    return TreePaths(resolve_start_tree(root).path)

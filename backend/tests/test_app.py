@@ -12,5 +12,5 @@ def test_server_only_listens_locally():
     assert HOST == "127.0.0.1"
 
 
-def test_database_file_is_created(client, settings):
-    assert settings.db_path.exists()
+def test_database_file_is_created(client, tree_paths):
+    assert tree_paths.db_path.exists()

@@ -65,7 +65,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 
 1. [x] Ordnerverwaltung `trees.py` (rein, ohne Web/DB)
 2. [x] Einmaliger Umzug der alten Ablage
-3. [ ] `Workspace` + `TreeManager`, alle Zugriffe umstellen
+3. [x] `Workspace` + `TreeManager`, alle Zugriffe umstellen
 4. [ ] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
 5. [ ] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
 6. [ ] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
@@ -252,3 +252,11 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
   fortsetzen (keine neue Sicherung, die erste wandert mit); sonst `legacy_conflict`, nichts wird
   verschoben. Alle Ziele werden vor dem ersten Verschieben geprüft. Zusätzlich wandern
   SQLite-Begleitdateien (`-journal`, `-wal`, `-shm`) vor der Datenbank mit.
+- Schritt 3: `get_workspace` merkt sich den Baum zusätzlich in `request.state` – so liefern auch
+  direkt aufgerufene Hilfsfunktionen (`_photo_dir(request)`) denselben Baum wie die Session.
+  `app.state.engine`/`sessionmaker` gibt es bewusst nicht mehr (vergessene Stellen fallen auf).
+  Fenstertitel per `window.title` in einem Hintergrund-Thread: pywebview wartet beim Setzen bis
+  zu 15 s auf das geladene Fenster, der erste Aufruf kommt aber vor `webview.start`.
+  `trees.current_tree_paths(root)` (Umzug + Start-Baum) für `seed` und Alembic von Hand. Test-
+  Fixture `tree_paths` neben `settings` (Wurzel). Im Browser auf Datenkopie mit alter Ablage
+  geprüft: Umzug, 30 Linien, Fotos, Hintergrund, Sicherungen.

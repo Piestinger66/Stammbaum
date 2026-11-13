@@ -20,9 +20,10 @@ def _database_url() -> str:
     url = config.get_main_option("sqlalchemy.url")
     if url:
         return url
-    settings = load_settings()
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    return settings.db_url
+    # Ohne URL (alembic-Befehl von Hand): der zuletzt geöffnete Stammbaum (Plan 10).
+    from stammbaum.trees import current_tree_paths
+
+    return current_tree_paths(load_settings()).db_url
 
 
 def run_migrations_offline() -> None:

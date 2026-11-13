@@ -26,3 +26,32 @@ def test_failure_is_not_fatal():
 
 def test_without_windows_nothing_happens():
     assert set_app_user_model_id(None) is False
+
+
+def test_title_setter_does_not_block():
+    """pywebview wartet beim Setzen des Titels, bis das Fenster geladen ist. Der erste Aufruf
+    kommt aus create_app VOR webview.start – er darf den Start nicht aufhalten."""
+    import threading
+
+    from stammbaum.window import title_setter
+
+    loaded = threading.Event()
+    done = threading.Event()
+
+    class FakeWindow:
+        @property
+        def title(self):
+            return self._title
+
+        @title.setter
+        def title(self, value):
+            loaded.wait(5)  # wie pywebview: blockiert bis "geladen"
+            self._title = value
+            done.set()
+
+    window = FakeWindow()
+    title_setter(window)("Testfamilie – Stammbaum")  # kehrt sofort zurück
+    assert not done.is_set()
+    loaded.set()
+    assert done.wait(5)
+    assert window.title == "Testfamilie – Stammbaum"

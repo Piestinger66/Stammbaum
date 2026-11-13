@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.api.photos import photo_body
 from stammbaum.errors import NotFoundError
 from stammbaum.schemas import (
@@ -59,7 +59,7 @@ def delete_view(view_id: int, request: Request, session: SessionDep) -> None:
 
 
 def _photo_dir(request: Request):
-    return request.app.state.settings.photo_dir
+    return get_workspace(request).paths.photo_dir
 
 
 @router.put("/{view_id}/background")
