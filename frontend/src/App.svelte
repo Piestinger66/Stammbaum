@@ -44,6 +44,7 @@
   import { focusOf } from './lib/tree/focus';
   import { alignGroup, distributeGroup, toggleMark } from './lib/tree/group';
   import { EMPTY_LAYOUT } from './lib/tree/layout';
+  import { visibleBackground } from './lib/background';
   import {
     buildLayout,
     flip,
@@ -197,11 +198,10 @@
       showError(e);
     }
   }
-  const background = $derived(
-    currentView?.background_url
-      ? { url: currentView.background_url, opacity: currentView.background_opacity }
-      : null,
-  );
+  // Vorübergehend ausblenden (für alle Ansichten bis zum Neuladen, nicht gespeichert).
+  // Der Bildexport nimmt das sichtbare SVG – ein ausgeblendetes Bild fehlt also auch dort.
+  let backgroundShown = $state(true);
+  const background = $derived(visibleBackground(currentView, backgroundShown));
 
   function setCollapse(next: CollapseState) {
     collapse = next;
@@ -665,6 +665,8 @@
             : null}
           onbackgroundfile={uploadBackground}
           onbackgroundremove={removeBackground}
+          {backgroundShown}
+          onbackgroundshown={(shown) => (backgroundShown = shown)}
           onopacity={setOpacity}
           onclose={() => (selection = null)}
         />

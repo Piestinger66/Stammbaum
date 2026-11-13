@@ -103,6 +103,9 @@ Der jetzige Stand wird dabei ersetzt. Er wird vorher gesichert, damit du zurück
   backgroundReplace: 'Anderes Bild …',
   backgroundRemove: 'Entfernen',
   backgroundOpacity: 'Deckkraft',
+  backgroundShow: 'Hintergrundbild anzeigen',
+  backgroundShowHint:
+    'Nur vorübergehend: gilt für alle Ansichten, bis die Seite neu geladen oder das Programm neu gestartet wird. Ein ausgeblendetes Bild fehlt auch im Bildexport.',
   confirmRemoveBackground: 'Hintergrundbild dieser Ansicht entfernen?',
   groupTitle: (n: number) => `${n} Karten markiert`,
   groupClear: 'Markierung aufheben',

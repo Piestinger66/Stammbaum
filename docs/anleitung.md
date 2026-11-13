@@ -421,8 +421,11 @@ Im Panel **„Darstellung“** legst du unter **„Hintergrundbild (diese Ansich
 - Mit dem Regler **Deckkraft** (Start: 40 %) stellst du ein, wie kräftig es erscheint. Bei
   niedriger Deckkraft bleiben Karten und Linien gut lesbar.
 - **„Anderes Bild …“** ersetzt das Bild, **„Entfernen“** nimmt es nach einer Rückfrage weg.
+- **„Hintergrundbild anzeigen“** blendet das Bild **vorübergehend** aus, ohne es zu löschen. Das
+  gilt für alle Ansichten, bis du die Seite neu lädst oder das Programm neu startest; gespeichert
+  wird dabei nichts. Ausgeblendet fehlt das Bild auch im Bildexport.
 - Jede Ansicht hat ihr eigenes Bild. Eine **kopierte Ansicht** bekommt eine eigene Kopie, und beim
-  **Bildexport** ist das Hintergrundbild mit drin.
+  **Bildexport** ist das Hintergrundbild mit drin (sofern es gerade angezeigt wird).
 - Sehr große Bilder verkleinert die App auf höchstens 4096 Pixel Kantenlänge, Metadaten wie
   Aufnahmeort entfernt sie. Das Bild liegt bei den Fotos und ist deshalb in jeder Sicherung enthalten.
 

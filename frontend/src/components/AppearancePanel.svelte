@@ -29,6 +29,9 @@
     area: { width: number; height: number } | null;
     onbackgroundfile: (file: File) => void;
     onbackgroundremove: () => void;
+    /** Hintergrundbild vorübergehend aus-/einblenden (nicht gespeichert). */
+    backgroundShown: boolean;
+    onbackgroundshown: (shown: boolean) => void;
     /** Deckkraft: während des Ziehens nur anzeigen (save = false), beim Loslassen speichern. */
     onopacity: (opacity: number, save: boolean) => void;
     onclose: () => void;
@@ -43,6 +46,8 @@
     area,
     onbackgroundfile,
     onbackgroundremove,
+    backgroundShown,
+    onbackgroundshown,
     onopacity,
     onclose,
   }: Props = $props();
@@ -125,6 +130,14 @@
     {/if}
   </div>
   {#if background.url}
+    <label class="choice" title={L.backgroundShowHint}>
+      <input
+        type="checkbox"
+        checked={backgroundShown}
+        onchange={(e) => onbackgroundshown(e.currentTarget.checked)}
+      />
+      {L.backgroundShow}
+    </label>
     <label class="opacity">
       {L.backgroundOpacity}: {Math.round(background.opacity * 100)} %
       <input

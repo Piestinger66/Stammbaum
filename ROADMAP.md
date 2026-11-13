@@ -68,6 +68,46 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] Hintergrundbild (Upload; Auto-Fit, damit alle Kästchen auf dem Bild liegen)
 - [x] Bild der aktuellen Ansicht erzeugen (PNG / SVG / PDF)
 
+## Wunschliste 2026-11-13 (bewertet, in dieser Reihenfolge)
+
+Alle fünf Wünsche sind machbar, keiner ist unmöglich. Die Reihenfolge folgt den Abhängigkeiten:
+erst kleine Gewinne, dann „mehrere Stammbäume“ als Grundlage für das Testdaten-Set, die
+Seitenleiste zuletzt, weil 3 und 4 neue Menüpunkte bringen und das Menü dann nur einmal neu
+geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf mit dir.
+
+1. [x] **Hintergrundbild ausblenden** – Häkchen „Hintergrundbild anzeigen“ im Panel
+       „Darstellung“; vorübergehend für alle Ansichten bis zum Neuladen, nichts gespeichert
+       (Nutzerentscheidung). Bildexport folgt dem, was zu sehen ist.
+2. [ ] **Eigenes Programm-Icon** – *klein bis mittel, sinnvoll.* Es gibt schon
+       `assets/stammbaum.ico` für die Desktop-Verknüpfung, aber das Fenster und die Taskleiste zeigen
+       das Python-Symbol (das Fenster läuft unter `pythonw.exe`), und der Browser-Tab hat kein
+       Symbol. Machbar: Favicon für den Browser, Fenster-/Taskleistensymbol per Windows-Aufruf
+       (eigene App-ID + Symbol am Fenster setzen). Vollständig sauber (auch im Task-Manager) erst
+       mit dem Installer, der das Symbol in die `.exe` einbettet. Offen: Motiv – vorhandenes Symbol
+       übernehmen oder neu gestalten.
+3. [ ] **Mehrere Stammbäume** – *mittel bis groß, sinnvoll.* Getrennte Bäume (z. B. „Meine
+       Familie“, „Testfamilie“) mit Wechsel per Menü, „Neuer Stammbaum“, umbenennen, löschen.
+       Empfohlener Weg: je Baum ein eigener Datenordner (Datenbank, Fotos, Sicherungen) – Sicherung,
+       Wiederherstellen, Migration und Doppelstart-Schutz arbeiten schon je Ordner und lassen sich
+       wiederverwenden; Wechsel im laufenden Betrieb wie beim Wiederherstellen. Die heutigen Daten
+       werden beim ersten Start der erste Baum. Risiken: Pfade in Launcher und Fenster, welcher
+       Baum beim Start geöffnet wird.
+4. [ ] **Testdaten-Set „Testfamilie“** – *mittel, sinnvoll; setzt 3 voraus.* Ausbau von
+       `seed/testfamilie.json` (heute 20 Personen, 1890–1985, eine Adoption, eine Scheidung) zu einem
+       Set, das jede Beziehungsart abdeckt: Halbgeschwister aus zweiter Ehe, Scheidung und
+       Wiederheirat, Pflege- und Adoptivkind, Zwillinge, unbekannter Elternteil, Alleinerziehende,
+       gleichgeschlechtliches Paar, „divers“, Ahnenschwund (Ehe unter Cousins), verstorben ohne
+       Datum, alle Arten unscharfer Daten, Lebende für den Datenschutz-Filter – über 4 volle
+       Generationen. Laden per Menü als eigener Baum „Testfamilie“ (ersetzt nur diesen Baum, nie
+       deine echten Daten). Offen: die drei KI-Porträts liegen nur lokal in `data/testfotos`
+       (gitignored) – ins (private) Repo aufnehmen, damit das Set vollständig ist? Hinweis: Die
+       Frontend-Tests nutzen dieselbe Datei und müssen mitwachsen.
+5. [ ] **Seitenleiste links statt Werkzeugleiste oben** – *mittel, sinnvoll.* Die Leiste oben hat
+       inzwischen 12 Bedienelemente und wird eng. Neu: Leiste links, nach Themen gruppiert (Baum,
+       Ansicht, Gestaltung, Export/Sicherung), wegklappbar auf eine schmale Symbolleiste; der
+       Zustand bleibt gemerkt. Die Panels (Formular, Darstellung, …) bleiben rechts. Reine
+       Oberfläche, kein Backend. Offen: Symbole nur im eingeklappten Zustand oder immer.
+
 ## Phase 4 – Verteilung
 
 - [ ] GEDCOM-Import (5.5.1, später 7.0)
