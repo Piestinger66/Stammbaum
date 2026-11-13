@@ -71,14 +71,14 @@ Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 ## Phase 4 – Verteilung
 
 - [ ] GEDCOM-Import (5.5.1, später 7.0)
-- [ ] Datenschutz-Filter beim Export (lebende Personen ausblenden/anonymisieren)
+- [x] Datenschutz-Filter beim GEDCOM-Export (Lebende anonymisiert, Häkchen „verstorben“; Plan 9) – Bildexport bewusst ohne Filter
 - [ ] Natives Programmfenster (pywebview) als Standardstart
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)
 - [x] Schutz gegen doppelten Start (Sperre je Datenordner; Fenster und Server schließen sich aus)
 - [ ] Hinweis „bereits geöffnet“ erscheint hinter anderen Fenstern, trotz MB_TOPMOST/MB_SETFOREGROUND. Ideen: Fenster der laufenden Instanz nach vorne holen statt Hinweis, oder AttachThreadInput/AllowSetForegroundWindow
 - [x] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
-- [ ] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)
+- [x] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)
 - [ ] Veröffentlichung auf GitHub
 
 ## Phase 5 – Ausbau

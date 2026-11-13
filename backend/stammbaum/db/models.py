@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, String, Text
+from sqlalchemy import JSON, ForeignKey, String, Text, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from stammbaum.db.types import FuzzyDateType
@@ -27,6 +27,8 @@ class Person(Base):
     birth_place: Mapped[str | None] = mapped_column(String(200))
     death_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
     death_place: Mapped[str | None] = mapped_column(String(200))
+    # "verstorben", auch ohne bekanntes Sterbedatum – für den Datenschutz-Filter (Plan 9).
+    deceased: Mapped[bool] = mapped_column(default=False, server_default=false())
     occupation: Mapped[str | None] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)
     photo_path: Mapped[str | None] = mapped_column(String(500))  # Dateiname in data/photos

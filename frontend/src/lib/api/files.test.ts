@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { L } from '../labels.de';
-import { filenameFromHeader, saveFile, type FileDeps } from './files';
+import { exportGedcom, filenameFromHeader, gedcomQuery, saveFile, type FileDeps } from './files';
 
 describe('filenameFromHeader', () => {
   it('liest den Dateinamen aus Content-Disposition', () => {
@@ -21,11 +21,12 @@ describe('saveFile', () => {
     const calls: string[] = [];
     const deps: FileDeps = {
       nativeSaveDialog: async () => native,
-      nativeSave: async (kind) => {
-        calls.push(`native:${kind}`);
+      nativeSave: async (kind, options) => {
+        calls.push(`native:${kind}${options ? JSON.stringify(options) : ''}`);
         return { saved };
       },
-      download: async (kind) => void calls.push(`download:${kind}`),
+      download: async (kind, options) =>
+        void calls.push(`download:${kind}${options ? JSON.stringify(options) : ''}`),
     };
     return { deps, calls };
   }
@@ -45,5 +46,40 @@ describe('saveFile', () => {
   it('meldet nichts, wenn der Dialog abgebrochen wurde', async () => {
     const { deps } = fakeDeps(true, null);
     expect(await saveFile('gedcom', deps)).toBeNull();
+  });
+});
+
+describe('exportGedcom (Datenschutz-Filter)', () => {
+  function recordingDeps(native: boolean) {
+    const calls: unknown[] = [];
+    const deps: FileDeps = {
+      nativeSaveDialog: async () => native,
+      nativeSave: async (kind, options) => {
+        calls.push({ kind, options });
+        return { saved: 'x.ged' };
+      },
+      download: async (kind, options) => void calls.push({ kind, options }),
+    };
+    return { deps, calls };
+  }
+
+  it('gibt die Wahl im Browser und im Fenster weiter', async () => {
+    for (const native of [false, true]) {
+      const { deps, calls } = recordingDeps(native);
+      await exportGedcom(false, deps);
+      expect(calls).toEqual([{ kind: 'gedcom', options: { anonymizeLiving: false } }]);
+    }
+  });
+
+  it('anonymisiert standardmäßig', async () => {
+    const { deps, calls } = recordingDeps(false);
+    await exportGedcom(undefined, deps);
+    expect(calls).toEqual([{ kind: 'gedcom', options: { anonymizeLiving: true } }]);
+  });
+
+  it('baut die Abfrage für den Download', () => {
+    expect(gedcomQuery({ anonymizeLiving: false })).toBe('?anonymize_living=false');
+    expect(gedcomQuery({ anonymizeLiving: true })).toBe('?anonymize_living=true');
+    expect(gedcomQuery(undefined)).toBe('');
   });
 });

@@ -41,6 +41,7 @@ export function loadTestFamily(): Tree {
     sex: 'U',
     birth_place: null,
     death_place: null,
+    deceased: false,
     occupation: null,
     notes: null,
     ...rest,

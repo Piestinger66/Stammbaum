@@ -1,3 +1,5 @@
+from datetime import date
+
 from stammbaum.db.models import Family, FamilyChild, Person
 from stammbaum.domain.fuzzy_date import FuzzyDate, PartialDate
 from stammbaum.services.gedcom_export import export_gedcom
@@ -120,4 +122,121 @@ def test_export_endpoint(client, make_person):
     assert response.status_code == 200
     assert "attachment" in response.headers["content-disposition"]
     assert response.text.startswith("0 HEAD")
+    # Sicherer Standard: ohne Parameter werden Lebende anonymisiert.
+    assert "1 NAME Lebend /Berger/" in response.text
+    assert "Johann" not in response.text
+
+
+def test_export_endpoint_complete_on_request(client, make_person):
+    make_person("Johann", "Berger")
+    response = client.get("/api/export/gedcom", params={"anonymize_living": "false"})
     assert "1 NAME Johann /Berger/" in response.text
+
+
+def test_export_summary_counts_living(client, make_person):
+    make_person("Lena", "Berger")  # keine Daten → lebend
+    make_person("Karl", "Berger", deceased=True)
+    make_person("Anna", "Berger", birth_date={"date1": {"year": 1850}})
+    response = client.get("/api/export/gedcom/summary")
+    assert response.status_code == 200
+    assert response.json() == {"living": 1, "total": 3}
+
+
+# --- Datenschutz-Filter (Plan 9) ---
+
+TODAY = date(2026, 11, 13)
+OLD = FuzzyDate(date1=PartialDate(year=1850))
+YOUNG = FuzzyDate(date1=PartialDate(year=1990, month=5, day=4))
+
+
+def anonymized(persons, families=()):
+    return export_gedcom(persons, list(families), anonymize_living=True, today=TODAY).splitlines()
+
+
+def test_living_person_is_anonymized_but_keeps_links():
+    living = person(
+        1,
+        "Lena",
+        "Berger",
+        "F",
+        birth_name="Huber",
+        title="Dr.",
+        birth_date=YOUNG,
+        birth_place="Ried",
+        occupation="Ärztin",
+        notes="Telefon 0123\nzweite Zeile",
+        photo_path="1-abcdef12.png",
+    )
+    parents = Family(
+        id=1,
+        partner1_id=None,
+        partner2_id=None,
+        kind="unknown",
+        children=[FamilyChild(child_id=1, relation="adopted")],
+    )
+    own = Family(id=2, partner1_id=1, partner2_id=None, kind="unknown", children=[])
+    lines = anonymized([living], [parents, own])
+
+    assert block(lines, "0 @I1@ INDI") == [
+        "1 NAME Lebend /Berger/",
+        "2 SURN Berger",
+        "1 SEX F",
+        "1 FAMS @F2@",
+        "1 FAMC @F1@",
+        "2 PEDI adopted",
+    ]
+    text = "\n".join(lines)
+    for secret in ("Lena", "Huber", "Dr.", "1990", "Ried", "Ärztin", "Telefon", "zweite", "1-abc"):
+        assert secret not in text
+
+
+def test_living_person_without_surname():
+    lines = anonymized([person(1, "Lena", "", birth_date=YOUNG)])
+    assert block(lines, "0 @I1@ INDI") == ["1 NAME Lebend //", "1 SEX U"]
+
+
+def test_deceased_persons_stay_complete():
+    flagged = person(1, "Karl", "Berger", "M", deceased=True, occupation="Schmied")
+    old = person(2, "Anna", "Berger", "F", birth_date=OLD)
+    lines = anonymized([flagged, old])
+    assert "1 NAME Karl /Berger/" in lines
+    assert "1 OCCU Schmied" in lines
+    assert "1 NAME Anna /Berger/" in lines
+    assert "2 DATE 1850" in lines
+
+
+def test_family_with_living_partner_hides_details():
+    family = Family(
+        id=1,
+        partner1_id=1,
+        partner2_id=2,
+        kind="marriage",
+        marriage_date=FuzzyDate(date1=PartialDate(year=2015)),
+        marriage_place="Linz",
+        end_date=FuzzyDate(date1=PartialDate(year=2020)),
+        children=[],
+    )
+    persons = [person(1, "A", "B", "M", birth_date=OLD), person(2, "C", "B", "F", birth_date=YOUNG)]
+    assert block(anonymized(persons, [family]), "0 @F1@ FAM") == [
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "1 MARR Y",
+    ]
+
+
+def test_family_of_deceased_keeps_details():
+    family = Family(
+        id=1,
+        partner1_id=1,
+        partner2_id=None,
+        kind="marriage",
+        marriage_date=FuzzyDate(date1=PartialDate(year=1875)),
+        children=[],
+    )
+    lines = anonymized([person(1, "A", "B", "M", birth_date=OLD)], [family])
+    assert block(lines, "0 @F1@ FAM") == ["1 HUSB @I1@", "1 MARR", "2 DATE 1875"]
+
+
+def test_without_filter_living_persons_are_complete():
+    lines = export_gedcom([person(1, "Lena", "Berger", birth_date=YOUNG)], []).splitlines()
+    assert "1 NAME Lena /Berger/" in lines

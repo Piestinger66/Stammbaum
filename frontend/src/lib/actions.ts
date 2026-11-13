@@ -16,6 +16,7 @@ export function blankPerson(overrides: Partial<PersonInput> = {}): PersonInput {
     birth_place: null,
     death_date: null,
     death_place: null,
+    deceased: false,
     occupation: null,
     notes: null,
     ...overrides,
@@ -62,6 +63,19 @@ export function normalizePersonInput(input: PersonInput): PersonInput {
     result[field] = value === '' ? null : value;
   }
   return result;
+}
+
+/**
+ * Häkchen „verstorben“ im Formular: Ein Sterbedatum macht die Person ohnehin verstorben –
+ * dann angehakt und gesperrt. Gespeichert wird trotzdem nur der eigene Wert (deceased),
+ * damit nach dem Löschen des Sterbedatums wieder gilt, was angekreuzt war.
+ */
+export function deceasedCheckbox(input: Pick<PersonInput, 'deceased' | 'death_date'>): {
+  checked: boolean;
+  disabled: boolean;
+} {
+  const fromDate = input.death_date !== null;
+  return { checked: fromDate || input.deceased, disabled: fromDate };
 }
 
 export const familiesAsPartner = (tree: Tree, personId: number): Family[] =>

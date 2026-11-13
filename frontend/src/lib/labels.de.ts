@@ -52,7 +52,18 @@ export const L = {
   newPerson: 'Neue Person',
   fitView: 'Alles zeigen',
   fitViewHint: 'Zoom und Ausschnitt so einstellen, dass alle sichtbaren Karten ins Fenster passen',
-  exportGedcom: 'GEDCOM exportieren',
+  exportGedcom: 'GEDCOM exportieren …',
+  gedcomTitle: 'GEDCOM exportieren',
+  gedcomHint:
+    'Speichert den Stammbaum im Austauschformat GEDCOM 5.5.1 – für andere Ahnenprogramme oder Online-Plattformen.',
+  gedcomAnonymize: 'Lebende Personen anonymisieren',
+  gedcomLivingCount: (living: number, total: number) =>
+    `${living} von ${total} ${total === 1 ? 'Person gilt' : 'Personen gelten'} als lebend.`,
+  gedcomAnonymizeHint:
+    'Bei Lebenden fallen Vorname, Geburtsname, Titel, Daten, Orte, Beruf, Notizen und Foto weg. Nachname, Geschlecht und Verbindungen bleiben, damit der Baum zusammenhängt. Heirats- und Scheidungsdaten fehlen, wenn ein Partner lebt.',
+  gedcomCompleteHint:
+    'Achtung: Die Datei enthält alle Angaben – auch die lebender Personen. Nur für eigene Zwecke verwenden.',
+  gedcomExportButton: 'Exportieren',
   backup: 'Sicherung erstellen',
   restore: 'Wiederherstellen …',
   restoreTitle: 'Sicherung wiederherstellen',
@@ -133,6 +144,8 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   birth: 'Geburt',
   birthPlace: 'Geburtsort',
   death: 'Tod',
+  deceased: 'verstorben (Sterbedatum unbekannt)',
+  deceasedFromDate: 'Ergibt sich aus dem Sterbedatum',
   deathPlace: 'Sterbeort',
   occupation: 'Beruf',
   notes: 'Anmerkungen',

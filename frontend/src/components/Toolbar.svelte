@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createBackup, exportGedcom } from '../lib/api/files';
+  import { createBackup } from '../lib/api/files';
   import { L } from '../lib/labels.de';
   import type { ImageFormat } from '../lib/export/image';
   import type { Person, View } from '../lib/types';
@@ -16,6 +16,8 @@
     canExpandAll: boolean;
     onnewperson: () => void;
     onappearance: () => void;
+    /** Panel „GEDCOM exportieren“ mit Datenschutz-Filter öffnen (Plan 9). */
+    ongedcom: () => void;
     /** Panel „Sicherung wiederherstellen“ öffnen (Plan 8). */
     onrestore: () => void;
     onfit: () => void;
@@ -37,6 +39,7 @@
     canExpandAll,
     onnewperson,
     onappearance,
+    ongedcom,
     onrestore,
     onfit,
     onexpandall,
@@ -76,7 +79,7 @@
     <button onclick={onfit} title={L.fitViewHint}>{L.fitView}</button>
     <button onclick={onexpandall} disabled={!canExpandAll}>{L.expandAll}</button>
     <button onclick={onappearance}>{L.appearance}</button>
-    <button onclick={() => run(exportGedcom)}>{L.exportGedcom}</button>
+    <button onclick={ongedcom}>{L.exportGedcom}</button>
     <select
       aria-label={L.exportImage}
       title={L.exportImageHint}

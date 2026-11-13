@@ -34,6 +34,8 @@ export interface PersonInput {
   birth_place: string | null;
   death_date: FuzzyDate | null;
   death_place: string | null;
+  /** verstorben, auch ohne bekanntes Sterbedatum (Datenschutz-Filter) */
+  deceased: boolean;
   occupation: string | null;
   notes: string | null;
 }

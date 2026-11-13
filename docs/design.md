@@ -37,6 +37,12 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
 - **Export im MVP** (Datensicherung, kein Lock-in): GEDCOM 5.5.1, weil am breitesten unterstützt.
   7.0 folgt später.
 - **Import** erst in Phase 4.
+- **Datenschutz-Filter (Plan 9, 2026-11-13):** Der GEDCOM-Export anonymisiert Lebende
+  standardmäßig (auch die API ohne Parameter): Platzhalter „Lebend /Nachname/“ mit Geschlecht und
+  Verknüpfungen, alles andere fällt weg; Familien mit lebendem Partner ohne Heirats-/
+  Scheidungsdaten. Lebend = kein Sterbedatum, kein Häkchen „verstorben“ und spätester möglicher
+  Geburtstag höchstens 100 Jahre her (oder unbekannt) – im Zweifel geschützt. Die Regel lebt nur
+  im Backend (`domain/living.py`). Bildexport bewusst ohne Filter.
 
 ---
 
@@ -126,6 +132,8 @@ Umsetzungspläne: `docs/plans/`.
 - Vorname(n), Nachname, **Geburtsname**, Titel
 - Geschlecht: männlich / weiblich / divers / unbekannt (GEDCOM M/F/X/U)
 - Geburt: unscharfes Datum + Ort · Tod: unscharfes Datum + Ort
+- „verstorben“ (Häkchen, für Verstorbene ohne bekanntes Sterbedatum; nur für den
+  Datenschutz-Filter, keine Anzeige auf der Karte)
 - Beruf, Anmerkungen (Freitext)
 - Foto: Datei im Datenordner, in der DB nur der Dateiname (Details: Abschnitt 6, „Fotos“)
 

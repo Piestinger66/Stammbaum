@@ -4,6 +4,7 @@ import {
   addParent,
   addPartner,
   blankPerson,
+  deceasedCheckbox,
   deletePersonWithBackup,
   emptyFamily,
   familyLabel,
@@ -161,5 +162,24 @@ describe('deletePersonWithBackup', () => {
     expect(single).not.toHaveBeenCalled(); // der alte Weg ohne Sicherung
     expect(api.persons.has(karl.id)).toBe(false);
     expect(message).toBe(L.personDeleted('Karl Berger', 'test.zip'));
+  });
+});
+
+describe('deceasedCheckbox', () => {
+  const death = { qualifier: 'exact' as const, date1: { year: 1950 }, date2: null };
+
+  it('zeigt den eigenen Wert, solange kein Sterbedatum eingetragen ist', () => {
+    expect(deceasedCheckbox(blankPerson())).toEqual({ checked: false, disabled: false });
+    expect(deceasedCheckbox(blankPerson({ deceased: true }))).toEqual({
+      checked: true,
+      disabled: false,
+    });
+  });
+
+  it('ist mit Sterbedatum angehakt und gesperrt', () => {
+    expect(deceasedCheckbox(blankPerson({ death_date: death }))).toEqual({
+      checked: true,
+      disabled: true,
+    });
   });
 });

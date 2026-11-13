@@ -52,7 +52,18 @@ def test_save_gedcom_writes_to_chosen_path(window_client, make_person):
     assert response.json() == {"saved": target.name}
     assert window_client.dialog.suggested == ["stammbaum.ged"]
     content = target.read_text(encoding="utf-8")
-    assert content.startswith("0 HEAD") and "Karl" in content
+    # Standard: Lebende anonymisiert (Karl hat keine Daten → gilt als lebend).
+    assert content.startswith("0 HEAD") and "Lebend /Berger/" in content
+    assert "Karl" not in content
+
+
+def test_save_gedcom_complete_on_request(window_client):
+    window_client.post("/api/persons", json={"given_names": "Karl", "surname": "Berger"})
+    response = window_client.post(
+        "/api/files/save", json={"kind": "gedcom", "anonymize_living": False}
+    )
+    assert response.status_code == 200
+    assert "1 NAME Karl /Berger/" in window_client.dialog.target.read_text(encoding="utf-8")
 
 
 def test_save_backup_writes_zip_to_chosen_path(window_client, settings):

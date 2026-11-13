@@ -1,6 +1,7 @@
 import re
 import shutil
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from stammbaum.api.deps import SessionDep
+from stammbaum.domain.living import is_living
 from stammbaum.services.backup import create_backup
 from stammbaum.services.families import list_families
 from stammbaum.services.gedcom_export import export_gedcom
@@ -24,8 +26,10 @@ SaveDialog = Callable[[str], Path | None]
 GEDCOM_NAME = "stammbaum.ged"
 
 
-def _gedcom(session: SessionDep) -> str:
-    return export_gedcom(list_persons(session), list_families(session))
+def _gedcom(session: SessionDep, anonymize_living: bool) -> str:
+    return export_gedcom(
+        list_persons(session), list_families(session), anonymize_living=anonymize_living
+    )
 
 
 def _backup(request: Request) -> Path:
@@ -33,10 +37,24 @@ def _backup(request: Request) -> Path:
     return create_backup(request.app.state.engine, settings.backup_dir, settings.photo_dir)
 
 
+class GedcomSummary(BaseModel):
+    living: int
+    total: int
+
+
+@router.get("/export/gedcom/summary")
+def gedcom_summary(session: SessionDep) -> GedcomSummary:
+    """Wie viele Personen beim Export als lebend gelten (Anzeige im Export-Panel)."""
+    persons = list_persons(session)
+    today = date.today()
+    return GedcomSummary(living=sum(is_living(p, today) for p in persons), total=len(persons))
+
+
 @router.get("/export/gedcom")
-def export_gedcom_file(session: SessionDep) -> Response:
+def export_gedcom_file(session: SessionDep, anonymize_living: bool = True) -> Response:
+    """GEDCOM-Datei. Sicherer Standard: Lebende werden anonymisiert, wenn nichts anderes gesagt."""
     return Response(
-        content=_gedcom(session),
+        content=_gedcom(session, anonymize_living),
         media_type="text/plain; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{GEDCOM_NAME}"'},
     )
@@ -63,6 +81,7 @@ class SaveRequest(BaseModel):
     # extra=forbid: Ein mitgeschickter Pfad o. Ä. wird abgelehnt, statt still ignoriert.
     model_config = ConfigDict(extra="forbid")
     kind: Literal["gedcom", "backup"]
+    anonymize_living: bool = True  # nur für GEDCOM; sicherer Standard wie beim Download
 
 
 class SaveResult(BaseModel):
@@ -89,7 +108,7 @@ def save_file(body: SaveRequest, request: Request, session: SessionDep) -> SaveR
     if body.kind == "gedcom":
         target = dialog(GEDCOM_NAME)
         if target is not None:
-            target.write_text(_gedcom(session), encoding="utf-8")
+            target.write_text(_gedcom(session, body.anonymize_living), encoding="utf-8")
     else:
         # Wie im Browser: Die Sicherung landet immer auch in data/backups.
         backup = _backup(request)

@@ -27,6 +27,7 @@ class PersonIn(BaseModel):
     birth_place: str | None = None
     death_date: FuzzyDate | None = None
     death_place: str | None = None
+    deceased: bool = False
     occupation: str | None = None
     notes: str | None = None
 

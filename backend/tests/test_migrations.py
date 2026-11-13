@@ -56,3 +56,32 @@ def test_migration_removes_existing_empty_families(tmp_path):
     # 1 (ein Kind) und 3 (leer) weg; 2 (Geschwister) und 4 (mit Partner) bleiben.
     assert families == [2, 4]
     assert children == 0
+
+
+def test_existing_persons_are_not_deceased_after_migration(tmp_path):
+    """Bestand: Die neue Spalte deceased ist für alte Zeilen 0 (Regel entscheidet weiter)."""
+    import sqlite3
+
+    from alembic import command
+    from alembic.config import Config
+
+    from stammbaum.db.migrate import BACKEND_DIR
+
+    db = tmp_path / "alt.db"
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{db.as_posix()}")
+    command.upgrade(config, "9b6c5124a572")  # Stand vor dem Feld deceased
+
+    con = sqlite3.connect(db)
+    con.execute("INSERT INTO person (id, given_names, surname, sex) VALUES (1, 'A', '', 'U')")
+    con.commit()
+    con.close()
+
+    command.upgrade(config, "head")
+    con = sqlite3.connect(db)
+    value = con.execute("SELECT deceased FROM person WHERE id = 1").fetchone()[0]
+    con.close()
+    assert value == 0
+
+    command.downgrade(config, "9b6c5124a572")  # Rückweg funktioniert ebenfalls

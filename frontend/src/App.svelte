@@ -8,6 +8,7 @@
   import TreeView from './components/TreeView.svelte';
   import ViewsPanel from './components/ViewsPanel.svelte';
   import RestorePanel from './components/RestorePanel.svelte';
+  import GedcomPanel from './components/GedcomPanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
@@ -64,6 +65,7 @@
     | { kind: 'appearance' }
     | { kind: 'views' }
     | { kind: 'restore' }
+    | { kind: 'gedcom' }
     | { kind: 'text'; id: number }
     | null;
 
@@ -573,6 +575,7 @@
     onnewperson={() => (selection = { kind: 'new' })}
     onappearance={() => (selection = { kind: 'appearance' })}
     onrestore={() => (selection = { kind: 'restore' })}
+    ongedcom={() => (selection = { kind: 'gedcom' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -674,6 +677,10 @@
           ondelete={() => removeText(selectedText.id)}
           onclose={() => (selection = null)}
         />
+      </aside>
+    {:else if selection?.kind === 'gedcom'}
+      <aside>
+        <GedcomPanel onclose={() => (selection = null)} onnotice={showNotice} />
       </aside>
     {:else if selection?.kind === 'restore'}
       <aside>

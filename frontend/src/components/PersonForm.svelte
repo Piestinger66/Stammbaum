@@ -5,6 +5,7 @@
     addParent,
     addPartner,
     blankPerson,
+    deceasedCheckbox,
     deletePersonWithBackup,
     familiesAsPartner,
     familyLabel,
@@ -41,6 +42,7 @@
   let busy = $state(false);
   const partnerFamilies = $derived(person ? familiesAsPartner(tree, person.id) : []);
   // Vorauswahl: erste Verbindung – damit die Auswahlliste nie leer erscheint.
+  const deceased = $derived(deceasedCheckbox(form));
   let childFamilyId = $state<number | null>(untrack(() => partnerFamilies[0]?.id ?? null));
 
   function setDate(field: 'birth_date' | 'death_date', value: FuzzyDate | null | undefined) {
@@ -216,6 +218,15 @@
   <DateInput label={L.birth} value={form.birth_date} onchange={(v) => setDate('birth_date', v)} />
   <label>{L.birthPlace}<input bind:value={form.birth_place} /></label>
   <DateInput label={L.death} value={form.death_date} onchange={(v) => setDate('death_date', v)} />
+  <label class="choice" title={deceased.disabled ? L.deceasedFromDate : ''}>
+    <input
+      type="checkbox"
+      checked={deceased.checked}
+      disabled={deceased.disabled}
+      onchange={(e) => (form.deceased = e.currentTarget.checked)}
+    />
+    {L.deceased}
+  </label>
   <label>{L.deathPlace}<input bind:value={form.death_place} /></label>
   <label>{L.occupation}<input bind:value={form.occupation} /></label>
   <label>{L.notes}<textarea rows="4" bind:value={form.notes}></textarea></label>
@@ -298,6 +309,8 @@
 </form>
 
 <style>
+  label.choice { display: flex; align-items: center; gap: 0.5rem; }
+  .choice input { width: auto; }
   .photo { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.8rem; }
   .photo img, .placeholder {
     width: 120px;

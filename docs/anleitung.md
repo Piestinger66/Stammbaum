@@ -16,7 +16,7 @@ Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 | **Alles zeigen** | ganzen Baum ins Fenster einpassen | [Navigieren](#navigieren-zoomen-ausschnitt-verschieben-alles-zeigen) |
 | **Alle Zweige einblenden** | alle eingeklappten Zweige wieder zeigen | [Zweige ein- und ausblenden](#zweige-ein--und-ausblenden) |
 | **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild | [Darstellung und Farben](#darstellung-wechseln) |
-| **GEDCOM exportieren** | Daten für andere Ahnenprogramme speichern | [GEDCOM exportieren](#gedcom-exportieren) |
+| **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern, Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
 | **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
 | **Wiederherstellen …** | Sicherung zurückholen, alte Sicherungen löschen | [Wiederherstellen](#wiederherstellen-per-knopf) |
@@ -81,6 +81,11 @@ Werkzeugleiste öffnet ein leeres Formular.
 **Die Felder:** Vorname(n), Nachname, Geburtsname (z. B. Mädchenname), Titel, Geschlecht
 (männlich, weiblich, divers, unbekannt), Geburt mit Geburtsort, Tod mit Sterbeort, Beruf und
 Anmerkungen (freier Text, mehrzeilig).
+
+**„verstorben (Sterbedatum unbekannt)“** kreuzt du bei Personen an, von denen du weißt, dass sie
+gestorben sind, aber nicht wann – etwa Urgroßeltern. Das Häkchen ändert nichts an der Karte; es
+sorgt dafür, dass die Person beim [GEDCOM-Export](#gedcom-exportieren) nicht als lebend gilt.
+Ist ein Sterbedatum eingetragen, ist das Häkchen automatisch gesetzt und gesperrt.
 
 **Gespeichert wird erst mit „Speichern“** (oder Enter in einem Eingabefeld). Wer das Formular
 ohne Speichern schließt oder eine andere Karte anklickt, verliert die Eingaben. Das ist anders als
@@ -442,9 +447,10 @@ Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach 
 ## GEDCOM exportieren
 
 **GEDCOM** ist das gemeinsame Austauschformat fast aller Ahnenforschungs-Programme und -Portale
-(z. B. Ancestry, MyHeritage, FamilySearch, Gramps). **„GEDCOM exportieren“** speichert alle
-Personen und Familien als Datei `stammbaum.ged` im Format GEDCOM 5.5.1. Im Browser landet sie im
-Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
+(z. B. Ancestry, MyHeritage, FamilySearch, Gramps). **„GEDCOM exportieren …“** öffnet rechts ein
+Panel; **„Exportieren“** speichert alle Personen und Familien als Datei `stammbaum.ged` im Format
+GEDCOM 5.5.1. Im Browser landet sie im Download-Ordner, im Programmfenster fragt ein „Speichern
+unter“-Dialog nach dem Ort.
 
 - Exportiert werden **immer alle** Personen und Familien, unabhängig von Ansicht und eingeklappten
   Zweigen.
@@ -452,12 +458,42 @@ Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach 
   freie Texte, Hintergrundbilder und Fotos.
 - Grenzen des Formats: „divers“ kennt GEDCOM 5.5.1 nicht, es wird als „unbekannt“ exportiert.
   Partnerschaften ohne Ehe haben dort kein Heirats- oder Scheidungsereignis.
-- Achtung Datenschutz: Die Datei enthält auch **lebende Personen** mit allen Angaben. Vor dem
-  Weitergeben oder Hochladen also prüfen, wer sie bekommt.
 - Ein **Import** von GEDCOM-Dateien ist geplant, aber noch nicht vorhanden.
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
 gibt es die Sicherung.
+
+### Datenschutz: lebende Personen anonymisieren
+
+Im Panel ist **„Lebende Personen anonymisieren“** bei jedem Öffnen angehakt. Darunter steht, wie
+viele Personen als lebend gelten, z. B. „10 von 22 Personen gelten als lebend“.
+
+**Wer gilt als lebend?** Jede Person, bei der nichts dagegen spricht:
+
+- Mit **Sterbedatum** (auch ungefähr) oder dem Häkchen **„verstorben“** gilt sie als verstorben.
+- Sonst entscheidet das **Geburtsdatum**: Liegt der *späteste mögliche* Geburtstag mehr als
+  **100 Jahre** zurück, gilt sie als verstorben. „1925“ heißt bis 31.12.1925; „um 1925“ reicht
+  bis 1930 (die App rechnet bei „um“ mit ±5 Jahren); „nach 1950“ ist nach hinten offen.
+- **Ohne Geburts- und Sterbedatum** gilt sie als lebend – im Zweifel wird also geschützt. Bei
+  verstorbenen Vorfahren ohne Daten hilft das Häkchen „verstorben“ im Personenformular.
+
+**Was mit Lebenden passiert:** Sie bleiben als Platzhalter in der Datei, damit die Verbindungen
+stimmen (Großeltern → Platzhalter → Enkel). Statt des Namens steht dort **„Lebend“ mit
+Nachnamen**. Vorname, Geburtsname, Titel, Geburt und Tod mit Orten, Beruf, Anmerkungen und Foto
+fallen weg; Geschlecht und Familienverbindungen (auch Adoption, Pflege) bleiben. Ist ein Partner
+einer Familie lebend, fehlen auch Heirats- und Scheidungsdatum und -ort – eine Ehe bleibt nur als
+„verheiratet“ erkennbar.
+
+**Grenzen:** Nachname und Stellung im Baum können eine lebende Person trotzdem erkennbar machen
+(„das einzige Kind von …“). Anonymisiert ist die Datei, nicht unauffindbar. Für Weitergabe an
+Fremde oder Online-Plattformen ist der Filter gedacht; vollständige Daten bleiben in der App und
+in der Sicherung.
+
+**Häkchen aus:** Die Datei enthält dann **alle** Angaben, auch die Lebender. Das Panel warnt
+davor. Sinnvoll nur für eigene Zwecke, z. B. um die Daten in ein zweites Programm zu übernehmen.
+
+Der **Bildexport** (PNG/SVG/PDF) ist davon nicht betroffen: Er zeigt, was in der Ansicht zu sehen
+ist.
 
 ## Sicherung und Wiederherstellung
 

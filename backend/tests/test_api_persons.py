@@ -138,3 +138,15 @@ def test_delete_many_is_all_or_nothing(client, make_person, settings):
 def test_delete_many_validation(client):
     assert client.post("/api/persons/delete", json={"person_ids": []}).status_code == 422
     assert client.post("/api/persons/delete", json={"ids": [1]}).status_code == 422
+
+
+def test_deceased_flag_defaults_to_false_and_can_be_set(client, make_person):
+    person_id = make_person("Anna")
+    assert client.get(f"/api/persons/{person_id}").json()["deceased"] is False
+
+    body = client.put(f"/api/persons/{person_id}", json={"given_names": "Anna", "deceased": True})
+    assert body.json()["deceased"] is True
+    assert client.get(f"/api/persons/{person_id}").json()["deceased"] is True
+
+    body = client.put(f"/api/persons/{person_id}", json={"given_names": "Anna"})
+    assert body.json()["deceased"] is False

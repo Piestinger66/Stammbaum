@@ -7,6 +7,14 @@ import { imageFileName, type ImageFormat } from '../export/image';
 
 export type FileKind = 'gedcom' | 'backup';
 
+/** Nur für GEDCOM: Lebende anonymisieren (Plan 9). Fehlt die Angabe, anonymisiert das Backend. */
+export interface SaveOptions {
+  anonymizeLiving: boolean;
+}
+
+export const gedcomQuery = (options: SaveOptions | undefined): string =>
+  options ? `?anonymize_living=${options.anonymizeLiving}` : '';
+
 export function filenameFromHeader(header: string | null): string | null {
   const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
   return match ? match[1] : null;
@@ -17,9 +25,9 @@ const DOWNLOADS: Record<FileKind, { path: string; method: 'GET' | 'POST'; fallba
   backup: { path: '/backup', method: 'POST', fallback: 'stammbaum-sicherung.zip' },
 };
 
-async function download(kind: FileKind) {
+async function download(kind: FileKind, options?: SaveOptions) {
   const { path, method, fallback } = DOWNLOADS[kind];
-  const response = await fetch(`/api${path}`, { method });
+  const response = await fetch(`/api${path}${gedcomQuery(options)}`, { method });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
@@ -34,8 +42,8 @@ async function download(kind: FileKind) {
 
 export interface FileDeps {
   nativeSaveDialog(): Promise<boolean>;
-  nativeSave(kind: FileKind): Promise<{ saved: string | null }>;
-  download(kind: FileKind): Promise<void>;
+  nativeSave(kind: FileKind, options?: SaveOptions): Promise<{ saved: string | null }>;
+  download(kind: FileKind, options?: SaveOptions): Promise<void>;
 }
 
 // Die Umgebung ändert sich zur Laufzeit nicht → nur einmal fragen.
@@ -46,21 +54,30 @@ const browserDeps: FileDeps = {
     (capabilities ??= request<{ native_save_dialog: boolean }>('GET', '/capabilities').then(
       (c) => c.native_save_dialog,
     )),
-  nativeSave: (kind) => request('POST', '/files/save', { kind }),
+  nativeSave: (kind, options) =>
+    request('POST', '/files/save', options ? { kind, anonymize_living: options.anonymizeLiving } : { kind }),
   download,
 };
 
 /** Speichert Export/Sicherung. Liefert eine Meldung für den Nutzer oder null (nichts zu sagen). */
-export async function saveFile(kind: FileKind, deps: FileDeps = browserDeps): Promise<string | null> {
+export async function saveFile(
+  kind: FileKind,
+  deps: FileDeps = browserDeps,
+  options?: SaveOptions,
+): Promise<string | null> {
   if (!(await deps.nativeSaveDialog())) {
-    await deps.download(kind); // der Browser zeigt den Download selbst an
+    await deps.download(kind, options); // der Browser zeigt den Download selbst an
     return null;
   }
-  const { saved } = await deps.nativeSave(kind);
+  const { saved } = await deps.nativeSave(kind, options);
   return saved === null ? null : L.savedAs(saved); // null = im Dialog abgebrochen
 }
 
-export const exportGedcom = () => saveFile('gedcom');
+export const exportGedcom = (anonymizeLiving = true, deps: FileDeps = browserDeps) =>
+  saveFile('gedcom', deps, { anonymizeLiving });
+
+export const gedcomSummary = (): Promise<{ living: number; total: number }> =>
+  request('GET', '/export/gedcom/summary');
 export const createBackup = () => saveFile('backup');
 
 // --- Bild der Ansicht (Plan 6, Schritt 6): Inhalt entsteht im Frontend ---
