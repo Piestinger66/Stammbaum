@@ -92,7 +92,8 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        (wechseln, neu, aus Sicherung anlegen, umbenennen, löschen mit Sicherung + Papierkorb),
        Start mit dem zuletzt geöffneten Baum, Baumname in Titelleiste und Browser-Tab, einmaliger
        Umzug der alten Ablage. Offen: Fenstertitel im echten Programmfenster bestätigen.
-4. [ ] **Testdaten-Set „Testfamilie“** – *mittel, sinnvoll; setzt 3 voraus.* Ausbau von
+4. [ ] **Testdaten-Set „Testfamilie“** – Entwurf abgestimmt, Umsetzung nach
+       `docs/plans/2026-11-13-plan11-testfamilie.md`. *Mittel, sinnvoll; setzt 3 voraus.* Ausbau von
        `seed/testfamilie.json` (heute 20 Personen, 1890–1985, eine Adoption, eine Scheidung) zu einem
        Set, das jede Beziehungsart abdeckt: Halbgeschwister aus zweiter Ehe, Scheidung und
        Wiederheirat, Pflege- und Adoptivkind, Zwillinge, unbekannter Elternteil, Alleinerziehende,
@@ -107,6 +108,21 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        Ansicht, Gestaltung, Export/Sicherung), wegklappbar auf eine schmale Symbolleiste; der
        Zustand bleibt gemerkt. Die Panels (Formular, Darstellung, …) bleiben rechts. Reine
        Oberfläche, kein Backend. Offen: Symbole nur im eingeklappten Zustand oder immer.
+6. [ ] **Ordnername folgt dem Baumnamen** (Nachtrag 2026-11-13) – *klein bis mittel, machbar.*
+       Heute ändert Umbenennen nur `baum.json` (Plan-10-Entscheidung: robust gegen gesperrte
+       Dateien). Ein geöffneter Baum lässt sich unter Windows nicht umbenennen, weil die Datenbank
+       offen ist. Lösung: Ordner sofort umbenennen, wenn der Baum nicht geöffnet ist; beim geöffneten
+       Baum den neuen Ordnernamen vormerken und vor dem nächsten Öffnen (Start oder Wechsel)
+       nachziehen. Mit dem Ordnernamen ändert sich die Baum-ID – `programm.json` muss mitziehen.
+       Kennung am Ende (`-3f9a`) bleibt, damit gleiche Namen nach Löschen/Neuanlegen nie kollidieren.
+7. [ ] **Dateiauswahl startet im Datenordner** (Nachtrag 2026-11-13) – *klein, nur im
+       Programmfenster.* Bei „Aus Sicherung anlegen“ und „Wiederherstellen → Andere Datei wählen“
+       soll der Dateidialog gleich im Datenordner starten. Im **Programmfenster** geht das über den
+       nativen Öffnen-Dialog von pywebview (wie beim Speichern schon umgesetzt). Im **Browser** ist es
+       nicht möglich: Browser erlauben einer Webseite aus Sicherheitsgründen nicht, den Startordner
+       der Dateiauswahl vorzugeben. Vorschlag Startordner: „Aus Sicherung anlegen“ →
+       `data/geloeschte-baeume` (dort liegen die Sicherungen gelöschter Bäume), sonst `data/baeume`;
+       „Andere Datei wählen“ beim Wiederherstellen → `backups` des geöffneten Baums.
 
 ## Phase 4 – Verteilung
 
