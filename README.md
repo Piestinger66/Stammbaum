@@ -43,8 +43,11 @@ Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`):
 `stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen) und `photos/` (Fotos).
 „Sicherung erstellen“ legt ein ZIP mit beidem in `data/backups/` ab und bietet es zum
-Herunterladen an (im Programmfenster: „Speichern unter“-Dialog). Zum Wiederherstellen das ZIP
-bei gestopptem Server in `data/` entpacken.
+Herunterladen an (im Programmfenster: „Speichern unter“-Dialog). Vor jedem Löschen von Personen
+und vor jedem Wiederherstellen sichert die App automatisch (Anlass im Dateinamen).
+„Wiederherstellen …“ holt eine Sicherung aus `data/backups` oder eine andere ZIP-Datei im
+laufenden Betrieb zurück – geprüft, ganz oder gar nicht, mit Sicherheitskopie des vorherigen
+Stands. Details und der Notweg von Hand: [docs/anleitung.md](docs/anleitung.md#sicherung-und-wiederherstellung).
 
 ## Bekannte Grenzen
 

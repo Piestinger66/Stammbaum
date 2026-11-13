@@ -50,7 +50,7 @@ alte `.db`-Sicherungen aus Plan 1 (werden nicht gelistet).
 3. [x] Wiederherstellen, Teil 2: Migrieren, Sicherheitskopie, Tausch mit Rücksprung (Backend)
 4. [x] Endpunkte: Liste, Wiederherstellen (Name / Hochladen), Löschen
 5. [x] Oberfläche: `lib/backups.ts`, `RestorePanel`, Werkzeugleiste, Browser-Prüfung
-6. [ ] Doku: Anleitung (Wiederherstellen per Knopf), README, ROADMAP, Abweichungen
+6. [x] Doku: Anleitung (Wiederherstellen per Knopf), README, ROADMAP, Abweichungen
 
 ---
 
@@ -147,3 +147,5 @@ Tests `tests/test_backup.py`.
   Personen, Sicherheitskopie mit 21 erscheint, Seite neu geladen, Fotos erreichbar), ungültige
   Datei hochgeladen (Meldung „kein ZIP-Archiv“, Daten unverändert), Sicherung gelöscht. Einziger
   Konsoleneintrag: die erwartete 422-Antwort auf die ungültige Datei.
+- **Schritt 6:** Anleitung zusätzlich um eine Zeile in der Werkzeugleisten-Tabelle ergänzt;
+  Hinweis aufgenommen, dass die App Sicherungen nie selbst löscht. Plan 8 abgeschlossen.

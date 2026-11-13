@@ -19,6 +19,7 @@ Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 | **GEDCOM exportieren** | Daten für andere Ahnenprogramme speichern | [GEDCOM exportieren](#gedcom-exportieren) |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
 | **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
+| **Wiederherstellen …** | Sicherung zurückholen, alte Sicherungen löschen | [Wiederherstellen](#wiederherstellen-per-knopf) |
 
 ---
 
@@ -468,18 +469,56 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
   an bzw. das Programmfenster fragt, wohin sie gespeichert werden soll.
 - Der Ordner `data/backups` liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
   eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
-- Die App legt auch **von selbst** Sicherungen an, und zwar vor jedem Löschen von Personen, ob
-  einzeln im Formular oder mehrere markierte auf einmal. Jede Sicherung enthält alle Fotos und
-  braucht entsprechend Platz (derzeit einige MB); alte Sicherungen in `data/backups` darfst du
-  von Hand löschen.
+- Die App legt auch **von selbst** Sicherungen an: vor jedem Löschen von Personen (einzeln im
+  Formular oder mehrere markierte auf einmal) und vor jedem Wiederherstellen. Der Anlass steht
+  im Dateinamen, z. B. `stammbaum-20261112-174903-vor-loeschen.zip`.
+- Jede Sicherung enthält alle Fotos und braucht entsprechend Platz (derzeit einige MB). Alte
+  Sicherungen löschst du im Panel „Wiederherstellen …“ (siehe unten). Die App löscht **nie** von
+  selbst eine Sicherung.
 
-**Wiederherstellen** (es gibt dafür noch keinen Knopf):
+### Wiederherstellen per Knopf
+
+**„Wiederherstellen …“** in der Werkzeugleiste öffnet rechts ein Panel mit allen Sicherungen aus
+`data/backups`, die neueste oben. Je Eintrag siehst du Datum und Uhrzeit, den Anlass (von Hand
+erstellt, vor dem Löschen, vor dem Wiederherstellen, vor dem Zurücksetzen), die Zahl der Personen
+und die Dateigröße. Steht statt der Personenzahl **„beschädigt“**, lässt sich die Datei nicht
+lesen und taugt nicht zum Wiederherstellen.
+
+- **Wiederherstellen** am Eintrag: Nach einer Rückfrage mit dem Datum wird der Stand dieser
+  Sicherung zurückgeholt – Personen, Familien, Ansichten, Farben **und** Fotos. Danach lädt die
+  Seite neu.
+- **Andere Datei wählen …**: dasselbe für ein ZIP, das nicht in `data/backups` liegt, z. B. vom
+  USB-Stick oder aus der Cloud.
+- **Löschen** am Eintrag: entfernt die Sicherungsdatei nach einer Rückfrage endgültig.
+
+**Der Weg zurück:** Vor jedem Wiederherstellen sichert die App den aktuellen Stand als
+`…-vor-wiederherstellen.zip`. Die Meldung nach dem Wiederherstellen nennt den Namen. War es die
+falsche Sicherung, stellst du einfach diese Datei wieder her und bist genau dort, wo du vorher
+warst.
+
+**Was die App vorher prüft** – scheitert eine Prüfung, kommt eine Meldung und es ändert sich
+**nichts**:
+
+- Ist es überhaupt eine Stammbaum-Sicherung (ZIP mit lesbarer Stammbaum-Datenbank)?
+- Stammt sie aus einer **älteren** Programmversion, wird sie automatisch auf den heutigen Stand
+  gebracht. Stammt sie aus einer **neueren** Version, lehnt die App sie ab.
+- Dateien mit verdächtigen Pfaden oder ungewöhnlicher Größe sowie Datenbanken mit fremden
+  Bestandteilen werden abgelehnt. So kann eine untergeschobene Datei keinen Schaden anrichten.
+
+Das Wiederherstellen geschieht **ganz oder gar nicht**: Geht mitten drin etwas schief, bleiben
+Daten und Fotos so, wie sie vorher waren.
+
+Alles, was nach der gewählten Sicherung eingegeben wurde, ist danach nicht mehr zu sehen (es
+steckt aber in der automatischen Sicherung davor). Vor größeren Umbauten lohnt sich trotzdem eine
+eigene Sicherung.
+
+### Notweg: Wiederherstellen von Hand
+
+Nur nötig, wenn das Programm gar nicht mehr startet:
 
 1. Den Stammbaum **schließen**. Läuft er noch, ist die Datenbank gesperrt.
 2. Zur Vorsicht den aktuellen Ordner `data` kopieren, falls doch noch etwas daraus gebraucht wird.
 3. Die ZIP-Datei in den Ordner `data` entpacken und dabei `stammbaum.db` und den Ordner
    `photos` **ersetzen**.
-4. Den Stammbaum wieder starten.
-
-Alles, was nach dieser Sicherung eingegeben wurde, ist danach weg. Deshalb lohnt es sich, vor
-größeren Umbauten eine Sicherung zu erstellen.
+4. Den Stammbaum wieder starten. Eine Sicherung aus einer älteren Programmversion wird beim Start
+   automatisch auf den heutigen Stand gebracht.
