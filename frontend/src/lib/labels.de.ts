@@ -92,6 +92,9 @@ Der jetzige Stand wird dabei ersetzt. Er wird vorher gesichert, damit du zurück
     'vor-loeschen': 'vor dem Löschen',
     'vor-wiederherstellen': 'vor dem Wiederherstellen',
     'vor-zuruecksetzen': 'vor dem Zurücksetzen',
+    'vor-umzug': 'vor dem Umzug in den Baumordner',
+    'vor-testfamilie': 'vor dem Laden der Testfamilie',
+    'vor-reparatur': 'vor einer Reparatur',
   },
   exportImage: 'Bild exportieren …',
   background: 'Hintergrundbild (diese Ansicht)',
@@ -295,4 +298,10 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   treeDeleted: (name: string) =>
     `„${name}“ wurde gelöscht. Die Sicherung liegt im Ordner „geloeschte-baeume“.`,
   treeWorking: 'Einen Moment …',
+  // Testfamilie (Plan 11)
+  testfamilyLoad: 'Testfamilie laden …',
+  testfamilyNew:
+    'Testfamilie laden? Es entsteht ein neuer Stammbaum „Testfamilie“ mit 31 Personen zum Ausprobieren. Ihre anderen Stammbäume bleiben unverändert.',
+  testfamilyReplace:
+    'Testfamilie neu laden? Der vorhandene Stammbaum „Testfamilie“ wird durch den Ausgangsstand ersetzt – Ihre Änderungen darin gehen verloren (vorher entsteht eine Sicherung). Andere Stammbäume bleiben unverändert.',
 } as const;

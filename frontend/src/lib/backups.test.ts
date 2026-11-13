@@ -13,6 +13,10 @@ describe('Anzeige einer Sicherung', () => {
     expect(reasonLabel('vor-loeschen')).toBe(L.backupReasons['vor-loeschen']);
     expect(reasonLabel('vor-wiederherstellen')).toBe(L.backupReasons['vor-wiederherstellen']);
     expect(reasonLabel('vor-zuruecksetzen')).toBe(L.backupReasons['vor-zuruecksetzen']);
+    // Anlässe aus Plan 10/11 und der Reparatur vom 2026-11-13
+    expect(reasonLabel('vor-umzug')).toBe('vor dem Umzug in den Baumordner');
+    expect(reasonLabel('vor-testfamilie')).toBe('vor dem Laden der Testfamilie');
+    expect(reasonLabel('vor-reparatur')).toBe('vor einer Reparatur');
     expect(reasonLabel('etwas-neues')).toBe('etwas neues'); // unbekannt: lesbar statt leer
   });
 

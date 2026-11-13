@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { L } from './labels.de';
-import { checkTreeName, currentTree, pageTitle, type TreeInfo } from './trees';
+import { checkTreeName, currentTree, pageTitle, testfamilyQuestion, type TreeInfo } from './trees';
 
 const trees: TreeInfo[] = [
   { id: 'meine-familie-3f9a', name: 'Meine Familie', current: true },
@@ -45,5 +45,19 @@ describe('geöffneter Baum und Seitentitel', () => {
   it('Titel nennt den Baum zuerst (Taskleiste, Browser-Tab)', () => {
     expect(pageTitle('Testfamilie')).toBe('Testfamilie – Stammbaum');
     expect(pageTitle(undefined)).toBe('Stammbaum');
+  });
+});
+
+describe('Rückfrage vor „Testfamilie laden“', () => {
+  it('ohne Baum „Testfamilie“: wird neu angelegt', () => {
+    expect(testfamilyQuestion(trees.filter((t) => t.name !== 'Testfamilie'))).toBe(
+      L.testfamilyNew,
+    );
+  });
+
+  it('mit Baum „Testfamilie“ (auch andere Schreibweise): wird ersetzt', () => {
+    expect(testfamilyQuestion(trees)).toBe(L.testfamilyReplace);
+    const lower = [{ id: 'x', name: 'testfamilie', current: false }];
+    expect(testfamilyQuestion(lower)).toBe(L.testfamilyReplace);
   });
 });

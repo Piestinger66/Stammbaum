@@ -7,8 +7,10 @@
     trees: TreeInfo[];
     onopen: (tree: TreeInfo) => void;
     onaction: (action: TreeAction) => void;
+    /** „Testfamilie laden …“ (Plan 11) */
+    ontestfamily: () => void;
   }
-  let { trees, onopen, onaction }: Props = $props();
+  let { trees, onopen, onaction, ontestfamily }: Props = $props();
 
   let open = $state(false);
   let root = $state<HTMLElement>();
@@ -59,6 +61,7 @@
       <button role="menuitem" onclick={() => choose(() => onaction('backup'))}>
         {L.treeFromBackup}
       </button>
+      <button role="menuitem" onclick={() => choose(ontestfamily)}>{L.testfamilyLoad}</button>
       <button role="menuitem" onclick={() => choose(() => onaction('rename'))}>
         {L.treeRename}
       </button>

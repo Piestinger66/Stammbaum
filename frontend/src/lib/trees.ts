@@ -12,6 +12,9 @@ export interface TreeInfo {
 /** Menüpunkte unter dem Baumnamen; jeder öffnet das Panel in seinem Modus. */
 export type TreeAction = 'new' | 'backup' | 'rename' | 'delete';
 
+/** Nur ein Baum mit diesem Namen wird von „Testfamilie laden“ ersetzt (wie trees.py). */
+export const TEST_TREE_NAME = 'Testfamilie';
+
 /** Gleiche Grenze wie im Backend (trees.MAX_NAME_LENGTH). */
 export const MAX_TREE_NAME = 60;
 
@@ -36,3 +39,11 @@ export const currentTree = (trees: TreeInfo[]): TreeInfo | undefined =>
 /** Browser-Tab und (über das Backend) Fenstertitel: Baumname zuerst. */
 export const pageTitle = (name: string | undefined): string =>
   name ? `${name} – ${L.appTitle}` : L.appTitle;
+
+/** Rückfrage vor „Testfamilie laden“: neu anlegen oder vorhandene „Testfamilie“ ersetzen.
+ *  Schreibweise egal – wie im Backend (casefold). */
+export function testfamilyQuestion(trees: TreeInfo[]): string {
+  const key = TEST_TREE_NAME.toLocaleLowerCase('de');
+  const exists = trees.some((t) => t.name.toLocaleLowerCase('de') === key);
+  return exists ? L.testfamilyReplace : L.testfamilyNew;
+}

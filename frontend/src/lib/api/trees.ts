@@ -20,6 +20,9 @@ export const openTree = (id: string): Promise<TreeInfo> =>
 export const deleteTree = (id: string, name: string): Promise<void> =>
   request('POST', `/trees/${encodeURIComponent(id)}/delete`, { name });
 
+/** Testfamilie laden und öffnen; ersetzt nur einen vorhandenen Baum „Testfamilie“. */
+export const loadTestfamily = (): Promise<TreeInfo> => request('POST', '/trees/testfamily');
+
 /** Neuer Baum aus einer Sicherungsdatei – roher Body wie beim Wiederherstellen. */
 export async function createTreeFromFile(name: string, file: Blob): Promise<TreeInfo> {
   const response = await fetch(`/api/trees/from-backup?name=${encodeURIComponent(name)}`, {

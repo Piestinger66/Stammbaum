@@ -13,6 +13,7 @@
     trees: TreeInfo[];
     onopentree: (tree: TreeInfo) => void;
     ontreeaction: (action: TreeAction) => void;
+    ontestfamily: () => void;
     views: View[];
     viewId: number | null;
     onselectview: (id: number) => void;
@@ -39,6 +40,7 @@
     trees,
     onopentree,
     ontreeaction,
+    ontestfamily,
     views,
     viewId,
     onselectview,
@@ -69,7 +71,7 @@
 </script>
 
 <header class="toolbar">
-  <TreeMenu {trees} onopen={onopentree} onaction={ontreeaction} />
+  <TreeMenu {trees} onopen={onopentree} onaction={ontreeaction} {ontestfamily} />
   <SearchBox {persons} onpick={onsearchpick} shortcut />
   <div class="actions">
     <select

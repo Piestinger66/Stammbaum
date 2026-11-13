@@ -11,8 +11,14 @@
   import GedcomPanel from './components/GedcomPanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
   import TreePanel from './components/TreePanel.svelte';
-  import { listTrees, openTree } from './lib/api/trees';
-  import { currentTree, pageTitle, type TreeAction, type TreeInfo } from './lib/trees';
+  import { listTrees, loadTestfamily, openTree } from './lib/api/trees';
+  import {
+    currentTree,
+    pageTitle,
+    testfamilyQuestion,
+    type TreeAction,
+    type TreeInfo,
+  } from './lib/trees';
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
   import { saveImage } from './lib/api/files';
@@ -508,6 +514,18 @@
     }
   }
 
+  // Testfamilie (Plan 11): nach Rückfrage laden, danach ist sie geöffnet → neu laden.
+  async function openTestfamily() {
+    if (!confirm(testfamilyQuestion(trees))) return;
+    showNotice(L.treeWorking);
+    try {
+      await loadTestfamily();
+      location.reload();
+    } catch (e) {
+      showError(e);
+    }
+  }
+
   onMount(() => {
     reload();
     loadTrees().catch(showError);
@@ -591,6 +609,7 @@
     {trees}
     onopentree={switchTree}
     ontreeaction={(mode) => (selection = { kind: 'trees', mode })}
+    ontestfamily={openTestfamily}
     {views}
     {viewId}
     onselectview={selectView}

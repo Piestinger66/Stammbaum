@@ -65,7 +65,7 @@ Ausschnitt im Bild bleibt. Ablage `seed/fotos/karl.jpg`, `hedwig.jpg`, `lena.jpg
 1. [x] Fotos verkleinern und `seed/fotos/` anlegen; `load_seed` lernt Fotos mit Ausschnitt
 2. [x] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
 3. [x] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
-4. [ ] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
+4. [x] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
 5. [ ] Doku: Anleitung, ROADMAP, Abweichungen
 
 ---
@@ -155,3 +155,10 @@ ins Repo), `backend/stammbaum/seed.py`, `backend/tests/test_seed.py`.
   bleibt `restore_failed`. Zusätzlicher Fall: Baum „Testfamilie“ angelegt, aber nie geöffnet
   (keine Datenbank) → Dateien werden hineingeschoben. Ein vorhandener, nicht geöffneter Baum
   wird vor dem Ersetzen per `upgrade_to_head` auf das aktuelle Schema gebracht.
+- Schritt 4: Menüpunkt „Testfamilie laden …“ unter „Aus Sicherung anlegen …“; Rückfragetext
+  aus `lib/trees.testfamilyQuestion` (neu / ersetzt). Zusätzlich lesbare Anlässe für
+  `vor-umzug` und `vor-reparatur` (fehlten seit Plan 10 bzw. der Reparatur). Neue Layout-Tests
+  für Ahnenschwund liefen schon in Schritt 2 mit (bekannte Lücke). Browser auf Datenkopie:
+  neu laden (31 Personen, 45 Linien, 3 Fotos mit Ausschnitt, 5 Generationen), bei geöffneter
+  Testfamilie ersetzen (eigene Person weg, Sicherung `vor-testfamilie`), andere Bäume
+  unverändert (je 22 Personen, 13 Kinder). `confirm` dafür per Skript beantwortet.
