@@ -39,12 +39,22 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = make_engine(_database_url())
     with engine.connect() as connection:
+        # Fremdschlüssel während der Migration AUS: Ein Tabellen-Neuaufbau (batch) löscht die
+        # alte Tabelle per DROP TABLE – bei eingeschalteten Fremdschlüsseln löst das die
+        # ON-DELETE-Regeln aus (Kinder, Positionen weg; Partner NULL). Regression 2026-11-13.
+        # Das PRAGMA wirkt nur außerhalb einer Transaktion, daher vor begin_transaction.
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
         # render_as_batch: SQLite kann Spalten nur per Tabellen-Neuaufbau ändern.
         context.configure(
             connection=connection, target_metadata=target_metadata, render_as_batch=True
         )
         with context.begin_transaction():
             context.run_migrations()
+            # Ohne Fremdschlüssel prüft niemand die Verweise – also hier, bevor bestätigt wird.
+            broken = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+            if broken:
+                raise RuntimeError(f"Migration hinterlässt ungültige Verweise: {broken[:5]}")
     engine.dispose()
 
 

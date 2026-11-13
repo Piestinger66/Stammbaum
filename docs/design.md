@@ -115,6 +115,14 @@ Umsetzungspläne: `docs/plans/`.
 
 `domain/` hängt weder von Datenbank noch Web ab und ist dadurch isoliert testbar.
 
+**Migrationen und Fremdschlüssel (seit 2026-11-13):** Die App schaltet `PRAGMA foreign_keys`
+pro Verbindung ein, damit `ON DELETE` greift. Migrationen laufen dagegen **ohne**
+Fremdschlüssel (`migrations/env.py`): SQLite ändert Spalten oft per Tabellen-Neuaufbau
+(kopieren, alte Tabelle mit `DROP TABLE` löschen, umbenennen), und dieses `DROP TABLE` würde
+sonst die Löschregeln auslösen. Genau das ist mit der Migration `495e7ac3419e` passiert: Kinder-
+Zuordnungen und Kartenpositionen waren weg, Partner leer. Nach jeder Migration prüft
+`PRAGMA foreign_key_check` die Verweise; der Test `test_migrations_keep_linked_rows` sichert das ab.
+
 ### Datenfluss
 
 1. Frontend lädt `GET /api/tree` – alle Personen und Familien in einem Aufruf.
