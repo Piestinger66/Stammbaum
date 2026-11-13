@@ -62,7 +62,7 @@ Ausschnitt im Bild bleibt. Ablage `seed/fotos/karl.jpg`, `hedwig.jpg`, `lena.jpg
 
 ## Schritte
 
-1. [ ] Fotos verkleinern und `seed/fotos/` anlegen; `load_seed` lernt Fotos mit Ausschnitt
+1. [x] Fotos verkleinern und `seed/fotos/` anlegen; `load_seed` lernt Fotos mit Ausschnitt
 2. [ ] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
 3. [ ] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
 4. [ ] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
@@ -136,4 +136,8 @@ ins Repo), `backend/stammbaum/seed.py`, `backend/tests/test_seed.py`.
 
 ## Abweichungen
 
-(während der Umsetzung ergänzen)
+- Schritt 1: Gespeicherte Fotos haben Originalgröße (2816 × 1536) – der Ausschnitt aus den
+  echten Daten bezieht sich also auf die Originale, Umrechnung mit `f = 1200 / 2816` stimmt.
+  Ergebnis: Karl 485/43/256, Hedwig 414/59/376, Lena 524/28/252; zusammen 231 KB (statt
+  7,8 MB). Fotos bekommen nur p05, p07, p20 ein neues Feld `photo`, sonst bleiben sie gleich.
+  `load_seed` liest Fotos nur aus dem Seed-Ordner (Pfad außerhalb → `ValueError`).

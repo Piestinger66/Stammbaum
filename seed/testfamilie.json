@@ -17,13 +17,15 @@
     {"key": "p05", "given_names": "Karl", "surname": "Berger", "sex": "M",
      "birth_date": {"date1": {"year": 1919, "month": 5, "day": 2}}, "birth_place": "Hollenbach",
      "death_date": {"date1": {"year": 1988, "month": 9, "day": 30}}, "death_place": "Augsburg",
-     "occupation": "Tischlermeister"},
+     "occupation": "Tischlermeister",
+     "photo": {"file": "fotos/karl.jpg", "crop": {"left": 485, "top": 43, "size": 256}}},
     {"key": "p06", "given_names": "Elisabeth", "surname": "Berger", "sex": "F",
      "birth_date": {"date1": {"year": 1921, "month": 1, "day": 15}}, "birth_place": "Hollenbach",
      "death_date": {"date1": {"year": 2003}}, "occupation": "Verkäuferin"},
     {"key": "p07", "given_names": "Hedwig", "surname": "Berger", "birth_name": "Lindner", "sex": "F",
      "birth_date": {"date1": {"year": 1922, "month": 4, "day": 9}}, "birth_place": "Steinach",
-     "death_date": {"date1": {"year": 1950, "month": 12, "day": 1}}, "death_place": "Augsburg"},
+     "death_date": {"date1": {"year": 1950, "month": 12, "day": 1}}, "death_place": "Augsburg",
+     "photo": {"file": "fotos/hedwig.jpg", "crop": {"left": 414, "top": 59, "size": 376}}},
     {"key": "p08", "given_names": "Rosa", "surname": "Berger", "birth_name": "Krämer", "sex": "F",
      "birth_date": {"qualifier": "after", "date1": {"year": 1924}},
      "death_date": {"date1": {"year": 2010, "month": 6, "day": 18}}, "death_place": "Augsburg",
@@ -64,7 +66,8 @@
      "occupation": "Informatiker", "notes": "Im Alter von zwei Jahren adoptiert."},
     {"key": "p20", "given_names": "Lena", "surname": "Berger", "sex": "F",
      "birth_date": {"date1": {"year": 1985, "month": 5, "day": 30}},
-     "occupation": "Grafikdesignerin", "notes": "Mutter unbekannt."}
+     "occupation": "Grafikdesignerin", "notes": "Mutter unbekannt.",
+     "photo": {"file": "fotos/lena.jpg", "crop": {"left": 524, "top": 28, "size": 252}}}
   ],
   "families": [
     {"partner1": "p01", "partner2": "p02", "kind": "marriage",

@@ -67,7 +67,7 @@ def test_main_refuses_to_overwrite_and_backs_up_on_reset(tmp_path, monkeypatch):
 
     paths = current_tree_paths(Settings(data_dir=tmp_path))
     photo = paths.photo_dir / "1-abcdef12.jpg"
-    photo.parent.mkdir()
+    photo.parent.mkdir(exist_ok=True)  # Testfamilie bringt seit Plan 11 Fotos mit
     photo.write_bytes(b"bild")
     assert main(["--reset"]) == 0
     backups = list(paths.backup_dir.glob("stammbaum-*.zip"))
@@ -75,3 +75,61 @@ def test_main_refuses_to_overwrite_and_backs_up_on_reset(tmp_path, monkeypatch):
     with zipfile.ZipFile(backups[0]) as archive:
         assert "photos/1-abcdef12.jpg" in archive.namelist()  # erst gesichert …
     assert not photo.exists()  # … dann entfernt (gehörte zu den alten Personen)
+
+
+# --- Fotos mit Bildausschnitt (Plan 11, Schritt 1) -----------------------------------------
+
+
+def _by_name(session):
+    return {p.given_names: p for p in list_persons(session)}
+
+
+def test_photos_with_crop_are_loaded(session, tree_paths):
+    data = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+    load_seed(session, data, base_dir=SEED_FILE.parent, photo_dir=tree_paths.photo_dir)
+    persons = _by_name(session)
+    expected = {
+        entry["given_names"]: entry["photo"]["crop"]
+        for entry in data["persons"]
+        if "photo" in entry
+    }
+    assert set(expected) == {"Karl", "Hedwig", "Lena"}
+    for name, crop in expected.items():
+        person = persons[name]
+        assert (tree_paths.photo_dir / person.photo_path).is_file()
+        assert (person.photo_crop_left, person.photo_crop_top, person.photo_crop_size) == (
+            crop["left"],
+            crop["top"],
+            crop["size"],
+        )
+    assert persons["Johann"].photo_path is None
+
+
+def test_photos_are_skipped_without_photo_dir(session):
+    load_test_family(session)
+    assert all(p.photo_path is None for p in list_persons(session))
+
+
+def test_photo_outside_seed_folder_is_rejected(session, tree_paths, tmp_path):
+    import pytest
+
+    seed_dir = tmp_path / "seed"
+    seed_dir.mkdir()
+    (tmp_path / "fremd.jpg").write_bytes((SEED_FILE.parent / "fotos" / "karl.jpg").read_bytes())
+    data = {
+        "persons": [{"key": "a", "given_names": "A", "photo": {"file": "../fremd.jpg"}}],
+        "families": [],
+    }
+    with pytest.raises(ValueError):
+        load_seed(session, data, base_dir=seed_dir, photo_dir=tree_paths.photo_dir)
+
+
+def test_main_loads_photos(tmp_path, monkeypatch):
+    monkeypatch.setenv("STAMMBAUM_DATA_DIR", str(tmp_path))
+    assert main([]) == 0
+    from stammbaum.config import Settings
+    from stammbaum.trees import current_tree_paths
+
+    paths = current_tree_paths(Settings(data_dir=tmp_path))
+    # je Foto Original + Vorschaubild
+    assert len(list(paths.photo_dir.glob("*.jpg"))) == 6
