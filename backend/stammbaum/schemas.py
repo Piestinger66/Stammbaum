@@ -239,3 +239,18 @@ class TextOut(TextIn):
 
 
 ViewDetail.model_rebuild()  # Vorwärtsverweis auf TextOut
+
+
+class TreeInfoOut(BaseModel):
+    """Ein Stammbaum in der Auswahl (Plan 10). Nicht verwechseln mit TreeOut (/api/tree)."""
+
+    id: str
+    name: str
+    current: bool  # gerade geöffnet
+
+
+class TreeNameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # Fachliche Prüfung (1–60 Zeichen nach trim, eindeutig) in trees.validate_name – hier nur
+    # eine grobe Obergrenze gegen riesige Eingaben.
+    name: Annotated[str, Field(max_length=500)]

@@ -66,7 +66,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 1. [x] Ordnerverwaltung `trees.py` (rein, ohne Web/DB)
 2. [x] Einmaliger Umzug der alten Ablage
 3. [x] `Workspace` + `TreeManager`, alle Zugriffe umstellen
-4. [ ] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
+4. [x] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
 5. [ ] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
 6. [ ] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
 7. [ ] Doku: Anleitung, README, design.md, ROADMAP, Abweichungen
@@ -260,3 +260,7 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
   `trees.current_tree_paths(root)` (Umzug + Start-Baum) für `seed` und Alembic von Hand. Test-
   Fixture `tree_paths` neben `settings` (Wurzel). Im Browser auf Datenkopie mit alter Ablage
   geprüft: Umzug, 30 Linien, Fotos, Hintergrund, Sicherungen.
+- Schritt 4: Schema heißt `TreeInfoOut` (`TreeOut` ist schon für `/api/tree` vergeben).
+  Umbenennen läuft über `TreeManager.rename` – beim geöffneten Baum folgen Workspace und
+  Fenstertitel. `TreeNameIn` begrenzt nur grob (500 Zeichen), die fachliche Prüfung bleibt in
+  `trees.validate_name`.

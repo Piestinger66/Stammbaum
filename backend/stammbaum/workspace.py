@@ -9,7 +9,7 @@ Baum zu Ende und kann nie in einen anderen schreiben.
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -22,6 +22,7 @@ from stammbaum.trees import (
     TreeInfo,
     get_tree,
     migrate_legacy_layout,
+    rename_tree,
     resolve_start_tree,
     write_last,
 )
@@ -87,6 +88,15 @@ class TreeManager:
             write_last(self._root, tree.id)
             self._notify(tree)
             return new
+
+    def rename(self, tree_id: str, name: str) -> TreeInfo:
+        """Benennt einen Baum um; ist er geöffnet, folgen Workspace und Fenstertitel."""
+        with self._lock:
+            tree = rename_tree(self._root, tree_id, name)
+            if tree.id == self._current.tree.id:
+                self._current = replace(self._current, tree=tree)
+                self._notify(tree)
+            return tree
 
     def close(self) -> None:
         self._current.engine.dispose()
