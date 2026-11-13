@@ -68,3 +68,10 @@ def delete_tree(tree_id: str, data: TreeNameIn, request: Request) -> Response:
     """Nur nicht geöffnete Bäume; der Name muss zur Bestätigung eingetippt sein."""
     _manager(request).delete(tree_id, data.name)
     return Response(status_code=204)
+
+
+@router.post("/testfamily")
+def load_testfamily(request: Request) -> TreeInfoOut:
+    """Testfamilie laden und öffnen; ersetzt nur einen vorhandenen Baum „Testfamilie“."""
+    manager = _manager(request)
+    return _out(manager.load_testfamily().tree, manager)

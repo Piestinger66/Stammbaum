@@ -20,6 +20,8 @@ from stammbaum.errors import DomainError, NotFoundError
 log = logging.getLogger(__name__)
 
 DEFAULT_TREE_NAME = "Mein Stammbaum"
+# Nur ein Baum mit genau diesem Namen wird von „Testfamilie laden“ ersetzt (Plan 11).
+TEST_TREE_NAME = "Testfamilie"
 NAME_FILE = "baum.json"
 MAX_NAME_LENGTH = 60
 SLUG_LENGTH = 30

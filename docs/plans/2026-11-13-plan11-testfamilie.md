@@ -64,7 +64,7 @@ Ausschnitt im Bild bleibt. Ablage `seed/fotos/karl.jpg`, `hedwig.jpg`, `lena.jpg
 
 1. [x] Fotos verkleinern und `seed/fotos/` anlegen; `load_seed` lernt Fotos mit Ausschnitt
 2. [x] `seed/testfamilie.json` erweitern (Fälle oben), Inhaltstests
-3. [ ] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
+3. [x] „Ersetzen“ aus dem Wiederherstellen herauslösen; Endpunkt `POST /api/trees/testfamily`
 4. [ ] Oberfläche: Menüpunkt + Rückfrage; Frontend-Tests mitziehen; Browser-Prüfung
 5. [ ] Doku: Anleitung, ROADMAP, Abweichungen
 
@@ -148,3 +148,10 @@ ins Repo), `backend/stammbaum/seed.py`, `backend/tests/test_seed.py`.
   gewachsene Set angepasst – inhaltlich nachgerechnet. **Befund:** Die Cousin-Ehe reißt im
   ELK-Layout Karl–Hedwig und Florian–Julia auseinander; keine ELK-Einstellung hilft (gemessen).
   Nutzerentscheidung: bekannte Lücke, im Test ausdrücklich benannt, ROADMAP Wunschliste 8.
+- Schritt 3: `testfamily.build` liefert `TreePaths` des Arbeitsordners (unter `data/`, gleiches
+  Laufwerk). `switch` hat jetzt einen Kern `_switch_locked`, den `load_testfamily` unter der
+  Sperre nutzt. Fehler beim Bau → 422 `testfamily_failed`, nichts verändert. Fehlermeldung von
+  `replace_tree_data` allgemein formuliert („Die Daten konnten nicht übernommen werden“), Code
+  bleibt `restore_failed`. Zusätzlicher Fall: Baum „Testfamilie“ angelegt, aber nie geöffnet
+  (keine Datenbank) → Dateien werden hineingeschoben. Ein vorhandener, nicht geöffneter Baum
+  wird vor dem Ersetzen per `upgrade_to_head` auf das aktuelle Schema gebracht.

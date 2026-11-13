@@ -262,3 +262,93 @@ def test_delete_when_trash_fails_keeps_folder_and_backup(
 def test_delete_unknown_tree(client, trash):
     response = client.post("/api/trees/gibt-es-nicht-0000/delete", json={"name": "x"})
     assert response.status_code == 404
+
+
+# --- Testfamilie laden (Plan 11, Schritt 3) -----------------------------------------------
+
+TESTFAMILY_PERSONS = 31
+
+
+def _load_testfamily(client):
+    response = client.post("/api/trees/testfamily")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _person_names(client):
+    return [p["given_names"] for p in client.get("/api/persons").json()]
+
+
+def _testfamily_backups(settings, tree_id):
+    from stammbaum.config import TreePaths
+    from stammbaum.trees import get_tree
+
+    folder = TreePaths(get_tree(settings, tree_id).path).backup_dir
+    return [p.name for p in folder.glob("*-vor-testfamilie.zip")] if folder.is_dir() else []
+
+
+def test_load_testfamily_creates_and_opens(client, settings):
+    tree = _load_testfamily(client)
+    assert tree["name"] == "Testfamilie" and tree["current"] is True
+    assert len(_person_names(client)) == TESTFAMILY_PERSONS
+    karl = next(p for p in client.get("/api/persons").json() if p["given_names"] == "Karl")
+    assert karl["photo_url"]
+    assert client.get(karl["photo_url"]).status_code == 200
+    # Arbeitsordner aufgeräumt
+    assert not [p for p in settings.data_dir.iterdir() if p.name.startswith("testfamilie-")]
+
+
+def test_load_testfamily_replaces_closed_tree(client, make_person, settings):
+    start = client.get("/api/trees").json()[0]
+    family = _load_testfamily(client)
+    make_person("Experiment")
+    client.post(f"/api/trees/{start['id']}/open")
+
+    again = _load_testfamily(client)
+    assert again["id"] == family["id"]  # derselbe Baum, nicht ein zweiter
+    assert "Experiment" not in _person_names(client)
+    assert len(_person_names(client)) == TESTFAMILY_PERSONS
+    assert len(_testfamily_backups(settings, family["id"])) == 1
+    assert [t["name"] for t in client.get("/api/trees").json()] == ["Mein Stammbaum", "Testfamilie"]
+
+
+def test_load_testfamily_replaces_open_tree(client, make_person, settings):
+    family = _load_testfamily(client)
+    make_person("Experiment")
+    _load_testfamily(client)
+    assert "Experiment" not in _person_names(client)
+    assert len(_person_names(client)) == TESTFAMILY_PERSONS
+    assert len(_testfamily_backups(settings, family["id"])) == 1
+
+
+def test_load_testfamily_leaves_other_trees_alone(client, make_person):
+    start = client.get("/api/trees").json()[0]
+    make_person("Echt")
+    _load_testfamily(client)
+    _load_testfamily(client)
+    client.post(f"/api/trees/{start['id']}/open")
+    assert _person_names(client) == ["Echt"]
+
+
+def test_failed_build_changes_nothing(client, make_person, settings, monkeypatch):
+    family = _load_testfamily(client)
+    make_person("Experiment")
+
+    def broken(*args, **kwargs):
+        raise ValueError("kaputte Testdatei")
+
+    monkeypatch.setattr("stammbaum.services.testfamily.load_seed", broken)
+    response = client.post("/api/trees/testfamily")
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "testfamily_failed"
+    assert "Experiment" in _person_names(client)  # Testfamilie unverändert
+    assert _testfamily_backups(settings, family["id"]) == []  # nichts begonnen
+    assert not [p for p in settings.data_dir.iterdir() if p.name.startswith("testfamilie-")]
+
+
+def test_load_testfamily_into_never_opened_tree(client):
+    """Baum „Testfamilie“ angelegt, aber nie geöffnet (keine Datenbank): wird befüllt."""
+    empty = client.post("/api/trees", json={"name": "Testfamilie"}).json()
+    tree = _load_testfamily(client)
+    assert tree["id"] == empty["id"]
+    assert len(_person_names(client)) == TESTFAMILY_PERSONS

@@ -22,12 +22,15 @@ from stammbaum.config import Settings, TreePaths
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError
+from stammbaum.services import testfamily
 from stammbaum.services.backup import create_backup
-from stammbaum.services.restore import prepare_checked_copy
+from stammbaum.services.restore import prepare_checked_copy, replace_tree_data
 from stammbaum.trees import (
+    TEST_TREE_NAME,
     TreeInfo,
     create_tree,
     get_tree,
+    list_trees,
     migrate_legacy_layout,
     rename_tree,
     resolve_start_tree,
@@ -76,25 +79,29 @@ class TreeManager:
         """Öffnet einen anderen Baum. Erst wenn er vollständig geöffnet ist, wird umgeschaltet;
         scheitert das Öffnen, bleibt der bisherige Baum offen."""
         with self._lock:
-            tree = get_tree(self._root, tree_id)  # NotFoundError → 404
-            if tree.id == self._current.tree.id:
-                return self._current
-            try:
-                new = open_workspace(tree)
-            except Exception as exc:
-                log.exception("Stammbaum %s ließ sich nicht öffnen", tree.path)
-                raise DomainError(
-                    "tree_open_failed",
-                    f"Der Stammbaum „{tree.name}“ ließ sich nicht öffnen (Datenbank beschädigt "
-                    "oder aus einer neueren Programmversion). Der bisherige bleibt geöffnet.",
-                ) from exc
-            old, self._current = self._current, new
-            # Verbindungen, die eine laufende Anfrage noch hält, werden nach deren Ende
-            # geschlossen – dispose bricht nichts ab.
-            old.engine.dispose()
-            write_last(self._root, tree.id)
-            self._notify(tree)
-            return new
+            return self._switch_locked(tree_id)
+
+    def _switch_locked(self, tree_id: str) -> Workspace:
+        """Kern von switch – der Aufrufer hält die Sperre (auch load_testfamily)."""
+        tree = get_tree(self._root, tree_id)  # NotFoundError → 404
+        if tree.id == self._current.tree.id:
+            return self._current
+        try:
+            new = open_workspace(tree)
+        except Exception as exc:
+            log.exception("Stammbaum %s ließ sich nicht öffnen", tree.path)
+            raise DomainError(
+                "tree_open_failed",
+                f"Der Stammbaum „{tree.name}“ ließ sich nicht öffnen (Datenbank beschädigt "
+                "oder aus einer neueren Programmversion). Der bisherige bleibt geöffnet.",
+            ) from exc
+        old, self._current = self._current, new
+        # Verbindungen, die eine laufende Anfrage noch hält, werden nach deren Ende
+        # geschlossen – dispose bricht nichts ab.
+        old.engine.dispose()
+        write_last(self._root, tree.id)
+        self._notify(tree)
+        return new
 
     def rename(self, tree_id: str, name: str) -> TreeInfo:
         """Benennt einen Baum um; ist er geöffnet, folgen Workspace und Fenstertitel."""
@@ -164,6 +171,55 @@ class TreeManager:
         backup.rename(target)
         log.info("Sicherung des gelöschten Stammbaums: %s", target)
         return target
+
+    def load_testfamily(self) -> Workspace:
+        """Baut die Testfamilie neu und öffnet sie (Plan 11). Gibt es schon einen Baum
+        „Testfamilie“, wird NUR dieser ersetzt – vorher Sicherung „vor-testfamilie“; das klappt
+        auch, wenn er gerade geöffnet ist. Scheitert der Bau, ändert sich nichts."""
+        with self._lock:
+            work_dir = self._root.data_dir / f"testfamilie-{secrets.token_hex(4)}"
+            try:
+                try:
+                    built = testfamily.build(work_dir)
+                except Exception as exc:
+                    log.exception("Testfamilie ließ sich nicht bauen")
+                    raise DomainError(
+                        "testfamily_failed",
+                        f"Die Testfamilie konnte nicht geladen werden ({exc}). "
+                        "Es wurde nichts verändert.",
+                    ) from exc
+                tree = self._put_testfamily(built)
+            finally:
+                shutil.rmtree(work_dir, ignore_errors=True)
+            if tree.id == self._current.tree.id:
+                return self._current  # Daten wurden in die geöffnete Datenbank kopiert
+            return self._switch_locked(tree.id)
+
+    def _put_testfamily(self, built: TreePaths) -> TreeInfo:
+        existing = next(
+            (t for t in list_trees(self._root) if t.name.casefold() == TEST_TREE_NAME.casefold()),
+            None,
+        )
+        if existing is None or not TreePaths(existing.path).db_path.is_file():
+            tree = existing or create_tree(self._root, TEST_TREE_NAME)
+            paths = TreePaths(tree.path)
+            built.db_path.rename(paths.db_path)
+            if not paths.photo_dir.exists():
+                built.photo_dir.rename(paths.photo_dir)
+            return tree
+        paths = TreePaths(existing.path)
+        if existing.id == self._current.tree.id:
+            replace_tree_data(
+                self._current.engine, paths, built.db_path, built.photo_dir, "vor-testfamilie"
+            )
+        else:
+            upgrade_to_head(paths.db_url)  # alter Baum evtl. älteres Schema: erst angleichen
+            engine = make_engine(paths.db_url)
+            try:
+                replace_tree_data(engine, paths, built.db_path, built.photo_dir, "vor-testfamilie")
+            finally:
+                engine.dispose()
+        return existing
 
     def close(self) -> None:
         self._current.engine.dispose()

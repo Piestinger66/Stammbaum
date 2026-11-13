@@ -189,30 +189,28 @@ def prepare_checked_copy(zip_path: Path, work_dir: Path, reference: Engine) -> P
     return db_path
 
 
-def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
-    """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
+def replace_tree_data(
+    engine: Engine, paths: TreePaths, db_path: Path, new_photo_dir: Path, reason: str
+) -> str:
+    """Ersetzt Datenbank und Fotos eines Baums durch eine geprüfte Kopie und liefert den Namen
+    der Sicherheitskopie. Gemeinsam für Wiederherstellen und „Testfamilie laden“ (Plan 11).
 
-    Reihenfolge – bis Schritt 5 ändert sich an den laufenden Daten nichts:
-    1. prüfen und entpacken, 2. Schema-Version prüfen, 3. Kopie auf den aktuellen Stand
-    migrieren, 4. Struktur mit der laufenden Datenbank vergleichen, 5. Sicherheitskopie des
-    jetzigen Stands, 6. Foto-Ordner tauschen, 7. Datenbank hineinkopieren – scheitert das,
-    kommt der alte Foto-Ordner zurück.
+    Funktioniert auch beim geöffneten Baum (Windows sperrt dessen Datenbank-Datei): Die Daten
+    werden über die SQLite-Backup-API IN die geöffnete Datenbank kopiert. Reihenfolge:
+    1. Sicherheitskopie des jetzigen Stands (Anlass reason), 2. Fotoordner tauschen
+    (new_photo_dir wird verschoben, muss auf demselben Laufwerk liegen), 3. Datenbank
+    hineinkopieren – scheitert das, kommt der alte Fotoordner zurück.
     """
-    token = secrets.token_hex(4)
-    work_dir = settings.data_dir / f"restore-{token}"
-    old_photos = settings.data_dir / f"photos-alt-{token}"
-    photo_dir = settings.photo_dir
+    old_photos = paths.data_dir / f"photos-alt-{secrets.token_hex(4)}"
+    photo_dir = paths.photo_dir
     try:
-        db_path = prepare_checked_copy(zip_path, work_dir, engine)
-        safety = create_backup(
-            engine, settings.backup_dir, photo_dir, reason="vor-wiederherstellen"
-        )
+        safety = create_backup(engine, paths.backup_dir, photo_dir, reason=reason)
 
         had_photos = photo_dir.exists()
         if had_photos:
             photo_dir.rename(old_photos)  # scheitert das, ist noch nichts verändert
         try:
-            (work_dir / "photos").rename(photo_dir)
+            new_photo_dir.rename(photo_dir)
             _copy_into_live_database(db_path, engine)
         except Exception as exc:
             shutil.rmtree(photo_dir, ignore_errors=True)
@@ -220,12 +218,27 @@ def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
                 old_photos.rename(photo_dir)
             raise DomainError(
                 "restore_failed",
-                f"Die Sicherung konnte nicht wiederhergestellt werden ({exc}). "
+                f"Die Daten konnten nicht übernommen werden ({exc}). "
                 "Die bisherigen Daten sind unverändert.",
             ) from exc
         # Verbindungen im Pool könnten noch das alte Schema zwischengespeichert haben.
         engine.dispose()
         return safety.name
     finally:
-        shutil.rmtree(work_dir, ignore_errors=True)
         shutil.rmtree(old_photos, ignore_errors=True)
+
+
+def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
+    """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
+
+    Erst prüfen und vorbereiten (prepare_checked_copy) – dabei ändert sich an den laufenden
+    Daten nichts –, dann ersetzen (replace_tree_data, mit Sicherheitskopie und Rücksprung).
+    """
+    work_dir = settings.data_dir / f"restore-{secrets.token_hex(4)}"
+    try:
+        db_path = prepare_checked_copy(zip_path, work_dir, engine)
+        return replace_tree_data(
+            engine, settings, db_path, work_dir / "photos", reason="vor-wiederherstellen"
+        )
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
