@@ -68,7 +68,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 3. [x] `Workspace` + `TreeManager`, alle Zugriffe umstellen
 4. [x] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
 5. [x] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
-6. [ ] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
+6. [x] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
 7. [ ] Doku: Anleitung, README, design.md, ROADMAP, Abweichungen
 
 ---
@@ -273,3 +273,13 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
   Buchstaben erlaubt); ein nie geöffneter Baum (ohne Datenbank) wird ohne Sicherung gelöscht.
   Papierkorb in Tests per `monkeypatch` ersetzt – echter Papierkorb erst in der
   Browser-Prüfung (Schritt 6).
+- Schritt 6: Statt schwebender Dialoge ein Panel in der rechten Seitenleiste (`TreePanel`,
+  Modus new/backup/rename/delete) wie bei „Wiederherstellen“ – einheitlich mit der App. Menü
+  `TreeMenu` ersetzt das `<h1>` in der Werkzeugleiste. Liste und Seitentitel hält `App.svelte`.
+  Umbenennen lädt nur die Liste neu (kein Seitenwechsel), Neu/Aus Sicherung/Wechsel laden neu.
+  Beim Löschen ist **nichts vorgewählt** (Befund der Browser-Prüfung: vorher stand der erste
+  andere Baum – dort der echte Familienbaum – in der Auswahl). Browser-Prüfung auf Datenkopie:
+  Menü, Namensprüfung, Neu, Wechsel hin und zurück (Daten getrennt, 30 Linien), Umbenennen,
+  Aus Sicherung (22 Personen, Fotos, Hintergrund), Löschen mit echtem Papierkorb und Sicherung,
+  Neustart öffnet zuletzt geöffneten Baum. Fenstertitel im echten Programmfenster noch nicht
+  geprüft (nur Browser-Tab).

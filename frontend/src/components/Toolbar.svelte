@@ -4,9 +4,15 @@
   import type { ImageFormat } from '../lib/export/image';
   import type { Person, View } from '../lib/types';
   import SearchBox from './SearchBox.svelte';
+  import TreeMenu from './TreeMenu.svelte';
+  import type { TreeAction, TreeInfo } from '../lib/trees';
 
   interface Props {
     persons: Person[];
+    /** Alle Stammbäume (Plan 10); der geöffnete steht oben links. */
+    trees: TreeInfo[];
+    onopentree: (tree: TreeInfo) => void;
+    ontreeaction: (action: TreeAction) => void;
     views: View[];
     viewId: number | null;
     onselectview: (id: number) => void;
@@ -30,6 +36,9 @@
   }
   let {
     persons,
+    trees,
+    onopentree,
+    ontreeaction,
     views,
     viewId,
     onselectview,
@@ -60,7 +69,7 @@
 </script>
 
 <header class="toolbar">
-  <h1>{L.appTitle}</h1>
+  <TreeMenu {trees} onopen={onopentree} onaction={ontreeaction} />
   <SearchBox {persons} onpick={onsearchpick} shortcut />
   <div class="actions">
     <select
@@ -110,7 +119,6 @@
     background: var(--panel);
     border-bottom: 1px solid var(--card-stroke);
   }
-  h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
   .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   select { width: auto; max-width: 14rem; }
 </style>

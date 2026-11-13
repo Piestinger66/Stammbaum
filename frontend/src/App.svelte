@@ -10,6 +10,9 @@
   import RestorePanel from './components/RestorePanel.svelte';
   import GedcomPanel from './components/GedcomPanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
+  import TreePanel from './components/TreePanel.svelte';
+  import { listTrees, openTree } from './lib/api/trees';
+  import { currentTree, pageTitle, type TreeAction, type TreeInfo } from './lib/trees';
   import { NEW_TEXT } from './lib/tree/texts';
   import { api } from './lib/api/client';
   import { saveImage } from './lib/api/files';
@@ -67,6 +70,7 @@
     | { kind: 'views' }
     | { kind: 'restore' }
     | { kind: 'gedcom' }
+    | { kind: 'trees'; mode: TreeAction }
     | { kind: 'text'; id: number }
     | null;
 
@@ -486,8 +490,27 @@
     }
   }
 
+  // Mehrere Stammbäume (Plan 10): Liste für das Menü oben links und den Seitentitel.
+  let trees = $state<TreeInfo[]>([]);
+  async function loadTrees() {
+    trees = await listTrees();
+  }
+  $effect(() => {
+    document.title = pageTitle(currentTree(trees)?.name);
+  });
+  async function switchTree(target: TreeInfo) {
+    try {
+      await openTree(target.id);
+      // Neu laden: nichts vom alten Baum (Verlauf, Auswahl, Ansicht) bleibt im Speicher.
+      location.reload();
+    } catch (e) {
+      showError(e);
+    }
+  }
+
   onMount(() => {
     reload();
+    loadTrees().catch(showError);
     getAppearance()
       .then((loaded) => (appearance = savedAppearance = loaded))
       .catch(showError);
@@ -565,6 +588,9 @@
 <div class="app">
   <Toolbar
     persons={tree.persons}
+    {trees}
+    onopentree={switchTree}
+    ontreeaction={(mode) => (selection = { kind: 'trees', mode })}
     {views}
     {viewId}
     onselectview={selectView}
@@ -683,6 +709,18 @@
     {:else if selection?.kind === 'gedcom'}
       <aside>
         <GedcomPanel onclose={() => (selection = null)} onnotice={showNotice} />
+      </aside>
+    {:else if selection?.kind === 'trees'}
+      <aside>
+        {#key selection.mode}
+          <TreePanel
+            mode={selection.mode}
+            {trees}
+            onclose={() => (selection = null)}
+            onchanged={loadTrees}
+            onnotice={showNotice}
+          />
+        {/key}
       </aside>
     {:else if selection?.kind === 'restore'}
       <aside>
