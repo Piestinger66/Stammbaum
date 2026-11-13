@@ -64,7 +64,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 ## Schritte
 
 1. [x] Ordnerverwaltung `trees.py` (rein, ohne Web/DB)
-2. [ ] Einmaliger Umzug der alten Ablage
+2. [x] Einmaliger Umzug der alten Ablage
 3. [ ] `Workspace` + `TreeManager`, alle Zugriffe umstellen
 4. [ ] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
 5. [ ] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
@@ -247,3 +247,8 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
 - Schritt 1: `NotFoundError` nimmt jetzt auch Text-IDs (`int | str`). `Settings` behält bis
   Schritt 3 die alten Baum-Eigenschaften (`db_url`, `photo_dir` …), damit die App bis dahin
   unverändert läuft; sie fallen in Schritt 3 weg.
+- Schritt 2: Erkennung präzisiert – alte `data/stammbaum.db` + **kein** Baum → neuer Baum
+  „Mein Stammbaum“ (Sicherung `vor-umzug` vorab); **genau ein** Baum ohne Datenbank → Umzug
+  fortsetzen (keine neue Sicherung, die erste wandert mit); sonst `legacy_conflict`, nichts wird
+  verschoben. Alle Ziele werden vor dem ersten Verschieben geprüft. Zusätzlich wandern
+  SQLite-Begleitdateien (`-journal`, `-wal`, `-shm`) vor der Datenbank mit.

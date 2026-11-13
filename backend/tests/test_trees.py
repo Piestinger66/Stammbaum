@@ -185,3 +185,129 @@ def test_start_tree_creates_default_when_none_exists(root):
     tree = resolve_start_tree(root)
     assert tree.name == DEFAULT_TREE_NAME == "Mein Stammbaum"
     assert [t.id for t in list_trees(root)] == [tree.id]
+
+
+# --- Einmaliger Umzug der alten Ablage (Schritt 2) -----------------------------------------
+
+
+def _legacy_layout(root):
+    """Alte Ablage wie bis Plan 9: Datenbank, Fotos und Sicherungen direkt im Wurzelordner."""
+    import sqlite3
+
+    from stammbaum.db.migrate import upgrade_to_head
+
+    upgrade_to_head(f"sqlite:///{(root.data_dir / 'stammbaum.db').as_posix()}")
+    con = sqlite3.connect(root.data_dir / "stammbaum.db")
+    con.executescript(
+        """
+        INSERT INTO person (id, given_names, surname, sex) VALUES (1, 'Vater', '', 'M'),
+            (2, 'Mutter', '', 'F'), (3, 'Kind', '', 'U');
+        INSERT INTO family (id, partner1_id, partner2_id, kind) VALUES (1, 1, 2, 'marriage');
+        INSERT INTO family_child (family_id, child_id, relation, position)
+            VALUES (1, 3, 'birth', 0);
+        """
+    )
+    con.commit()
+    con.close()
+    (root.data_dir / "photos").mkdir()
+    (root.data_dir / "photos" / "p1-abcd.jpg").write_bytes(b"foto")
+    (root.data_dir / "backups").mkdir()
+    (root.data_dir / "backups" / "stammbaum-20261112-054914.zip").write_bytes(b"alt")
+
+
+def _counts(db):
+    import sqlite3
+
+    con = sqlite3.connect(db)
+    try:
+        return [
+            con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("person", "family", "family_child")
+        ]
+    finally:
+        con.close()
+
+
+def test_migrate_legacy_moves_everything_into_first_tree(root):
+    from stammbaum.trees import migrate_legacy_layout
+
+    _legacy_layout(root)
+    tree = migrate_legacy_layout(root)
+
+    assert tree is not None and tree.name == DEFAULT_TREE_NAME
+    paths = TreePaths(tree.path)
+    assert not (root.data_dir / "stammbaum.db").exists()
+    assert not (root.data_dir / "photos").exists()
+    assert not (root.data_dir / "backups").exists()
+    assert _counts(paths.db_path) == [3, 1, 1]  # Daten unverändert, Verknüpfungen inklusive
+    assert (paths.photo_dir / "p1-abcd.jpg").read_bytes() == b"foto"
+    names = sorted(p.name for p in paths.backup_dir.iterdir())
+    assert "stammbaum-20261112-054914.zip" in names
+    assert any(name.endswith("-vor-umzug.zip") for name in names)  # Sicherung vorab
+    assert read_last(root) == tree.id
+
+
+def test_migrate_legacy_does_nothing_twice_or_without_old_data(root):
+    from stammbaum.trees import migrate_legacy_layout
+
+    assert migrate_legacy_layout(root) is None  # neue Installation
+    assert list_trees(root) == []
+    _legacy_layout(root)
+    first = migrate_legacy_layout(root)
+    assert migrate_legacy_layout(root) is None
+    assert [t.id for t in list_trees(root)] == [first.id]
+
+
+def test_migrate_legacy_resumes_after_abort(root):
+    """Abbruch nach dem Verschieben der Fotos: der nächste Start führt den Umzug zu Ende."""
+    from stammbaum.trees import migrate_legacy_layout
+
+    _legacy_layout(root)
+    tree = create_tree(root, DEFAULT_TREE_NAME)
+    (root.data_dir / "photos").rename(tree.path / "photos")
+
+    result = migrate_legacy_layout(root)
+    assert result is not None and result.id == tree.id
+    paths = TreePaths(tree.path)
+    assert _counts(paths.db_path) == [3, 1, 1]
+    assert (paths.photo_dir / "p1-abcd.jpg").exists()
+    assert (paths.backup_dir / "stammbaum-20261112-054914.zip").exists()
+
+
+def test_migrate_legacy_moves_sqlite_side_files(root):
+    from stammbaum.trees import migrate_legacy_layout
+
+    _legacy_layout(root)
+    (root.data_dir / "stammbaum.db-journal").write_bytes(b"")
+    tree = migrate_legacy_layout(root)
+    assert (tree.path / "stammbaum.db-journal").exists()
+    assert not (root.data_dir / "stammbaum.db-journal").exists()
+
+
+def test_migrate_legacy_refuses_when_unclear(root):
+    """Alte Datenbank UND schon mehrere Bäume: nicht raten, nichts verschieben."""
+    from stammbaum.trees import migrate_legacy_layout
+
+    _legacy_layout(root)
+    create_tree(root, "Eins")
+    create_tree(root, "Zwei")
+    with pytest.raises(DomainError) as exc:
+        migrate_legacy_layout(root)
+    assert exc.value.code == "legacy_conflict"
+    assert (root.data_dir / "stammbaum.db").exists()
+    assert (root.data_dir / "photos" / "p1-abcd.jpg").exists()
+
+
+def test_migrate_legacy_never_overwrites(root):
+    """Liegt im Ziel schon etwas Gleichnamiges, bleibt alles, wie es ist."""
+    from stammbaum.trees import migrate_legacy_layout
+
+    _legacy_layout(root)
+    tree = create_tree(root, DEFAULT_TREE_NAME)
+    (tree.path / "photos").mkdir()
+    (tree.path / "photos" / "anderes.jpg").write_bytes(b"x")
+    with pytest.raises(DomainError) as exc:
+        migrate_legacy_layout(root)
+    assert exc.value.code == "legacy_conflict"
+    assert (root.data_dir / "photos" / "p1-abcd.jpg").exists()
+    assert (root.data_dir / "stammbaum.db").exists()

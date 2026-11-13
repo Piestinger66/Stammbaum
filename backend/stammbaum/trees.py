@@ -146,3 +146,78 @@ def resolve_start_tree(root: Settings) -> TreeInfo:
             log.warning("Zuletzt geöffneter Stammbaum %r fehlt – nehme den ersten.", last)
     trees = list_trees(root)
     return trees[0] if trees else create_tree(root, DEFAULT_TREE_NAME)
+
+
+# --- Einmaliger Umzug der alten Ablage (bis Plan 9 lag alles direkt in data/) ---------------
+
+LEGACY_DB = "stammbaum.db"
+# Reihenfolge zählt: die Datenbank zuletzt – solange sie noch in data/ liegt, gilt der Umzug als
+# unvollständig und wird beim nächsten Start fortgesetzt. SQLite-Begleitdateien (nach einem
+# Absturz evtl. vorhanden) wandern vor der Datenbank mit, sonst ginge eine Transaktion verloren.
+_LEGACY_ITEMS = (
+    "photos",
+    "backups",
+    "stammbaum.db-journal",
+    "stammbaum.db-wal",
+    "stammbaum.db-shm",
+    LEGACY_DB,
+)
+
+
+def migrate_legacy_layout(root: Settings) -> TreeInfo | None:
+    """Verschiebt eine alte Ablage (data/stammbaum.db, photos/, backups/) in den ersten Baum.
+
+    Liefert den Baum oder None, wenn nichts umzuziehen war. Nur Umbenennen auf demselben
+    Laufwerk, kein Kopieren, nichts wird gelöscht oder überschrieben. Vorher entsteht eine
+    ZIP-Sicherung „vor-umzug“ (wandert mit in den Baum). Läuft unter dem Doppelstart-Schutz.
+    """
+    if not (root.data_dir / LEGACY_DB).is_file():
+        return None
+
+    trees = list_trees(root)
+    if not trees:
+        _backup_legacy(root)
+        target = create_tree(root, DEFAULT_TREE_NAME)
+    elif len(trees) == 1 and not (trees[0].path / LEGACY_DB).exists():
+        target = trees[0]  # ein früherer Umzug wurde unterbrochen – zu Ende führen
+    else:
+        raise DomainError(
+            "legacy_conflict",
+            f"In {root.data_dir} liegt noch eine alte Datenbank, es gibt aber schon "
+            "Stammbäume. Bitte von Hand klären – es wurde nichts verschoben.",
+        )
+
+    moves = [
+        (root.data_dir / item, target.path / item)
+        for item in _LEGACY_ITEMS
+        if (root.data_dir / item).exists()
+    ]
+    # Erst alles prüfen, dann verschieben: ein Konflikt darf keinen halben Umzug hinterlassen.
+    blocked = [str(dest) for _, dest in moves if dest.exists()]
+    if blocked:
+        raise DomainError(
+            "legacy_conflict",
+            "Umzug in den ersten Stammbaum nicht möglich, im Ziel liegt schon: "
+            + ", ".join(blocked)
+            + ". Es wurde nichts verschoben.",
+        )
+    for source, dest in moves:
+        source.rename(dest)
+        log.info("Umgezogen: %s -> %s", source, dest)
+    write_last(root, target.id)
+    return target
+
+
+def _backup_legacy(root: Settings) -> None:
+    # Späte Importe: der Rest dieses Moduls kommt ohne Datenbank aus.
+    from stammbaum.db.session import make_engine
+    from stammbaum.services.backup import create_backup
+
+    engine = make_engine(f"sqlite:///{(root.data_dir / LEGACY_DB).as_posix()}")
+    try:
+        path = create_backup(
+            engine, root.data_dir / "backups", root.data_dir / "photos", reason="vor-umzug"
+        )
+    finally:
+        engine.dispose()  # Windows: Datei muss für das Verschieben frei sein
+    log.info("Sicherung vor dem Umzug: %s", path)
