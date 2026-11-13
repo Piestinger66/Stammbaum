@@ -67,7 +67,7 @@ data/                          ← Wurzel (STAMMBAUM_DATA_DIR), übergreifend:
 2. [x] Einmaliger Umzug der alten Ablage
 3. [x] `Workspace` + `TreeManager`, alle Zugriffe umstellen
 4. [x] Endpunkte `/api/trees` (Liste, Neu, Umbenennen, Öffnen)
-5. [ ] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
+5. [x] Aus Sicherung anlegen; Löschen mit Sicherung + Papierkorb
 6. [ ] Oberfläche: Baum-Menü, Titel, Dialoge, Browser-Prüfung
 7. [ ] Doku: Anleitung, README, design.md, ROADMAP, Abweichungen
 
@@ -264,3 +264,12 @@ neu `frontend/src/components/TreeMenu.svelte`, neu `frontend/src/components/Tree
   Umbenennen läuft über `TreeManager.rename` – beim geöffneten Baum folgen Workspace und
   Fenstertitel. `TreeNameIn` begrenzt nur grob (500 Zeichen), die fachliche Prüfung bleibt in
   `trees.validate_name`.
+- Schritt 5: Löschen als `POST /api/trees/{id}/delete` mit `{name}` statt `DELETE` mit Körper
+  (wie `POST /api/persons/delete`). Anlegen aus Sicherung mit rohem Body und `?name=` (das Projekt
+  hat kein python-multipart); Empfang mit Größengrenze als `receive_upload` aus
+  `api/backups.py` gemeinsam genutzt, Prüfkette als `restore.prepare_checked_copy`. Beide
+  Abläufe liegen im `TreeManager` (unter seiner Sperre). Sicherung beim Löschen heißt
+  `<baum-id>-<zeitstempel>.zip` (Umbenennung nach `create_backup`, dessen Anlass nur
+  Buchstaben erlaubt); ein nie geöffneter Baum (ohne Datenbank) wird ohne Sicherung gelöscht.
+  Papierkorb in Tests per `monkeypatch` ersetzt – echter Papierkorb erst in der
+  Browser-Prüfung (Schritt 6).

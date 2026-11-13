@@ -1,9 +1,14 @@
-"""Mehrere Stammbäume: auflisten, anlegen, umbenennen, öffnen (Plan 10, Schritt 4)."""
+"""Mehrere Stammbäume: auflisten, anlegen (leer oder aus Sicherung), umbenennen, öffnen,
+löschen (Plan 10, Schritte 4–5)."""
 
-from fastapi import APIRouter, Request
+import secrets
 
+from fastapi import APIRouter, Request, Response
+from starlette.concurrency import run_in_threadpool
+
+from stammbaum.api.backups import receive_upload
 from stammbaum.schemas import TreeInfoOut, TreeNameIn
-from stammbaum.trees import TreeInfo, create_tree, list_trees
+from stammbaum.trees import TreeInfo, create_tree, list_trees, validate_name
 from stammbaum.workspace import TreeManager
 
 router = APIRouter(prefix="/api/trees", tags=["Stammbäume"])
@@ -39,3 +44,27 @@ def put_tree(tree_id: str, data: TreeNameIn, request: Request) -> TreeInfoOut:
 def open_tree(tree_id: str, request: Request) -> TreeInfoOut:
     manager = _manager(request)
     return _out(manager.switch(tree_id).tree, manager)
+
+
+@router.post("/from-backup", status_code=201)
+async def post_tree_from_backup(request: Request, name: str) -> TreeInfoOut:
+    """Neuer Baum aus einer Sicherung. Roher Body (ZIP) wie beim Wiederherstellen, Name als
+    Query-Parameter. Der Name wird VOR dem Hochladen geprüft."""
+    root = request.app.state.settings
+    manager = _manager(request)
+    validate_name(name, [tree.name for tree in list_trees(root)])
+    upload = root.data_dir / f"upload-{secrets.token_hex(4)}.zip"
+    try:
+        await receive_upload(request, upload)
+        # Entpacken, prüfen, migrieren dauert – nicht im Event-Loop blockieren.
+        tree = await run_in_threadpool(manager.create_from_backup, name, upload)
+        return _out(tree, manager)
+    finally:
+        upload.unlink(missing_ok=True)
+
+
+@router.post("/{tree_id}/delete", status_code=204)
+def delete_tree(tree_id: str, data: TreeNameIn, request: Request) -> Response:
+    """Nur nicht geöffnete Bäume; der Name muss zur Bestätigung eingetippt sein."""
+    _manager(request).delete(tree_id, data.name)
+    return Response(status_code=204)

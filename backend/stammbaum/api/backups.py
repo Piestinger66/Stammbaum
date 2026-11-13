@@ -37,6 +37,18 @@ def _restore(ws: Workspace, zip_path: Path) -> RestoreResult:
     return RestoreResult(safety_backup=restore_backup(ws.engine, ws.paths, zip_path))
 
 
+async def receive_upload(request: Request, target_path: Path) -> None:
+    """Schreibt den rohen Body gestreamt in target_path; bricht bei Überschreiten der Grenze ab.
+    Aufräumen der Datei ist Sache des Aufrufers (auch für „Aus Sicherung anlegen“, Plan 10)."""
+    total = 0
+    with open(target_path, "wb") as target:
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > MAX_UPLOAD_BYTES:
+                raise _error(413, "backup_too_large", "Die Datei ist zu groß.")
+            target.write(chunk)
+
+
 @router.get("")
 def get_backups(ws: WorkspaceDep) -> list[BackupOut]:
     return [BackupOut(**asdict(b)) for b in list_backups(ws.paths.backup_dir)]
@@ -51,13 +63,7 @@ async def restore_upload(request: Request, ws: WorkspaceDep) -> RestoreResult:
     """
     upload = ws.paths.data_dir / f"upload-{secrets.token_hex(4)}.zip"
     try:
-        total = 0
-        with open(upload, "wb") as target:
-            async for chunk in request.stream():
-                total += len(chunk)
-                if total > MAX_UPLOAD_BYTES:
-                    raise _error(413, "backup_too_large", "Die Datei ist zu groß.")
-                target.write(chunk)
+        await receive_upload(request, upload)
         # Wiederherstellen dauert einen Moment – nicht im Event-Loop blockieren.
         return await run_in_threadpool(_restore, ws, upload)
     finally:

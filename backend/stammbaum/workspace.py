@@ -7,10 +7,14 @@ Baum zu Ende und kann nie in einen anderen schreiben.
 """
 
 import logging
+import secrets
+import shutil
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 
+from send2trash import send2trash
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -18,8 +22,11 @@ from stammbaum.config import Settings, TreePaths
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError
+from stammbaum.services.backup import create_backup
+from stammbaum.services.restore import prepare_checked_copy
 from stammbaum.trees import (
     TreeInfo,
+    create_tree,
     get_tree,
     migrate_legacy_layout,
     rename_tree,
@@ -97,6 +104,66 @@ class TreeManager:
                 self._current = replace(self._current, tree=tree)
                 self._notify(tree)
             return tree
+
+    def create_from_backup(self, name: str, zip_path: Path) -> TreeInfo:
+        """Neuer Baum aus einer Sicherung (ZIP). Dieselbe Prüfkette wie beim Wiederherstellen;
+        die Struktur wird mit dem geöffneten Baum verglichen (beide auf aktuellem Stand).
+        Scheitert etwas, bleibt kein Baumordner zurück. Öffnet den Baum nicht."""
+        with self._lock:
+            tree = create_tree(self._root, name)
+            work_dir = tree.path / f"restore-{secrets.token_hex(4)}"
+            try:
+                db_path = prepare_checked_copy(zip_path, work_dir, self._current.engine)
+                paths = TreePaths(tree.path)
+                db_path.rename(paths.db_path)
+                (work_dir / "photos").rename(paths.photo_dir)
+                shutil.rmtree(work_dir, ignore_errors=True)
+            except BaseException:
+                shutil.rmtree(tree.path, ignore_errors=True)
+                raise
+            return tree
+
+    def delete(self, tree_id: str, confirm_name: str) -> None:
+        """Löscht einen NICHT geöffneten Baum: erst ZIP-Sicherung nach geloeschte-baeume/, dann
+        den Ordner in den Papierkorb. confirm_name muss (nach trim) genau der Name sein."""
+        with self._lock:
+            tree = get_tree(self._root, tree_id)
+            if tree.id == self._current.tree.id:
+                raise DomainError(
+                    "tree_is_open",
+                    "Der geöffnete Stammbaum kann nicht gelöscht werden. "
+                    "Bitte zuerst einen anderen öffnen.",
+                )
+            if confirm_name.strip() != tree.name:
+                raise DomainError(
+                    "name_mismatch",
+                    "Der eingetippte Name stimmt nicht mit dem Stammbaum überein.",
+                )
+            paths = TreePaths(tree.path)
+            if paths.db_path.is_file():  # nie geöffnete Bäume haben nichts zu sichern
+                self._backup_deleted(tree, paths)
+            try:
+                send2trash(str(tree.path))
+            except Exception as exc:
+                log.exception("Papierkorb für %s fehlgeschlagen", tree.path)
+                raise DomainError(
+                    "trash_failed",
+                    f"Der Ordner {tree.path} ließ sich nicht in den Papierkorb legen. Die "
+                    f"Sicherung liegt in {self._root.deleted_dir}; den Ordner bitte von Hand "
+                    "löschen.",
+                ) from exc
+
+    def _backup_deleted(self, tree: TreeInfo, paths: TreePaths) -> Path:
+        engine = make_engine(paths.db_url)
+        try:
+            backup = create_backup(engine, self._root.deleted_dir, paths.photo_dir)
+        finally:
+            engine.dispose()  # Windows: Datei muss für den Papierkorb frei sein
+        # „stammbaum-<zeit>.zip“ → „<baum-id>-<zeit>.zip“: man sieht, welcher Baum es war.
+        target = backup.with_name(f"{tree.id}-{backup.name.removeprefix('stammbaum-')}")
+        backup.rename(target)
+        log.info("Sicherung des gelöschten Stammbaums: %s", target)
+        return target
 
     def close(self) -> None:
         self._current.engine.dispose()

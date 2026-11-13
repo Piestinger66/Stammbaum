@@ -175,6 +175,20 @@ def _copy_into_live_database(source: Path, engine: Engine) -> None:
         destination.close()
 
 
+def prepare_checked_copy(zip_path: Path, work_dir: Path, reference: Engine) -> Path:
+    """Gemeinsame Prüfkette für „Wiederherstellen“ und „Aus Sicherung anlegen“ (Plan 10):
+    entpacken und prüfen, Schema-Version prüfen, Kopie auf den aktuellen Stand migrieren,
+    Struktur mit einer Datenbank auf aktuellem Stand (reference) vergleichen.
+
+    Liefert den Pfad der geprüften Datenbank in work_dir (daneben photos/). Aufräumen von
+    work_dir ist Sache des Aufrufers."""
+    db_path = prepare_restore(zip_path, work_dir)
+    _check_revision(db_path)
+    upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
+    _check_schema(db_path, reference)
+    return db_path
+
+
 def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
     """Stellt eine Sicherung wieder her und liefert den Namen der Sicherheitskopie.
 
@@ -189,10 +203,7 @@ def restore_backup(engine: Engine, settings: TreePaths, zip_path: Path) -> str:
     old_photos = settings.data_dir / f"photos-alt-{token}"
     photo_dir = settings.photo_dir
     try:
-        db_path = prepare_restore(zip_path, work_dir)
-        _check_revision(db_path)
-        upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
-        _check_schema(db_path, engine)
+        db_path = prepare_checked_copy(zip_path, work_dir, engine)
         safety = create_backup(
             engine, settings.backup_dir, photo_dir, reason="vor-wiederherstellen"
         )
