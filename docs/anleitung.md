@@ -85,6 +85,8 @@ den Namen öffnet die Auswahl:
   öffnet „Datei wählen …“ den Windows-Dialog gleich im Ordner `data/geloeschte-baeume` (dort
   liegen die Sicherungen gelöschter Stammbäume; gibt es ihn noch nicht: `data/baeume`). Im Browser
   geht das nicht – Browser erlauben einer Webseite nicht, den Startordner vorzugeben.
+- **Aus GEDCOM-Datei anlegen …** übernimmt einen Stammbaum aus einem anderen Ahnenprogramm –
+  siehe [GEDCOM importieren](#gedcom-importieren).
 - **Testfamilie laden …** – siehe [Testfamilie zum Ausprobieren](#testfamilie-zum-ausprobieren).
 - **Umbenennen …** ändert den Namen des geöffneten Stammbaums. Der Ordner auf der Festplatte
   zieht mit (siehe [Wo die Daten liegen](#wo-die-daten-liegen)).
@@ -601,7 +603,7 @@ unter“-Dialog nach dem Ort.
   richtig.
 - Sehr lange Anmerkungen werden – wie der Standard es verlangt – auf mehrere Zeilen verteilt;
   andere Programme setzen sie wieder zusammen.
-- Ein **Import** von GEDCOM-Dateien ist geplant, aber noch nicht vorhanden.
+- Den umgekehrten Weg beschreibt [GEDCOM importieren](#gedcom-importieren).
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
 gibt es die Sicherung.
@@ -637,6 +639,47 @@ davor. Sinnvoll nur für eigene Zwecke, z. B. um die Daten in ein zweites Progra
 
 Der **Bildexport** (PNG/SVG/PDF) ist davon nicht betroffen: Er zeigt, was in der Ansicht zu sehen
 ist.
+
+## GEDCOM importieren
+
+Eine GEDCOM-Datei (`.ged`) aus einem anderen Ahnenprogramm oder Portal wird zu einem **neuen
+Stammbaum**. Bestehende Stammbäume bleiben unverändert – ein Zusammenführen mit einem
+vorhandenen Stammbaum gibt es (noch) nicht.
+
+1. Oben links auf den Namen des Stammbaums klicken, **„Aus GEDCOM-Datei anlegen …“** wählen.
+2. Die Datei wählen. Im **Programmfenster** öffnet „Datei wählen …“ den Windows-Dialog im
+   Download-Ordner, weil exportierte Dateien meist dort landen.
+3. Der **Name** wird aus dem Dateinamen vorgeschlagen und lässt sich ändern.
+4. **„Anlegen“** – danach zeigt das Panel den **Importbericht**.
+5. **„Stammbaum öffnen“** wechselt in den neuen Stammbaum; er wird dabei automatisch angeordnet.
+   Schließt du das Panel stattdessen, steht der neue Stammbaum trotzdem in der Auswahl.
+
+**Was übernommen wird:** Namen (auch Geburtsname und Titel), Geschlecht, Geburt und Tod mit Ort,
+Beruf, Anmerkungen, Familien mit Heirat und Scheidung, Kinder in ihrer Reihenfolge (leiblich,
+adoptiert, Pflegekind). Daten wie „ABT 1890“ oder „BET 1918 AND 1921“ werden zu „um 1890“ bzw.
+„zwischen 1918 und 1921“.
+
+**Nichts geht still verloren:** Was kein eigenes Feld hat, steht danach als Zeile in den
+**Anmerkungen** der Person, z. B. „Taufe: 12.03.1890 in Augsburg“, „Wohnort: …“, „Quelle:
+Kirchenbuch Ried, S. 12“, weitere Namen oder ein Datum, das sich nicht lesen ließ. Angaben zur
+Familie (Verlobung, Notizen, Scheidung ohne Datum) stehen bei **beiden Partnern**, z. B.
+„Verlobung (mit Maria Huber): 1913“.
+
+**Der Importbericht** nennt, wie viele Personen und Familien angelegt wurden, aus welchem Programm
+die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
+
+- **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle …).
+- **Unlesbare Datumsangaben** – z. B. „(im Krieg)“; der Originaltext steht in den Anmerkungen.
+- **Nicht übernommen** – vor allem **Fotos** (mit Person und Dateiname). Sie lassen sich danach
+  von Hand bei der Person hinzufügen.
+- **Fehler in der Datei** – z. B. ein Verweis auf eine Person, die in der Datei fehlt. Solche
+  Stellen werden übersprungen, der Rest wird trotzdem übernommen.
+
+Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur Fotos,
+Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Wurden beim Export Lebende
+[anonymisiert](#datenschutz-lebende-personen-anonymisieren), kommen sie auch nur als „Lebend“
+zurück. Zum Sichern und Zurückholen eines
+Stammbaums ist daher die Sicherung der richtige Weg.
 
 ## Sicherung und Wiederherstellung
 

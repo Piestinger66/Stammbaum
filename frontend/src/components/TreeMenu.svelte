@@ -61,6 +61,9 @@
       <button role="menuitem" onclick={() => choose(() => onaction('backup'))}>
         {L.treeFromBackup}
       </button>
+      <button role="menuitem" onclick={() => choose(() => onaction('gedcom'))}>
+        {L.treeFromGedcom}
+      </button>
       <button role="menuitem" onclick={() => choose(ontestfamily)}>{L.testfamilyLoad}</button>
       <button role="menuitem" onclick={() => choose(() => onaction('rename'))}>
         {L.treeRename}

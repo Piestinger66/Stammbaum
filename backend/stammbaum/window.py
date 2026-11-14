@@ -80,16 +80,16 @@ def make_save_dialog(window):
 
 
 def make_open_dialog(window):
-    """Öffnen-Dialog für create_app (Wunschliste 7): Startordner rein, gewählte ZIP-Datei (oder
-    None) raus."""
+    """Öffnen-Dialog für create_app (Wunschliste 7): Startordner und Dateitypen rein, gewählte
+    Datei (oder None) raus."""
     import webview
 
-    def open_dialog(start_dir: Path) -> Path | None:
+    def open_dialog(start_dir: Path, file_types: tuple[str, ...]) -> Path | None:
         def ask() -> object:
             return window.create_file_dialog(
                 webview.FileDialog.OPEN,
                 directory=str(start_dir),
-                file_types=("Sicherung (*.zip)", "Alle Dateien (*.*)"),
+                file_types=file_types,
             )
 
         chosen = _run_in_sta_thread(ask) if sys.platform == "win32" else ask()

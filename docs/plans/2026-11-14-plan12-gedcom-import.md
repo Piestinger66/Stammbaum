@@ -105,7 +105,7 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 | 3 | Daten lesen in `gedcom_dates` (inkl. Rundreise aller Formen) – **erledigt 2026-11-14** | Tests grün |
 | 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht – **erledigt 2026-11-14** | Rundreise Testfamilie verlustfrei |
 | 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) – **erledigt 2026-11-14** | API-Tests |
-| 6 | Oberfläche: Baummenü „Aus GEDCOM-Datei anlegen …“, Name aus Dateiname, Bericht anzeigen, danach öffnen + automatisch anordnen; im Fenster nativer Dialog | Browser auf Datenkopie |
+| 6 | Oberfläche: Baummenü „Aus GEDCOM-Datei anlegen …“, Name aus Dateiname, Bericht anzeigen, danach öffnen + automatisch anordnen; im Fenster nativer Dialog – **erledigt 2026-11-14** | Browser auf Datenkopie |
 | 7 | Öffentliche Prüfdateien (nach Zustimmung laden) + Praxistest | Bericht durchsehen |
 | 8 | Doku: Anleitung „GEDCOM importieren“, design.md, ROADMAP | Nutzer liest gegen |
 
@@ -132,3 +132,8 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
   `gedcom_empty` (keine Personen – kein leerer Baum), `gedcom_import_failed`; `name_taken` usw.
   vor dem Hochladen. Gebaut wird in `gedcom-<hex>/` im neuen Baumordner, bei Fehlern wird der
   ganze Baumordner entfernt.
+- **Schritt 6:** Der Bericht erscheint im Panel, **bevor** der Baum geöffnet wird (Öffnen lädt die
+  Seite neu – der Bericht wäre sonst weg); geöffnet wird per Knopf „Stammbaum öffnen“, angeordnet
+  automatisch (Ansicht ohne Positionen → ELK). Im Programmfenster startet der Öffnen-Dialog
+  (`POST /api/files/pick-gedcom`) im **Download-Ordner** (sonst Benutzerordner), weil die Datei
+  aus einem anderen Programm kommt; der Dialog bekommt dafür jetzt die Dateitypen mitgegeben.

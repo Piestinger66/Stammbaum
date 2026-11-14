@@ -4,6 +4,7 @@ import {
   exportGedcom,
   filenameFromHeader,
   gedcomQuery,
+  pickGedcom,
   pickZip,
   saveFile,
   type FileDeps,
@@ -134,5 +135,25 @@ describe('pickZip', () => {
       ),
     );
     await expect(pickZip('backups', fn)).rejects.toThrow('Bitte eine Sicherung (ZIP-Datei) wählen.');
+  });
+});
+
+describe('pickGedcom', () => {
+  it('liefert die gewählte GEDCOM-Datei mit Namen', async () => {
+    const calls: string[] = [];
+    const fn = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method} ${url}`);
+      return new Response('0 HEAD', {
+        headers: { 'Content-Disposition': "attachment; filename*=utf-8''M%C3%BCller.ged" },
+      });
+    }) as typeof fetch;
+    const file = await pickGedcom(fn);
+    expect(calls).toEqual(['POST /api/files/pick-gedcom']);
+    expect(file?.name).toBe('Müller.ged');
+  });
+
+  it('liefert null bei Abbruch', async () => {
+    const fn = (async () => new Response(null, { status: 204 })) as typeof fetch;
+    expect(await pickGedcom(fn)).toBeNull();
   });
 });

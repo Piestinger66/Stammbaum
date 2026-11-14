@@ -3,9 +3,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from stammbaum.api.files import GEDCOM_TYPES, ZIP_TYPES
 from stammbaum.main import create_app
 
 ZIP_BYTES = b"PK\x03\x04" + b"inhalt" * 10
+GED_BYTES = b"0 HEAD\n0 TRLR\n"
 
 
 class FakeOpenDialog:
@@ -14,9 +16,11 @@ class FakeOpenDialog:
     def __init__(self, chosen):
         self.chosen = chosen
         self.started_in: list = []
+        self.file_types: list = []
 
-    def __call__(self, start_dir):
+    def __call__(self, start_dir, file_types):
         self.started_in.append(start_dir)
+        self.file_types.append(file_types)
         return self.chosen
 
 
@@ -90,3 +94,54 @@ def test_pick_zip_rejects_other_files(make_client, tmp_path):
 def test_pick_zip_rejects_unknown_start(make_client):
     response = make_client(None).post("/api/files/pick-zip?start=..")
     assert response.status_code == 422
+
+
+# --- GEDCOM-Datei wählen (Plan 12, Schritt 6) -------------------------------------------------
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    folder = tmp_path / "home"
+    folder.mkdir()
+    monkeypatch.setattr("pathlib.Path.home", classmethod(lambda cls: folder))
+    return folder
+
+
+def test_pick_gedcom_only_in_window(client):
+    response = client.post("/api/files/pick-gedcom")
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "no_open_dialog"
+
+
+def test_pick_gedcom_returns_chosen_file(make_client, home):
+    chosen = home / "Familie Müller.ged"
+    chosen.write_bytes(GED_BYTES)
+    client = make_client(chosen)
+    response = client.post("/api/files/pick-gedcom")
+    assert response.status_code == 200
+    assert response.content == GED_BYTES
+    assert "filename*=utf-8''Familie%20M%C3%BCller.ged" in response.headers["content-disposition"]
+    assert client.dialog.file_types == [("GEDCOM Datei (*.ged;*.gedcom)", "Alle Dateien (*.*)")]
+
+
+def test_pick_gedcom_starts_in_downloads_or_home(make_client, home):
+    client = make_client(None)
+    assert client.post("/api/files/pick-gedcom").status_code == 204
+    (home / "Downloads").mkdir()
+    client.post("/api/files/pick-gedcom")
+    assert client.dialog.started_in == [home, home / "Downloads"]
+
+
+def test_pick_zip_offers_zip_files(make_client):
+    client = make_client(None)
+    client.post("/api/files/pick-zip?start=backups")
+    assert client.dialog.file_types == [("Sicherung (*.zip)", "Alle Dateien (*.*)")]
+
+
+@pytest.mark.parametrize("file_types", [ZIP_TYPES, GEDCOM_TYPES])
+def test_file_types_are_valid_for_pywebview(file_types):
+    # pywebview prüft die Filter erst beim Öffnen des Dialogs – ein Bindestrich in der
+    # Beschreibung ergab im echten Fenster einen Fehler 500.
+    util = pytest.importorskip("webview.util")
+    for file_type in file_types:
+        util.parse_file_type(file_type)

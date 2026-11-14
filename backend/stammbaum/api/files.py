@@ -22,9 +22,12 @@ router = APIRouter(prefix="/api", tags=["Dateien"])
 # Nativer „Speichern unter“-Dialog (nur im pywebview-Fenster, siehe window.py):
 # bekommt einen Dateinamen-Vorschlag, liefert den gewählten Pfad oder None bei Abbruch.
 SaveDialog = Callable[[str], Path | None]
-# Nativer „Öffnen“-Dialog (Wunschliste 7): bekommt den Startordner, liefert den gewählten Pfad
-# oder None bei Abbruch.
-OpenDialog = Callable[[Path], Path | None]
+# Nativer „Öffnen“-Dialog (Wunschliste 7): bekommt Startordner und Dateitypen (wie pywebview,
+# z. B. "Sicherung (*.zip)"; pywebview erlaubt in der Beschreibung nur Buchstaben, Ziffern und
+# Leerzeichen), liefert den gewählten Pfad oder None bei Abbruch.
+OpenDialog = Callable[[Path, tuple[str, ...]], Path | None]
+ZIP_TYPES = ("Sicherung (*.zip)", "Alle Dateien (*.*)")
+GEDCOM_TYPES = ("GEDCOM Datei (*.ged;*.gedcom)", "Alle Dateien (*.*)")
 
 GEDCOM_NAME = "stammbaum.ged"
 
@@ -88,6 +91,33 @@ def capabilities(request: Request) -> Capabilities:
 ZIP_SIGNATURE = b"PK\x03\x04"
 
 
+def _open_dialog(request: Request) -> OpenDialog:
+    dialog: OpenDialog | None = request.app.state.open_dialog
+    if dialog is None:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "no_open_dialog",
+                "message": "Öffnen-Dialog ist nur im Programmfenster verfügbar.",
+            },
+        )
+    return dialog
+
+
+@router.post("/files/pick-gedcom", response_model=None)
+async def pick_gedcom(request: Request) -> Response:
+    """Nativer Öffnen-Dialog für eine GEDCOM-Datei (Plan 12). Sie kommt aus einem anderen
+    Programm, daher Start im Download-Ordner (sonst im Benutzerordner). Geprüft wird die Datei
+    erst beim Anlegen des Baums (POST /api/trees/from-gedcom)."""
+    dialog = _open_dialog(request)
+    downloads = Path.home() / "Downloads"
+    start_dir = downloads if downloads.is_dir() else Path.home()
+    chosen = await run_in_threadpool(dialog, start_dir, GEDCOM_TYPES)
+    if chosen is None:
+        return Response(status_code=204)
+    return FileResponse(chosen, filename=chosen.name, media_type="application/octet-stream")
+
+
 @router.post("/files/pick-zip", response_model=None)
 async def pick_zip(request: Request, start: Literal["backups", "deleted"]) -> Response:
     """Öffnet den nativen Öffnen-Dialog im passenden Datenordner und liefert die gewählte
@@ -98,15 +128,7 @@ async def pick_zip(request: Request, start: Literal["backups", "deleted"]) -> Re
     gelöschter Bäume (gibt es den Ordner noch nicht: alle Bäume). Sicherheit: Der Pfad kommt nur
     aus dem Dialog, der Startordner nur aus dieser festen Auswahl.
     """
-    dialog: OpenDialog | None = request.app.state.open_dialog
-    if dialog is None:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "code": "no_open_dialog",
-                "message": "Öffnen-Dialog ist nur im Programmfenster verfügbar.",
-            },
-        )
+    dialog = _open_dialog(request)
     root = request.app.state.settings
     if start == "backups":
         start_dir = get_workspace(request).paths.backup_dir
@@ -114,7 +136,7 @@ async def pick_zip(request: Request, start: Literal["backups", "deleted"]) -> Re
     else:
         start_dir = root.deleted_dir if root.deleted_dir.is_dir() else root.trees_dir
 
-    chosen = await run_in_threadpool(dialog, start_dir)
+    chosen = await run_in_threadpool(dialog, start_dir, ZIP_TYPES)
     if chosen is None:
         return Response(status_code=204)
     with open(chosen, "rb") as file:

@@ -133,12 +133,24 @@ export type PickStart = 'backups' | 'deleted';
  * Backend liefert die gewählte ZIP-Datei zurück; sie geht dann denselben Weg wie eine im Browser
  * gewählte Datei. null = im Dialog abgebrochen.
  */
-export async function pickZip(start: PickStart, fetchFn: typeof fetch = fetch): Promise<File | null> {
-  const response = await fetchFn(`/api/files/pick-zip?start=${start}`, { method: 'POST' });
+export const pickZip = (start: PickStart, fetchFn: typeof fetch = fetch): Promise<File | null> =>
+  pickFile(`/files/pick-zip?start=${start}`, 'sicherung.zip', 'application/zip', fetchFn);
+
+/** Nativer Öffnen-Dialog für eine GEDCOM-Datei (Plan 12), startet im Download-Ordner. */
+export const pickGedcom = (fetchFn: typeof fetch = fetch): Promise<File | null> =>
+  pickFile('/files/pick-gedcom', 'stammbaum.ged', 'application/octet-stream', fetchFn);
+
+async function pickFile(
+  path: string,
+  fallback: string,
+  type: string,
+  fetchFn: typeof fetch,
+): Promise<File | null> {
+  const response = await fetchFn(`/api${path}`, { method: 'POST' });
   if (response.status === 204) return null;
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
-  const name = filenameFromHeader(response.headers.get('Content-Disposition')) ?? 'sicherung.zip';
-  return new File([await response.blob()], name, { type: 'application/zip' });
+  const name = filenameFromHeader(response.headers.get('Content-Disposition')) ?? fallback;
+  return new File([await response.blob()], name, { type });
 }

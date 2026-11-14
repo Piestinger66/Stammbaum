@@ -1,5 +1,5 @@
 // Mehrere Stammbäume (Plan 10): auflisten, anlegen, umbenennen, öffnen, löschen.
-import type { TreeInfo } from '../trees';
+import type { GedcomReport, TreeInfo } from '../trees';
 import { errorFromResponse, request } from './client';
 
 export const listTrees = (): Promise<TreeInfo[]> => request('GET', '/trees');
@@ -24,14 +24,24 @@ export const deleteTree = (id: string, name: string): Promise<void> =>
 export const loadTestfamily = (): Promise<TreeInfo> => request('POST', '/trees/testfamily');
 
 /** Neuer Baum aus einer Sicherungsdatei – roher Body wie beim Wiederherstellen. */
-export async function createTreeFromFile(name: string, file: Blob): Promise<TreeInfo> {
-  const response = await fetch(`/api/trees/from-backup?name=${encodeURIComponent(name)}`, {
+export const createTreeFromFile = (name: string, file: Blob): Promise<TreeInfo> =>
+  upload(`/trees/from-backup?name=${encodeURIComponent(name)}`, file, 'application/zip');
+
+/** Neuer Baum aus einer GEDCOM-Datei (Plan 12) – öffnet ihn nicht, liefert den Importbericht. */
+export const createTreeFromGedcom = (
+  name: string,
+  file: Blob,
+): Promise<{ tree: TreeInfo; report: GedcomReport }> =>
+  upload(`/trees/from-gedcom?name=${encodeURIComponent(name)}`, file, 'application/octet-stream');
+
+async function upload<T>(path: string, file: Blob, type: string): Promise<T> {
+  const response = await fetch(`/api${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/zip' },
+    headers: { 'Content-Type': type },
     body: file,
   });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
-  return (await response.json()) as TreeInfo;
+  return (await response.json()) as T;
 }

@@ -1,17 +1,27 @@
 <script lang="ts">
-  // Panel für Neu / Aus Sicherung / Umbenennen / Löschen eines Stammbaums (Plan 10).
-  // Neu und Aus Sicherung öffnen den neuen Baum und laden die Seite neu.
+  // Panel für Neu / Aus Sicherung / Aus GEDCOM / Umbenennen / Löschen eines Stammbaums
+  // (Plan 10, Plan 12). Neu und Aus Sicherung öffnen den neuen Baum und laden die Seite neu;
+  // Aus GEDCOM zeigt erst den Importbericht, geöffnet wird per Knopf.
   import { untrack } from 'svelte';
   import {
     createTree,
     createTreeFromFile,
+    createTreeFromGedcom,
     deleteTree,
     openTree,
     renameTree,
   } from '../lib/api/trees';
-  import { nativeOpenDialog, pickZip } from '../lib/api/files';
+  import { nativeOpenDialog, pickGedcom, pickZip } from '../lib/api/files';
   import { L } from '../lib/labels.de';
-  import { checkTreeName, currentTree, type TreeAction, type TreeInfo } from '../lib/trees';
+  import {
+    checkTreeName,
+    currentTree,
+    nameFromFile,
+    reportSummary,
+    type GedcomReport,
+    type TreeAction,
+    type TreeInfo,
+  } from '../lib/trees';
 
   interface Props {
     mode: TreeAction;
@@ -39,10 +49,30 @@
   async function chooseFile() {
     error = '';
     try {
-      file = (await pickZip('deleted')) ?? file; // Abbruch lässt die bisherige Wahl stehen
+      // Abbruch lässt die bisherige Wahl stehen
+      setFile((mode === 'gedcom' ? await pickGedcom() : await pickZip('deleted')) ?? file);
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
+  }
+
+  /** GEDCOM: Name aus dem Dateinamen vorschlagen, solange der Nutzer keinen eingetippt hat. */
+  function setFile(chosen: File | null) {
+    file = chosen;
+    if (mode === 'gedcom' && chosen && !nameTyped) name = nameFromFile(chosen.name);
+  }
+  let nameTyped = false;
+  // Nach dem GEDCOM-Import: neuer Baum + Bericht (statt des Formulars)
+  let imported = $state<{ tree: TreeInfo; report: GedcomReport } | null>(null);
+  const summary = $derived(imported ? reportSummary(imported.report) : null);
+
+  function openImported() {
+    if (!imported) return;
+    const id = imported.tree.id;
+    run(async () => {
+      await openTree(id);
+      location.reload();
+    });
   }
   // Beim Löschen bewusst NICHTS vorwählen – der Baum muss aktiv ausgesucht werden.
   let deleteId = $state('');
@@ -60,6 +90,7 @@
   const titles: Record<TreeAction, string> = {
     new: L.treeNewTitle,
     backup: L.treeBackupTitle,
+    gedcom: L.treeGedcomTitle,
     rename: L.treeRenameTitle,
     delete: L.treeDeleteTitle,
   };
@@ -96,6 +127,17 @@
         await openTree(tree.id);
         location.reload();
       });
+    } else if (mode === 'gedcom') {
+      if (!file) {
+        error = L.treeGedcomNoFile;
+        return;
+      }
+      const chosen = file;
+      run(async () => {
+        imported = await createTreeFromGedcom(name, chosen);
+        busy = false;
+        await onchanged(); // neuer Baum steht gleich im Menü
+      });
     } else if (mode === 'rename' && current) {
       const id = current.id;
       run(async () => {
@@ -121,11 +163,30 @@
     <button class="icon" onclick={onclose} aria-label={L.close} disabled={busy}>×</button>
   </header>
 
+  {#if imported && summary}
+    <div class="report">
+      <p><strong>{summary.headline}</strong></p>
+      <p class="muted">{summary.origin}</p>
+      {#each summary.sections as section (section.title)}
+        <details open={section.items.length <= 8}>
+          <summary>{section.title} ({section.items.length})</summary>
+          <ul>
+            {#each section.items as item, i (i)}<li>{item}</li>{/each}
+          </ul>
+        </details>
+      {:else}
+        <p class="muted">{L.gedcomNothingSpecial}</p>
+      {/each}
+      <button onclick={openImported} disabled={busy}>{L.treeGedcomOpen}</button>
+    </div>
+  {:else}
   <form onsubmit={submit}>
     {#if mode === 'new'}
       <p class="muted hint">{L.treeNewHint}</p>
     {:else if mode === 'backup'}
       <p class="muted hint">{L.treeBackupHint}</p>
+    {:else if mode === 'gedcom'}
+      <p class="muted hint">{L.treeGedcomHint}</p>
     {:else if mode === 'delete'}
       <p class="muted hint">{L.treeDeleteHint}</p>
     {/if}
@@ -154,10 +215,10 @@
         </button>
       {/if}
     {:else}
-      {#if mode === 'backup'}
+      {#if mode === 'backup' || mode === 'gedcom'}
         {#if nativeOpen}
           <div class="pick">
-            {L.treeBackupFile}
+            {mode === 'gedcom' ? L.treeGedcomFile : L.treeBackupFile}
             <div class="pick-row">
               <button type="button" onclick={chooseFile} disabled={busy}>{L.chooseFile}</button>
               <span class="muted">{file?.name ?? L.noFileChosen}</span>
@@ -165,11 +226,11 @@
           </div>
         {:else}
           <label>
-            {L.treeBackupFile}
+            {mode === 'gedcom' ? L.treeGedcomFile : L.treeBackupFile}
             <input
               type="file"
-              accept=".zip,application/zip"
-              onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
+              accept={mode === 'gedcom' ? '.ged,.gedcom' : '.zip,application/zip'}
+              onchange={(e) => setFile(e.currentTarget.files?.[0] ?? null)}
             />
           </label>
         {/if}
@@ -177,7 +238,12 @@
       <label>
         {L.treeNameLabel}
         <!-- svelte-ignore a11y_autofocus -->
-        <input bind:value={name} maxlength="200" autofocus oninput={() => (touched = true)} />
+        <input
+          bind:value={name}
+          maxlength="200"
+          autofocus
+          oninput={() => (touched = nameTyped = true)}
+        />
       </label>
       {#if touched && nameError}<p class="error">{nameError}</p>{/if}
       <button type="submit" disabled={busy || (touched && !!nameError)}>
@@ -185,10 +251,13 @@
           ? L.treeNewButton
           : mode === 'backup'
             ? L.treeBackupButton
-            : L.treeRenameButton}
+            : mode === 'gedcom'
+              ? L.treeGedcomButton
+              : L.treeRenameButton}
       </button>
     {/if}
   </form>
+  {/if}
 
   {#if busy}<p class="muted">{L.treeWorking}</p>{/if}
   {#if error}<p class="error">{error}</p>{/if}
@@ -199,4 +268,9 @@
   label, .pick { display: flex; flex-direction: column; gap: 0.2rem; }
   .pick-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   .pick-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .report { display: flex; flex-direction: column; gap: 0.5rem; }
+  .report p { margin: 0; }
+  .report ul { margin: 0.3rem 0 0; padding-left: 1.2rem; max-height: 14rem; overflow-y: auto; }
+  .report li { overflow-wrap: anywhere; }
+  summary { cursor: pointer; }
 </style>

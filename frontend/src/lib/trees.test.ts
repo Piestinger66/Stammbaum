@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { L } from './labels.de';
-import { checkTreeName, currentTree, pageTitle, testfamilyQuestion, type TreeInfo } from './trees';
+import {
+  checkTreeName,
+  currentTree,
+  nameFromFile,
+  pageTitle,
+  reportSummary,
+  testfamilyQuestion,
+  type GedcomReport,
+  type TreeInfo,
+} from './trees';
 
 const trees: TreeInfo[] = [
   { id: 'meine-familie-3f9a', name: 'Meine Familie', current: true },
@@ -59,5 +68,55 @@ describe('Rückfrage vor „Testfamilie laden“', () => {
     expect(testfamilyQuestion(trees)).toBe(L.testfamilyReplace);
     const lower = [{ id: 'x', name: 'testfamilie', current: false }];
     expect(testfamilyQuestion(lower)).toBe(L.testfamilyReplace);
+  });
+});
+
+describe('Name aus dem Dateinamen (GEDCOM-Import)', () => {
+  it('ohne Endung und überzählige Leerzeichen', () => {
+    expect(nameFromFile('Familie Müller.ged')).toBe('Familie Müller');
+    expect(nameFromFile('  ahnen_2024 .GEDCOM')).toBe('ahnen_2024');
+    expect(nameFromFile('ohne-endung')).toBe('ohne-endung');
+  });
+
+  it('höchstens 60 Zeichen', () => {
+    expect(nameFromFile(`${'x'.repeat(80)}.ged`)).toBe('x'.repeat(60));
+  });
+});
+
+describe('Importbericht zusammenfassen', () => {
+  const report: GedcomReport = {
+    persons: 142,
+    families: 57,
+    encoding: 'ANSEL',
+    source: 'Family Tree Maker',
+    in_notes: { Taufe: 3, Quelle: 40, Wohnort: 3 },
+    dates: ['Karl Berger: Geburt „(im Krieg)“'],
+    not_imported: ['Lena Berger: Foto „lena.jpg“'],
+    problems: [],
+  };
+
+  it('Überschrift, Herkunft und nur nicht-leere Abschnitte', () => {
+    const summary = reportSummary(report);
+    expect(summary.headline).toBe(L.gedcomImported(142, 57));
+    expect(summary.origin).toBe(L.gedcomOrigin('Family Tree Maker', 'ANSEL'));
+    expect(summary.sections.map((s) => s.title)).toEqual([
+      L.gedcomInNotes,
+      L.gedcomDates,
+      L.gedcomNotImported,
+    ]);
+  });
+
+  it('Anmerkungen nach Anzahl, bei Gleichstand alphabetisch', () => {
+    expect(reportSummary(report).sections[0].items).toEqual([
+      'Quelle: 40',
+      'Taufe: 3',
+      'Wohnort: 3',
+    ]);
+  });
+
+  it('ohne Herkunftsprogramm nur der Zeichensatz', () => {
+    expect(reportSummary({ ...report, source: null }).origin).toBe(
+      L.gedcomOrigin(null, 'ANSEL'),
+    );
   });
 });

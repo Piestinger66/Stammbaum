@@ -10,7 +10,7 @@ export interface TreeInfo {
 }
 
 /** Menüpunkte unter dem Baumnamen; jeder öffnet das Panel in seinem Modus. */
-export type TreeAction = 'new' | 'backup' | 'rename' | 'delete';
+export type TreeAction = 'new' | 'backup' | 'gedcom' | 'rename' | 'delete';
 
 /** Nur ein Baum mit diesem Namen wird von „Testfamilie laden“ ersetzt (wie trees.py). */
 export const TEST_TREE_NAME = 'Testfamilie';
@@ -46,4 +46,50 @@ export function testfamilyQuestion(trees: TreeInfo[]): string {
   const key = TEST_TREE_NAME.toLocaleLowerCase('de');
   const exists = trees.some((t) => t.name.toLocaleLowerCase('de') === key);
   return exists ? L.testfamilyReplace : L.testfamilyNew;
+}
+
+/** Importbericht von POST /api/trees/from-gedcom (Plan 12, wie schemas.GedcomReportOut). */
+export interface GedcomReport {
+  persons: number;
+  families: number;
+  encoding: string;
+  source: string | null;
+  /** Art → Anzahl Zeilen, die in die Anmerkungen gingen */
+  in_notes: Record<string, number>;
+  dates: string[];
+  not_imported: string[];
+  problems: string[];
+}
+
+/** Vorschlag für den Baumnamen: Dateiname ohne Endung, gekürzt auf die erlaubte Länge. */
+export function nameFromFile(fileName: string): string {
+  const base = fileName.trim().replace(/\.(ged|gedcom)$/i, '');
+  return base.trim().slice(0, MAX_TREE_NAME).trim();
+}
+
+export interface ReportSection {
+  title: string;
+  items: string[];
+}
+
+/** Bericht für die Anzeige: Überschrift, Herkunft, nicht-leere Abschnitte. */
+export function reportSummary(report: GedcomReport): {
+  headline: string;
+  origin: string;
+  sections: ReportSection[];
+} {
+  const notes = Object.entries(report.in_notes)
+    .sort(([a, n], [b, m]) => m - n || a.localeCompare(b, 'de'))
+    .map(([label, count]) => `${label}: ${count}`);
+  const sections: ReportSection[] = [
+    { title: L.gedcomInNotes, items: notes },
+    { title: L.gedcomDates, items: report.dates },
+    { title: L.gedcomNotImported, items: report.not_imported },
+    { title: L.gedcomProblems, items: report.problems },
+  ];
+  return {
+    headline: L.gedcomImported(report.persons, report.families),
+    origin: L.gedcomOrigin(report.source, report.encoding),
+    sections: sections.filter((s) => s.items.length > 0),
+  };
 }
