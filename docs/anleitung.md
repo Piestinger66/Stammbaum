@@ -178,8 +178,8 @@ Werkzeugleiste öffnet ein leeres Formular.
 (männlich, weiblich, divers, unbekannt), Geburt mit Geburtsort, Tod mit Sterbeort, Beruf und
 Anmerkungen (freier Text, mehrzeilig).
 
-**„verstorben (Sterbedatum unbekannt)“** kreuzt du bei Personen an, von denen du weißt, dass sie
-gestorben sind, aber nicht wann – etwa Urgroßeltern. Das Häkchen ändert nichts an der Karte; es
+**„verstorben“** kreuzt du bei Personen an, von denen du weißt, dass sie gestorben sind, aber
+nicht wann – etwa Urgroßeltern. Das Häkchen ändert nichts an der Karte; es
 sorgt dafür, dass die Person beim [GEDCOM-Export](#gedcom-exportieren) nicht als lebend gilt.
 Ist ein Sterbedatum eingetragen, ist das Häkchen automatisch gesetzt und gesperrt.
 
