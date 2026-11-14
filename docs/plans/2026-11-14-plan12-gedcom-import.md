@@ -103,7 +103,7 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 | 1 | Export-Ergänzungen (DEAT Y, `_SB_KIND`, `_SB_SEX`, CONC) – **erledigt 2026-11-14** | Tests grün |
 | 2 | `gedcom_read`: Zeilen, Ebenen, Querverweise, CONC/CONT, Zeichensätze inkl. ANSEL – **erledigt 2026-11-14** | Fixtures lesbar |
 | 3 | Daten lesen in `gedcom_dates` (inkl. Rundreise aller Formen) – **erledigt 2026-11-14** | Tests grün |
-| 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht | Rundreise Testfamilie verlustfrei |
+| 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht – **erledigt 2026-11-14** | Rundreise Testfamilie verlustfrei |
 | 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) | API-Tests |
 | 6 | Oberfläche: Baummenü „Aus GEDCOM-Datei anlegen …“, Name aus Dateiname, Bericht anzeigen, danach öffnen + automatisch anordnen; im Fenster nativer Dialog | Browser auf Datenkopie |
 | 7 | Öffentliche Prüfdateien (nach Zustimmung laden) + Praxistest | Bericht durchsehen |
@@ -111,4 +111,19 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 
 ## Abweichungen
 
-(während der Umsetzung ergänzen)
+- **Schritt 2/4:** Testfälle stehen direkt in den Tests (kleine GEDCOM-Schnipsel je Thema) statt als
+  Dateien in `backend/tests/gedcom/` – kürzer und beim Lesen des Tests sofort sichtbar.
+- **Schritt 4 – Export-Lücke gefunden:** Beginn/Ende von Familien *ohne* Ehe (Partnerschaft, Art
+  unbekannt) gingen beim Export verloren. Jetzt `1 EVEN` + `2 TYPE Partnerschaft`
+  (bzw. `Verbindung`) / `Trennung` mit DATE/PLAC – andere Programme zeigen das als Ereignis – und
+  eigenem `2 _SB_FIELD start|end`, über das der Import es wieder in die Felder schreibt.
+- **Schritt 4 – Familienangaben:** Familien haben keine Anmerkungen. Verlobung, Familien-Notizen,
+  Scheidung ohne Datum usw. landen bei **beiden Partnern**: „Verlobung (mit Maria Huber): 1913“,
+  „Scheidung (mit …): Datum unbekannt“. Familie ganz ohne Partner → Bericht.
+- **Schritt 4 – „verstorben“:** Jedes DEAT/BURI/CREM setzt das Häkchen, auch wenn ein Sterbedatum
+  da ist (gleiche Bedeutung wie `living.py`). Die Rundreise vergleicht daher „tot ja/nein“.
+- **Schritt 4 – Bericht** (`ImportReport`): Personen/Familien, Zeichensatz, Herkunftsprogramm,
+  Zeilen in Anmerkungen je Art, unlesbare Daten, nicht Übernommenes (Fotos), Fehler der Datei
+  (Verweise ins Leere, doppelte Personen, leere Familien, Zyklen – die Kind-Verknüpfung, die einen
+  Zyklus schließen würde, wird weggelassen). Technisches (CHAN, RIN, _UID …) wird still übergangen,
+  eigene Tags anderer Programme mit Wert („_GODP: Pate Hans“) kommen in die Anmerkungen.

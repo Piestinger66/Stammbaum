@@ -1,0 +1,461 @@
+"""GEDCOM lesen, Schicht 2 (Plan 12, Schritt 4): Datensätze → Personen, Familien, Bericht."""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from stammbaum.db.migrate import upgrade_to_head
+from stammbaum.db.models import Family, Person
+from stammbaum.db.session import make_engine
+from stammbaum.domain.fuzzy_date import FuzzyDate, PartialDate, Qualifier
+from stammbaum.services import testfamily
+from stammbaum.services.families import list_families
+from stammbaum.services.gedcom_dates import format_german_date
+from stammbaum.services.gedcom_export import export_gedcom
+from stammbaum.services.gedcom_import import import_gedcom
+from stammbaum.services.gedcom_read import read_gedcom
+
+
+def ged(*lines: str) -> bytes:
+    return ("\n".join(["0 HEAD", "1 CHAR UTF-8", *lines, "0 TRLR"]) + "\n").encode()
+
+
+def run(session: Session, *lines: str):
+    report = import_gedcom(session, read_gedcom(ged(*lines)))
+    session.commit()
+    persons = list(session.scalars(select(Person).order_by(Person.id)))
+    families = list(session.scalars(select(Family).order_by(Family.id)))
+    return report, persons, families
+
+
+# --- Datum auf Deutsch (für Anmerkungen) -----------------------------------------------------
+
+
+def test_format_german_date():
+    def d(year, month=None, day=None):
+        return PartialDate(year=year, month=month, day=day)
+
+    assert format_german_date(FuzzyDate(date1=d(1890, 3, 12))) == "12.03.1890"
+    assert format_german_date(FuzzyDate(date1=d(1890, 3))) == "03.1890"
+    assert format_german_date(FuzzyDate(qualifier=Qualifier.ABOUT, date1=d(1890))) == "um 1890"
+    assert format_german_date(FuzzyDate(qualifier=Qualifier.BEFORE, date1=d(1890))) == "vor 1890"
+    assert format_german_date(FuzzyDate(qualifier=Qualifier.AFTER, date1=d(1890))) == "nach 1890"
+    between = FuzzyDate(qualifier=Qualifier.BETWEEN, date1=d(1918), date2=d(1921))
+    assert format_german_date(between) == "zwischen 1918 und 1921"
+
+
+# --- Namen -----------------------------------------------------------------------------------
+
+
+def test_name_from_text(session):
+    _, (p,), _ = run(session, "0 @I1@ INDI", "1 NAME Karl  Josef /Berger/")
+    assert (p.given_names, p.surname) == ("Karl Josef", "Berger")
+
+
+def test_givn_and_surn_win_over_text(session):
+    _, (p,), _ = run(
+        session, "0 @I1@ INDI", "1 NAME K. /B./", "2 GIVN Karl", "2 SURN Berger", "2 NPFX Dr."
+    )
+    assert (p.given_names, p.surname, p.title) == ("Karl", "Berger", "Dr.")
+
+
+def test_name_without_slashes_is_given_name(session):
+    _, (p,), _ = run(session, "0 @I1@ INDI", "1 NAME Karl")
+    assert (p.given_names, p.surname) == ("Karl", "")
+
+
+def test_birth_name_from_second_name_with_type(session):
+    _, (p,), _ = run(
+        session, "0 @I1@ INDI", "1 NAME Maria /Berger/", "1 NAME Maria /Huber/", "2 TYPE maiden"
+    )
+    assert (p.surname, p.birth_name) == ("Berger", "Huber")
+
+
+def test_birth_name_first_even_when_listed_first(session):
+    _, (p,), _ = run(
+        session, "0 @I1@ INDI", "1 NAME Maria /Huber/", "2 TYPE birth", "1 NAME Maria /Berger/"
+    )
+    assert (p.surname, p.birth_name) == ("Berger", "Huber")
+
+
+def test_married_name_makes_first_name_the_birth_name(session):
+    _, (a, b), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Maria /Huber/",
+        "2 _MARNM Berger",
+        "0 @I2@ INDI",
+        "1 NAME Anna /Wolf/",
+        "1 NAME Anna /Lindner/",
+        "2 TYPE married",
+    )
+    assert (a.surname, a.birth_name) == ("Berger", "Huber")
+    assert (b.surname, b.birth_name) == ("Lindner", "Wolf")
+
+
+def test_further_names_and_suffix_go_to_notes(session):
+    report, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/ der Ältere",
+        "1 NAME Charles /Burger/",
+        "2 TYPE aka",
+        "2 NICK Kalle",
+    )
+    assert p.notes.splitlines() == [
+        "Namenszusatz: der Ältere",
+        "Weiterer Name: Charles Burger",
+        "Rufname: Kalle",
+    ]
+    assert report.in_notes["Weiterer Name"] == 1
+
+
+# --- Geschlecht, Geburt, Tod -----------------------------------------------------------------
+
+
+def test_sex(session):
+    _, persons, _ = run(
+        session,
+        *("0 @I1@ INDI", "1 SEX M", "0 @I2@ INDI", "1 SEX f", "0 @I3@ INDI", "1 SEX U"),
+        *("0 @I4@ INDI", "1 SEX U", "2 _SB_SEX X", "0 @I5@ INDI", "1 SEX X", "0 @I6@ INDI"),
+    )
+    assert [p.sex for p in persons] == ["M", "F", "U", "X", "X", "U"]
+
+
+def test_birth_and_death(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 BIRT",
+        "2 DATE ABT 1890",
+        "2 PLAC Ried",
+        "1 DEAT",
+        "2 DATE 3 NOV 1956",
+        "2 PLAC Augsburg",
+    )
+    assert p.birth_date == FuzzyDate(qualifier="about", date1=PartialDate(year=1890))
+    assert p.birth_place == "Ried"
+    assert p.death_date == FuzzyDate(date1=PartialDate(year=1956, month=11, day=3))
+    assert (p.death_place, p.deceased) == ("Augsburg", True)
+    assert p.notes is None
+
+
+def test_death_or_burial_without_details_means_deceased(session):
+    _, persons, _ = run(
+        session, "0 @I1@ INDI", "1 DEAT Y", "0 @I2@ INDI", "1 BURI", "0 @I3@ INDI", "1 SEX M"
+    )
+    assert [p.deceased for p in persons] == [True, True, False]
+    assert persons[0].death_date is None and persons[0].notes is None
+    assert persons[1].notes == "Beerdigung"
+
+
+def test_unreadable_date_goes_to_notes_and_report(session):
+    report, (p,), _ = run(
+        session, "0 @I1@ INDI", "1 NAME Karl /Berger/", "1 BIRT", "2 DATE (im Krieg)", "2 PLAC Ried"
+    )
+    assert p.birth_date is None and p.birth_place == "Ried"
+    assert p.notes == "Geburt: (im Krieg)"
+    assert report.dates == ["Karl Berger: Geburt „(im Krieg)“"]
+
+
+def test_details_of_birth_go_to_notes(session):
+    _, (p,), _ = run(
+        session, "0 @I1@ INDI", "1 DEAT", "2 DATE 1950", "2 CAUS Lungenentzündung", "2 AGE 60y"
+    )
+    assert p.death_date is not None
+    assert p.notes == "Tod: Ursache: Lungenentzündung, Alter: 60y"
+
+
+def test_occupations_are_joined(session):
+    _, (p,), _ = run(session, "0 @I1@ INDI", "1 OCCU Bauer", "1 OCCU Wirt")
+    assert p.occupation == "Bauer, Wirt"
+
+
+# --- Anmerkungen -----------------------------------------------------------------------------
+
+
+def test_notes_inline_and_as_record(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NOTE Erste Zeile",
+        "2 CONT zweite Zeile",
+        "1 NOTE @N1@",
+        "0 @N1@ NOTE Aus dem Datensatz",
+    )
+    assert p.notes == "Erste Zeile\nzweite Zeile\nAus dem Datensatz"
+
+
+def test_events_go_to_notes_in_order(session):
+    report, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NOTE Text",
+        "1 CHR",
+        "2 DATE 12 MAR 1890",
+        "2 PLAC Augsburg",
+        "1 RESI Hauptstraße 3",
+        "2 DATE 1900",
+        "2 PLAC Ried",
+        "1 RELI katholisch",
+        "1 EVEN",
+        "2 TYPE Militärdienst",
+        "2 DATE BET 1914 AND 1918",
+    )
+    assert p.notes == (
+        "Text\n\n"
+        "Taufe: 12.03.1890 in Augsburg\n"
+        "Wohnort: Hauptstraße 3, 1900 in Ried\n"
+        "Religion: katholisch\n"
+        "Militärdienst: zwischen 1914 und 1918"
+    )
+    assert report.in_notes["Taufe"] == 1 and report.in_notes["Militärdienst"] == 1
+
+
+def test_sources_inline_and_as_record(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 SOUR @S1@",
+        "2 PAGE S. 12",
+        "1 SOUR Mündlich von Oma",
+        "1 BAPM",
+        "2 SOUR @S1@",
+        "0 @S1@ SOUR",
+        "1 TITL Kirchenbuch Ried",
+    )
+    assert p.notes.splitlines() == [
+        "Quelle: Kirchenbuch Ried, S. 12",
+        "Quelle: Mündlich von Oma",
+        "Taufe: Quelle: Kirchenbuch Ried",
+    ]
+
+
+def test_unknown_custom_tags_with_value_go_to_notes_technical_ones_not(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 _UID 1234ABCD",
+        "1 RIN 7",
+        "1 CHAN",
+        "2 DATE 1 JAN 2000",
+        "1 _GODP Pate Hans",
+    )
+    assert p.notes == "_GODP: Pate Hans"
+
+
+def test_photos_are_only_reported(session):
+    report, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "1 OBJE",
+        "2 FILE photos/karl.jpg",
+        "1 OBJE @O1@",
+        "0 @O1@ OBJE",
+        "1 FILE C:\\Bilder\\karl2.png",
+    )
+    assert p.notes is None and p.photo_path is None
+    assert report.not_imported == [
+        "Karl Berger: Foto „photos/karl.jpg“",
+        "Karl Berger: Foto „C:\\Bilder\\karl2.png“",
+    ]
+
+
+# --- Familien --------------------------------------------------------------------------------
+
+
+FAMILY = (
+    *("0 @I1@ INDI", "1 NAME Karl /Berger/", "1 SEX M", "1 FAMS @F1@"),
+    *("0 @I2@ INDI", "1 NAME Hedwig /Berger/", "1 SEX F", "1 FAMS @F1@"),
+    *("0 @I3@ INDI", "1 NAME Lena /Berger/", "1 FAMC @F1@"),
+    *("0 @I4@ INDI", "1 NAME Paul /Berger/", "1 FAMC @F1@", "2 PEDI adopted"),
+)
+
+
+def test_family_with_marriage_and_children_in_order(session):
+    _, persons, (fam,) = run(
+        session,
+        *FAMILY,
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "1 CHIL @I4@",
+        "1 CHIL @I3@",
+        "1 MARR",
+        "2 DATE 1945",
+        "2 PLAC Ried",
+        "1 DIV",
+        "2 DATE 1960",
+    )
+    karl, hedwig, lena, paul = persons
+    assert (fam.partner1_id, fam.partner2_id) == (karl.id, hedwig.id)
+    assert fam.kind == "marriage"
+    assert fam.marriage_date == FuzzyDate(date1=PartialDate(year=1945))
+    assert fam.marriage_place == "Ried"
+    assert fam.end_date == FuzzyDate(date1=PartialDate(year=1960))
+    assert [(c.child_id, c.relation) for c in fam.children] == [
+        (paul.id, "adopted"),
+        (lena.id, "birth"),
+    ]
+
+
+def test_family_kinds(session):
+    report, _, families = run(
+        session,
+        *("0 @F1@ FAM", "1 HUSB @I1@", "1 MARR Y"),
+        *("0 @F2@ FAM", "1 HUSB @I1@", "1 _SB_KIND partnership"),
+        *("0 @F3@ FAM", "1 CHIL @I2@"),
+        *("0 @F4@ FAM", "1 MARR Y"),
+        *("0 @I1@ INDI", "0 @I2@ INDI"),
+    )
+    assert [f.kind for f in families] == ["marriage", "partnership", "unknown"]
+    assert report.problems == ["Familie @F4@ ist leer – übersprungen."]
+
+
+def test_partnership_start_and_end_from_own_export(session):
+    _, _, (fam,) = run(
+        session,
+        "0 @I1@ INDI",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 _SB_KIND partnership",
+        *("1 EVEN", "2 TYPE Partnerschaft", "2 DATE AFT 2014", "2 PLAC Ried", "2 _SB_FIELD start"),
+        *("1 EVEN", "2 TYPE Trennung", "2 DATE 2020", "2 _SB_FIELD end"),
+    )
+    assert fam.kind == "partnership"
+    assert fam.marriage_date == FuzzyDate(qualifier="after", date1=PartialDate(year=2014))
+    assert (fam.marriage_place, fam.end_date) == ("Ried", FuzzyDate(date1=PartialDate(year=2020)))
+
+
+def test_family_details_go_to_partner_notes(session):
+    _, (karl, hedwig, *_), _ = run(
+        session,
+        *FAMILY,
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "1 ENGA",
+        "2 DATE 1944",
+        "1 DIV Y",
+        "1 NOTE Heirat im Krieg",
+    )
+    assert karl.notes.splitlines() == [
+        "Verlobung (mit Hedwig Berger): 1944",
+        "Scheidung (mit Hedwig Berger): Datum unbekannt",
+        "Anmerkung (mit Hedwig Berger): Heirat im Krieg",
+    ]
+    assert hedwig.notes.splitlines()[0] == "Verlobung (mit Karl Berger): 1944"
+
+
+def test_links_only_on_one_side_are_completed(session):
+    # Manche Programme schreiben nur FAMS/FAMC an der Person oder nur HUSB/CHIL an der Familie.
+    _, persons, (fam,) = run(session, *FAMILY, "0 @F1@ FAM")
+    karl, hedwig, lena, paul = persons
+    assert {fam.partner1_id, fam.partner2_id} == {karl.id, hedwig.id}
+    assert [(c.child_id, c.relation) for c in fam.children] == [
+        (lena.id, "birth"),
+        (paul.id, "adopted"),
+    ]
+
+
+def test_child_relation_from_family_tree_maker_tags(session):
+    _, (child,), (fam,) = run(
+        session,
+        "0 @I1@ INDI",
+        "0 @F1@ FAM",
+        "1 CHIL @I1@",
+        "2 _FREL Adopted",
+        "2 _MREL Adopted",
+    )
+    assert fam.children[0].relation == "adopted"
+
+
+def test_broken_references_are_reported_not_fatal(session):
+    report, persons, (fam,) = run(
+        session, "0 @I1@ INDI", "0 @F1@ FAM", "1 HUSB @I9@", "1 CHIL @I1@", "1 CHIL @I1@"
+    )
+    assert fam.partner1_id is None
+    assert [c.child_id for c in fam.children] == [persons[0].id]
+    assert any("@I9@" in problem for problem in report.problems)
+
+
+def test_cycles_are_cut_and_reported(session):
+    report, _, families = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME A /X/",
+        "0 @I2@ INDI",
+        "1 NAME B /X/",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 CHIL @I2@",
+        "0 @F2@ FAM",
+        "1 HUSB @I2@",
+        "1 CHIL @I1@",
+    )
+    assert [len(f.children) for f in families] == [1, 0]
+    assert any("Vorfahre von sich selbst" in problem for problem in report.problems)
+
+
+def test_report_counts_and_source(session):
+    report, _, _ = run(
+        session,
+        "1 SOUR FTM",
+        "2 NAME Family Tree Maker",
+        *FAMILY,
+        "0 @F1@ FAM",
+    )
+    assert (report.persons, report.families) == (4, 1)
+    assert report.source == "Family Tree Maker"
+    assert report.encoding == "UTF-8"
+
+
+# --- Rundreise -------------------------------------------------------------------------------
+
+
+def _snapshot(session: Session):
+    persons = list(session.scalars(select(Person).order_by(Person.id)))
+    index = {p.id: i for i, p in enumerate(persons)}
+    person_rows = [
+        (
+            p.given_names, p.surname, p.birth_name, p.title, p.sex,
+            p.birth_date, p.birth_place, p.death_date, p.death_place,
+            # "verstorben" folgt aus jedem Sterbe-Eintrag – gleiche Bedeutung wie living.py
+            p.deceased or p.death_date is not None or bool(p.death_place),
+            p.occupation, p.notes,
+        )
+        for p in persons
+    ]  # fmt: skip
+    family_rows = sorted(
+        (
+            sorted(index[pid] for pid in (f.partner1_id, f.partner2_id) if pid is not None),
+            f.kind, f.marriage_date, f.marriage_place, f.end_date,
+            [(index[c.child_id], c.relation) for c in f.children],
+        )
+        for f in list_families(session)
+    )  # fmt: skip
+    return person_rows, family_rows
+
+
+def test_round_trip_of_test_family_is_lossless(tmp_path):
+    source = testfamily.build(tmp_path / "quelle")
+    engine = make_engine(source.db_url)
+    with Session(engine) as session:
+        persons = list(session.scalars(select(Person).order_by(Person.id)))
+        text = export_gedcom(persons, list_families(session))
+        expected = _snapshot(session)
+    engine.dispose()
+
+    target = tmp_path / "ziel"
+    target.mkdir()
+    url = f"sqlite:///{(target / 'ziel.db').as_posix()}"
+    upgrade_to_head(url)
+    engine = make_engine(url)
+    with Session(engine) as session:
+        report = import_gedcom(session, read_gedcom(text.encode("utf-8")))
+        session.commit()
+        assert _snapshot(session) == expected
+    engine.dispose()
+    assert report.problems == [] and report.dates == []
+    assert all("Foto" in line for line in report.not_imported)
+    assert sum(report.in_notes.values()) == 0

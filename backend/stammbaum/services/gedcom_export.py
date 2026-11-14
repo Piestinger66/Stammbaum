@@ -2,14 +2,16 @@
 
 Bewusst in Kauf genommene Grenzen von 5.5.1:
 - Geschlecht "divers" (X) existiert nicht → wird als U (unbekannt) exportiert.
-- Nicht-eheliche Partnerschaften haben kein eigenes Ereignis → kein MARR/DIV.
+- Nicht-eheliche Partnerschaften haben kein eigenes Ereignis → kein MARR/DIV, sondern
+  "1 EVEN" mit "2 TYPE Partnerschaft"/"Trennung" (bei Art unbekannt "Verbindung"/"Trennung").
 - Gleichgeschlechtliche Paare: HUSB/WIFE folgen der Reihenfolge Partner 1/2.
 
 Eigene Kennzeichen für die verlustfreie Rundreise Export → Import (Plan 12). Andere Programme
 übergehen Unterstrich-Tags still:
 - "2 _SB_SEX X" unter "1 SEX U" für divers,
 - "1 _SB_KIND partnership" an Familien, die Partnerschaft (keine Ehe) sind,
-- "1 DEAT Y" (Standard) für "verstorben" ohne Datum und Ort.
+- "1 DEAT Y" (Standard) für "verstorben" ohne Datum und Ort,
+- "2 _SB_FIELD start|end" unter diesen EVEN – Beginn/Ende einer Familie ohne Ehe.
 Zeilen über 255 Zeichen werden per CONC umbrochen (Grenze des Standards).
 
 Datenschutz-Filter (Plan 9): Mit anonymize_living werden Lebende (siehe domain/living.py) zu
@@ -45,6 +47,7 @@ LIVING_NAME = "Lebend"
 # Eigene Kennzeichen (Plan 12) – der Import liest sie wieder.
 SEX_TAG = "_SB_SEX"
 KIND_TAG = "_SB_KIND"
+FIELD_TAG = "_SB_FIELD"
 MAX_LINE = 255
 CHUNK = 200  # Wert je Zeile beim Umbrechen – lässt Platz für Ebene und Tag
 
@@ -181,6 +184,25 @@ def _family(
         else:
             _event(lines, "MARR", family.marriage_date, family.marriage_place)
         _event(lines, "DIV", family.end_date, None)
+    elif not hide_details:
+        start = "Partnerschaft" if family.kind == "partnership" else "Verbindung"
+        _typed_event(lines, start, "start", family.marriage_date, family.marriage_place)
+        _typed_event(lines, "Trennung", "end", family.end_date, None)
+
+
+def _typed_event(
+    lines: list[str], type_: str, field: str, date: FuzzyDate | None, place: str | None
+) -> None:
+    """Beginn/Ende einer Familie ohne Ehe: Standard-EVEN (lesbar für andere Programme) mit
+    eigenem Kennzeichen, in welches Feld der Import es zurückschreibt."""
+    if date is None and not place:
+        return
+    lines += ["1 EVEN", f"2 TYPE {type_}"]
+    if date is not None:
+        lines.append(f"2 DATE {format_gedcom_date(date)}")
+    if place:
+        lines.append(f"2 PLAC {_escape(place)}")
+    lines.append(f"2 {FIELD_TAG} {field}")
 
 
 def export_gedcom(

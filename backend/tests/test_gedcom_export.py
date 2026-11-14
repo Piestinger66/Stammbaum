@@ -162,6 +162,41 @@ def test_partnership_has_own_marker_and_no_marriage_event():
     ]
 
 
+def test_partnership_start_and_end_as_typed_events():
+    family = Family(
+        id=1,
+        kind="partnership",
+        marriage_date=FuzzyDate(qualifier="after", date1=PartialDate(year=2014)),
+        marriage_place="Ried",
+        end_date=FuzzyDate(date1=PartialDate(year=2020)),
+        children=[],
+    )
+    assert block(export_gedcom([], [family]).splitlines(), "0 @F1@ FAM") == [
+        "1 _SB_KIND partnership",
+        "1 EVEN",
+        "2 TYPE Partnerschaft",
+        "2 DATE AFT 2014",
+        "2 PLAC Ried",
+        "2 _SB_FIELD start",
+        "1 EVEN",
+        "2 TYPE Trennung",
+        "2 DATE 2020",
+        "2 _SB_FIELD end",
+    ]
+
+
+def test_unknown_kind_with_start_date():
+    family = Family(
+        id=1, kind="unknown", marriage_date=FuzzyDate(date1=PartialDate(year=1900)), children=[]
+    )
+    assert block(export_gedcom([], [family]).splitlines(), "0 @F1@ FAM") == [
+        "1 EVEN",
+        "2 TYPE Verbindung",
+        "2 DATE 1900",
+        "2 _SB_FIELD start",
+    ]
+
+
 def test_unknown_kind_has_no_marker():
     family = Family(id=1, partner1_id=None, partner2_id=None, kind="unknown", children=[])
     assert block(export_gedcom([], [family]).splitlines(), "0 @F1@ FAM") == []

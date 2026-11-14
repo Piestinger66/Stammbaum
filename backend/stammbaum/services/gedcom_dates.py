@@ -118,3 +118,23 @@ def parse_gedcom_date(text: str) -> FuzzyDate | None:
         return None if partial is None else FuzzyDate(qualifier=qualifier, date1=partial)
     except ValidationError:
         return None  # z. B. "zwischen" verkehrt herum
+
+
+# --- Anzeige auf Deutsch (für Anmerkungen beim Import) – wie frontend/src/lib/format.ts --------
+
+
+def _german_partial(date: PartialDate) -> str:
+    if date.day is not None and date.month is not None:
+        return f"{date.day:02d}.{date.month:02d}.{date.year}"
+    if date.month is not None:
+        return f"{date.month:02d}.{date.year}"
+    return str(date.year)
+
+
+def format_german_date(date: FuzzyDate) -> str:
+    first = _german_partial(date.date1)
+    if date.qualifier is Qualifier.BETWEEN:
+        second = "?" if date.date2 is None else _german_partial(date.date2)
+        return f"zwischen {first} und {second}"
+    prefix = {Qualifier.ABOUT: "um ", Qualifier.BEFORE: "vor ", Qualifier.AFTER: "nach "}
+    return prefix.get(date.qualifier, "") + first
