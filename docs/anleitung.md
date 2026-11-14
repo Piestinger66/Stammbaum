@@ -83,7 +83,8 @@ den Namen öffnet die Auswahl:
   eine Kopie eines Stammbaums (erst „Sicherung erstellen“, dann daraus anlegen). Die Datei wird
   genauso geprüft wie beim [Wiederherstellen](#wiederherstellen-per-knopf).
 - **Testfamilie laden …** – siehe [Testfamilie zum Ausprobieren](#testfamilie-zum-ausprobieren).
-- **Umbenennen …** ändert den Namen des geöffneten Stammbaums.
+- **Umbenennen …** ändert den Namen des geöffneten Stammbaums. Der Ordner auf der Festplatte
+  zieht mit (siehe [Wo die Daten liegen](#wo-die-daten-liegen)).
 - **Stammbaum löschen …** – siehe unten.
 
 Namen müssen eindeutig sein (Groß-/Kleinschreibung zählt dabei nicht) und höchstens 60 Zeichen
@@ -136,9 +137,17 @@ Löschen von Hand.
 ### Wo die Daten liegen
 
 Jeder Stammbaum ist ein eigener Ordner unter `data/baeume`, z. B.
-`data/baeume/meine-familie-3f9a`. Der Ordnername entsteht beim Anlegen aus dem Namen plus einer
-kurzen Kennung und **ändert sich beim Umbenennen nicht** – der Name steht in der Datei `baum.json`
-im Ordner. Darin liegen:
+`data/baeume/meine-familie-3f9a`. Der Ordnername besteht aus dem Namen plus einer kurzen
+Kennung; der Name selbst steht in der Datei `baum.json` im Ordner.
+
+**Beim Umbenennen zieht der Ordner mit**, die Kennung bleibt: aus „Meine Familie“
+(`meine-familie-3f9a`) wird „Familie Müller“ (`familie-mueller-3f9a`). Beim geöffneten Stammbaum
+schließt die App ihn dafür kurz und öffnet ihn gleich wieder – davon merkst du nichts. Hält Windows
+eine Datei im Ordner fest (z. B. weil der Ordner gerade im Explorer offen ist), behält der Ordner
+vorerst seinen alten Namen und wird beim nächsten Öffnen des Stammbaums (Programmstart oder
+Wechsel) umbenannt. Das gilt auch für Stammbäume, die schon vor dieser Funktion umbenannt wurden.
+
+Im Ordner liegen:
 
 | Datei/Ordner | Inhalt |
 |---|---|

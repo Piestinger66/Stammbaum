@@ -131,8 +131,8 @@ mit Baum-Spalte (jede Abfrage müsste filtern, eine vergessene Stelle mischt Bä
 auf echten Daten) und Neustart des Programms bei jedem Wechsel (langsam, umständlich im
 Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Personen.
 
-- **Ordnerverwaltung** in `trees.py` (nur Dateisystem): Liste, anlegen, umbenennen (nur
-  `baum.json`, der Ordner bleibt – robust gegen gesperrte Dateien), zuletzt geöffnet
+- **Ordnerverwaltung** in `trees.py` (nur Dateisystem): Liste, anlegen, umbenennen (erst
+  `baum.json`, dann folgt der Ordner per `sync_folder` – siehe unten), zuletzt geöffnet
   (`data/programm.json`), einmaliger Umzug der alten Ablage. Baum-IDs werden nur nach Muster
   `^[a-z0-9-]{1,40}$` **und** Lage direkt unter `baeume/` angenommen (Schutz gegen Pfad-Tricks).
 - **Geöffneter Baum** in `workspace.py`: `Workspace` (unveränderlich: Pfade, Engine,
@@ -150,6 +150,14 @@ Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Per
   (`TreePanel`). Nach einem Wechsel lädt die Seite neu – nichts vom alten Baum (Verlauf, Auswahl,
   Ansicht) bleibt im Speicher. Fenstertitel setzt das Backend über pywebview (in einem Thread,
   weil pywebview beim Setzen auf das geladene Fenster wartet).
+- **Ordnername folgt dem Baumnamen** (Wunschliste 6, 2026-11-14): Neue ID = `slugify(Name)` +
+  alte Kennung. Den geöffneten Baum schließt `TreeManager.rename` kurz (`engine.dispose()` – die
+  Engine bleibt danach benutzbar), benennt den Ordner um und öffnet ihn wieder (Nutzerwahl
+  „sofort, sonst vormerken“). Sperrt Windows eine Datei (laufende Anfrage, Explorer im Ordner),
+  bleibt der Ordner; `sync_folder` zieht ihn beim nächsten Start oder Wechsel nach. Gemerkt wird
+  dafür nichts – der richtige Ordnername ergibt sich jederzeit aus Name und Kennung. Belegter
+  Zielname → Ordner bleibt. Die Baum-ID im Frontend ist danach eine andere; es lädt die Liste
+  ohnehin neu, `programm.json` zieht mit.
 
 ### Datenfluss
 

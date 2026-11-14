@@ -9,12 +9,14 @@ from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.trees import (
     DEFAULT_TREE_NAME,
     create_tree,
+    folder_id_for,
     get_tree,
     list_trees,
     read_last,
     rename_tree,
     resolve_start_tree,
     slugify,
+    sync_folder,
     validate_name,
     write_last,
 )
@@ -311,3 +313,49 @@ def test_migrate_legacy_never_overwrites(root):
     assert exc.value.code == "legacy_conflict"
     assert (root.data_dir / "photos" / "p1-abcd.jpg").exists()
     assert (root.data_dir / "stammbaum.db").exists()
+
+
+# --- Ordnername folgt dem Baumnamen (Wunschliste 6) -----------------------------------------
+
+
+def _suffix(tree_id):
+    return tree_id.rsplit("-", 1)[1]
+
+
+def test_folder_id_follows_name_and_keeps_suffix(root):
+    tree = create_tree(root, "Mein Stammbaum")
+    renamed = rename_tree(root, tree.id, "Familie Müller")
+    assert folder_id_for(renamed) == f"familie-mueller-{_suffix(tree.id)}"
+    assert folder_id_for(tree) == tree.id
+
+
+def test_sync_folder_renames_folder(root):
+    tree = rename_tree(root, create_tree(root, "Alt").id, "Familie Neu")
+    moved = sync_folder(root, tree)
+    assert moved.id == f"familie-neu-{_suffix(tree.id)}"
+    assert moved.path == root.trees_dir / moved.id and moved.path.is_dir()
+    assert not tree.path.exists()
+    assert get_tree(root, moved.id).name == "Familie Neu"
+
+
+def test_sync_folder_leaves_matching_folder_alone(root):
+    tree = create_tree(root, "Familie")
+    assert sync_folder(root, tree) == tree
+
+
+def test_sync_folder_never_overwrites_other_folder(root):
+    tree = rename_tree(root, create_tree(root, "Alt").id, "Neu")
+    taken = root.trees_dir / folder_id_for(tree)
+    taken.mkdir()
+    assert sync_folder(root, tree) == tree
+    assert tree.path.is_dir() and not any(taken.iterdir())
+
+
+def test_sync_folder_keeps_old_folder_when_windows_locks_it(root, monkeypatch):
+    def locked(src, dst):
+        raise PermissionError("Datei wird von einem anderen Prozess verwendet")
+
+    monkeypatch.setattr("stammbaum.trees._move_folder", locked)
+    tree = rename_tree(root, create_tree(root, "Alt").id, "Neu")
+    assert sync_folder(root, tree) == tree
+    assert tree.path.is_dir()

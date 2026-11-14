@@ -34,6 +34,7 @@ from stammbaum.trees import (
     migrate_legacy_layout,
     rename_tree,
     resolve_start_tree,
+    sync_folder,
     write_last,
 )
 
@@ -66,7 +67,8 @@ class TreeManager:
         self._lock = threading.Lock()
         root.data_dir.mkdir(parents=True, exist_ok=True)
         migrate_legacy_layout(root)
-        tree = resolve_start_tree(root)
+        # Ordner, die beim letzten Umbenennen gesperrt waren, ziehen hier nach (Wunschliste 6).
+        tree = sync_folder(root, resolve_start_tree(root))
         self._current = open_workspace(tree)
         write_last(root, tree.id)
         self._notify(tree)
@@ -86,6 +88,7 @@ class TreeManager:
         tree = get_tree(self._root, tree_id)  # NotFoundError → 404
         if tree.id == self._current.tree.id:
             return self._current
+        tree = sync_folder(self._root, tree)  # noch zu: Ordner darf jetzt umziehen
         try:
             new = open_workspace(tree)
         except Exception as exc:
@@ -104,13 +107,31 @@ class TreeManager:
         return new
 
     def rename(self, tree_id: str, name: str) -> TreeInfo:
-        """Benennt einen Baum um; ist er geöffnet, folgen Workspace und Fenstertitel."""
+        """Benennt einen Baum um; der Ordner folgt dem Namen (Wunschliste 6). Den geöffneten
+        Baum schließt das kurz, benennt den Ordner um und öffnet ihn wieder – wie ein Wechsel.
+        Sperrt Windows den Ordner, bleibt er vorerst (sync_folder beim nächsten Öffnen)."""
         with self._lock:
             tree = rename_tree(self._root, tree_id, name)
-            if tree.id == self._current.tree.id:
-                self._current = replace(self._current, tree=tree)
-                self._notify(tree)
-            return tree
+            if tree.id != self._current.tree.id:
+                return sync_folder(self._root, tree)
+            old = self._current
+            # Danach ist die Datenbankdatei frei, sobald laufende Anfragen fertig sind. Die
+            # Engine bleibt benutzbar – dispose leert nur den Verbindungs-Pool.
+            old.engine.dispose()
+            moved = sync_folder(self._root, tree)
+            if moved.id == tree.id:
+                self._current = replace(old, tree=tree)
+            else:
+                try:
+                    self._current = open_workspace(moved)
+                except Exception:
+                    log.exception("Umbenannter Stammbaum %s ließ sich nicht öffnen", moved.path)
+                    moved.path.rename(tree.path)  # zurück – der alte Workspace gilt weiter
+                    self._current = replace(old, tree=tree)
+                    moved = tree
+                write_last(self._root, moved.id)
+            self._notify(moved)
+            return moved
 
     def create_from_backup(self, name: str, zip_path: Path) -> TreeInfo:
         """Neuer Baum aus einer Sicherung (ZIP). Dieselbe Prüfkette wie beim Wiederherstellen;

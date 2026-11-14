@@ -57,12 +57,18 @@ def test_open_switches_data(client, make_person, settings):
     assert [p["given_names"] for p in client.get("/api/persons").json()] == ["Erster"]
 
 
-def test_rename_keeps_id(client):
+def test_rename_moves_folder_and_keeps_suffix(client):
     tree = client.get("/api/trees").json()[0]
     response = client.put(f"/api/trees/{tree['id']}", json={"name": "Meine Familie"})
     assert response.status_code == 200
-    assert response.json() == {**tree, "name": "Meine Familie"}
+    suffix = tree["id"].rsplit("-", 1)[1]
+    assert response.json() == {
+        "id": f"meine-familie-{suffix}",
+        "name": "Meine Familie",
+        "current": True,
+    }
     assert _ids_and_names(client) == [("Meine Familie", True)]
+    assert client.get("/api/persons").status_code == 200  # Baum nach dem Umzug weiter offen
 
 
 def test_rename_rejects_name_of_other_tree(client):

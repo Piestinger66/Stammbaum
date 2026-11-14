@@ -134,3 +134,80 @@ def test_photos_land_in_open_tree(settings):
             assert list(TreePaths(second.path).backup_dir.glob("stammbaum-*.zip"))
     finally:
         app.state.trees.close()
+
+
+# --- Ordnername folgt dem Baumnamen (Wunschliste 6) -----------------------------------------
+
+
+def _locked(src, dst):
+    raise PermissionError("Datei wird von einem anderen Prozess verwendet")
+
+
+def test_rename_open_tree_moves_folder_and_keeps_data(settings):
+    from fastapi.testclient import TestClient
+
+    titles = []
+    app = create_app(settings, set_window_title=titles.append)
+    try:
+        with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+            old = app.state.trees.current
+            client.post("/api/persons", json={"given_names": "Erster", "surname": "A"})
+
+            renamed = app.state.trees.rename(old.tree.id, "Familie Müller")
+
+            suffix = old.tree.id.rsplit("-", 1)[1]
+            assert renamed.id == f"familie-mueller-{suffix}"
+            assert not old.tree.path.exists()
+            ws = app.state.trees.current
+            assert ws.tree == renamed and ws.paths == TreePaths(renamed.path)
+            assert read_last(settings) == renamed.id
+            assert titles[-1] == "Familie Müller – Stammbaum"
+            # Daten weiter da und weiter beschreibbar – jetzt im neuen Ordner
+            client.post("/api/persons", json={"given_names": "Zweiter", "surname": "B"})
+            assert _names(ws.paths.db_path) == ["Erster", "Zweiter"]
+    finally:
+        app.state.trees.close()
+
+
+def test_rename_closed_tree_moves_folder_at_once(manager, settings):
+    other = create_tree(settings, "Anderer")
+    renamed = manager.rename(other.id, "Noch anderer")
+    assert renamed.id.startswith("noch-anderer-") and renamed.path.is_dir()
+    assert not other.path.exists()
+    assert manager.current.tree.name == "Mein Stammbaum"  # geöffneter Baum unberührt
+
+
+def test_rename_open_tree_with_locked_folder_follows_on_next_start(settings, monkeypatch):
+    manager = TreeManager(settings)
+    try:
+        old = manager.current
+        monkeypatch.setattr("stammbaum.trees._move_folder", _locked)
+        renamed = manager.rename(old.tree.id, "Familie")
+        # Ordner bleibt vorerst, der Name gilt aber schon; der Baum bleibt benutzbar
+        assert renamed.id == old.tree.id and renamed.name == "Familie"
+        assert manager.current.tree == renamed
+        with manager.current.sessionmaker() as session:
+            session.connection().exec_driver_sql("SELECT 1")
+    finally:
+        manager.close()
+
+    monkeypatch.undo()
+    manager = TreeManager(settings)  # nächster Programmstart
+    try:
+        assert manager.current.tree.id.startswith("familie-")
+        assert manager.current.tree.path.is_dir() and not old.tree.path.exists()
+        assert read_last(settings) == manager.current.tree.id
+    finally:
+        manager.close()
+
+
+def test_switch_pulls_folder_name_of_tree_renamed_while_locked(manager, settings, monkeypatch):
+    other = create_tree(settings, "Anderer")
+    monkeypatch.setattr("stammbaum.trees._move_folder", _locked)
+    manager.rename(other.id, "Neuer Name")
+    monkeypatch.undo()
+
+    ws = manager.switch(other.id)  # Frontend kennt noch die alte ID
+    assert ws.tree.id.startswith("neuer-name-") and ws.tree.path.is_dir()
+    assert read_last(settings) == ws.tree.id
+    assert [t.id for t in list_trees(settings) if t.name == "Neuer Name"] == [ws.tree.id]

@@ -1,9 +1,12 @@
 """Ordnerverwaltung für mehrere Stammbäume (Plan 10).
 
 Jeder Baum ist ein Ordner unter data/baeume/<id>/ mit baum.json ({"name": …}), Datenbank,
-Fotos und Sicherungen. Die Baum-ID ist der Ordnername (lesbarer Teil + Zufallskennung) und
-ändert sich nie – Umbenennen schreibt nur baum.json (robust gegen gesperrte Dateien unter
-Windows). Dieses Modul kennt nur das Dateisystem, keine Datenbank und kein Web.
+Fotos und Sicherungen. Die Baum-ID ist der Ordnername (lesbarer Teil + Zufallskennung).
+Umbenennen schreibt zuerst nur baum.json; der Ordner folgt dem Namen danach mit sync_folder
+(Wunschliste 6), die Kennung bleibt. Sperrt Windows den Ordner, bleibt er vorerst, wie er ist –
+sync_folder zieht ihn beim nächsten Öffnen nach; gemerkt werden muss dafür nichts, weil sich der
+richtige Ordnername jederzeit aus Name und Kennung ergibt.
+Dieses Modul kennt nur das Dateisystem, keine Datenbank und kein Web.
 """
 
 import json
@@ -121,6 +124,42 @@ def rename_tree(root: Settings, tree_id: str, name: str) -> TreeInfo:
     cleaned = validate_name(name, others)
     _write_json(tree.path / NAME_FILE, {"name": cleaned})
     return TreeInfo(id=tree.id, name=cleaned, path=tree.path)
+
+
+_SUFFIX = re.compile(r"^[0-9a-f]{4}$")
+
+
+def folder_id_for(tree: TreeInfo) -> str:
+    """Ordnername, der zum Baumnamen passt: lesbarer Teil neu, Kennung am Ende bleibt.
+    Ohne erkennbare Kennung (sollte es nicht geben) bleibt der Ordner, wie er ist."""
+    head, _, suffix = tree.id.rpartition("-")
+    if not head or not _SUFFIX.match(suffix):
+        return tree.id
+    return f"{slugify(tree.name)}-{suffix}"
+
+
+def _move_folder(src: Path, dst: Path) -> None:
+    src.rename(dst)
+
+
+def sync_folder(root: Settings, tree: TreeInfo) -> TreeInfo:
+    """Benennt den Ordner nach dem Baumnamen um. Der Baum darf dabei nicht geöffnet sein.
+    Geht es nicht (Windows hält eine Datei fest, Zielname belegt), bleibt alles, wie es ist –
+    beim nächsten Versuch klappt es dann vielleicht."""
+    target = folder_id_for(tree)
+    if target == tree.id:
+        return tree
+    dest = root.trees_dir / target
+    if dest.exists():
+        log.warning("Ordner %s ist schon belegt – %s bleibt, wie er ist.", dest, tree.path)
+        return tree
+    try:
+        _move_folder(tree.path, dest)
+    except OSError as exc:
+        log.warning("Ordner %s ließ sich nicht umbenennen (%s) – später.", tree.path, exc)
+        return tree
+    log.info("Ordner %s umbenannt in %s", tree.path.name, target)
+    return TreeInfo(id=target, name=tree.name, path=dest)
 
 
 def read_last(root: Settings) -> str | None:

@@ -43,7 +43,8 @@ Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 ## Daten und Sicherung
 
 Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`).
-Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` mit `baum.json` (Name),
+Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` (folgt beim Umbenennen dem
+Namen, die Kennung bleibt) mit `baum.json` (Name),
 `stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen), `photos/` und `backups/`. Über das
 Menü am Baumnamen oben in der Seitenleiste wechselst du zwischen Stammbäumen, legst neue an (leer oder aus einer
 Sicherung), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann

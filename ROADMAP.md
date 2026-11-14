@@ -104,7 +104,10 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        Symbole immer neben dem Text (Nutzerwahl), wegklappbar auf eine schmale Symbolleiste; der
        Zustand bleibt im Browser gemerkt, Strg+F klappt eingeklappt auf. Die Panels bleiben rechts.
        Reine Oberfläche (`Sidebar.svelte`, `lib/icons.ts`, `lib/sidebar.ts`), kein Backend.
-6. [ ] **Ordnername folgt dem Baumnamen** (Nachtrag 2026-11-13) – *klein bis mittel, machbar.*
+6. [x] **Ordnername folgt dem Baumnamen** (Nachtrag 2026-11-13, umgesetzt 2026-11-14 als
+       „sofort, sonst vormerken“: der geöffnete Baum wird kurz geschlossen, umbenannt und wieder
+       geöffnet; nur wenn Windows sperrt, zieht der Ordner beim nächsten Öffnen nach – siehe
+       design.md). Ursprüngliche Bewertung: *klein bis mittel, machbar.*
        Heute ändert Umbenennen nur `baum.json` (Plan-10-Entscheidung: robust gegen gesperrte
        Dateien). Ein geöffneter Baum lässt sich unter Windows nicht umbenennen, weil die Datenbank
        offen ist. Lösung: Ordner sofort umbenennen, wenn der Baum nicht geöffnet ist; beim geöffneten
