@@ -101,7 +101,7 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 | # | Inhalt | Kontrollpunkt |
 |---|---|---|
 | 1 | Export-Ergänzungen (DEAT Y, `_SB_KIND`, `_SB_SEX`, CONC) – **erledigt 2026-11-14** | Tests grün |
-| 2 | `gedcom_read`: Zeilen, Ebenen, Querverweise, CONC/CONT, Zeichensätze inkl. ANSEL | Fixtures lesbar |
+| 2 | `gedcom_read`: Zeilen, Ebenen, Querverweise, CONC/CONT, Zeichensätze inkl. ANSEL – **erledigt 2026-11-14** | Fixtures lesbar |
 | 3 | Daten lesen in `gedcom_dates` (inkl. Rundreise aller Formen) | Tests grün |
 | 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht | Rundreise Testfamilie verlustfrei |
 | 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) | API-Tests |
