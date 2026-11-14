@@ -141,7 +141,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 ## Phase 4 – Verteilung
 
-- [~] GEDCOM-Import (5.5.1, später 7.0) – Plan 12, Schritte 1–6 von 8 erledigt
+- [x] GEDCOM-Import (5.5/5.5.1) als neuer Stammbaum mit Importbericht – Plan 12 (2026-11-14); getestet mit Torture Test und Queen.ged (siehe docs/design.md, Abschnitt 8). Offen: GEDCOM 7.0, Fotos (GEDCOM + Fotos als ZIP), Zusammenführen mit bestehendem Baum
 - [x] Datenschutz-Filter beim GEDCOM-Export (Lebende anonymisiert, Häkchen „verstorben“; Plan 9) – Bildexport bewusst ohne Filter
 - [ ] Natives Programmfenster (pywebview) als Standardstart
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)

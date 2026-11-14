@@ -4,8 +4,8 @@ Kennt nur die Form einer GEDCOM-Datei – Zeilen „Ebene [@Verweis@] TAG [Wert]
 von Knoten werden –, nicht ihre Bedeutung. Personen und Familien macht daraus gedcom_import.py.
 
 Großzügig beim Lesen (Dateien aus vielen Programmen): Leerzeilen, Einrückung, alle Zeilenenden,
-Kleinbuchstaben-Tags, Zeilen über 255 Zeichen, Ebenensprünge. Unlesbares wird übersprungen und in
-`problems` gemeldet statt abzubrechen.
+Kleinbuchstaben-Tags, Zeilen über 255 Zeichen, Ebenensprünge. Zeilen ohne GEDCOM-Aufbau werden an
+den Wert davor angehängt; alles Auffällige steht in `problems`, statt abzubrechen.
 
 Zeichensätze: BOM, sonst Angabe in HEAD.CHAR – UTF-8, UNICODE (UTF-16), ANSI/Windows-1252,
 ASCII, ANSEL (eigene Tabelle unten), IBMPC, MACINTOSH. Fehlt die Angabe oder stimmt sie nicht,
@@ -114,7 +114,8 @@ _PYTHON_CODEC = {
     "IBM850": "cp850",
     "Mac Roman": "mac_roman",
 }
-_CHAR_LINE = re.compile(rb"^\s*1\s+CHAR\s+([^\r\n]+)", re.IGNORECASE | re.MULTILINE)
+# Zeilenanfang auch nach einem einzelnen CR (alte Mac-Dateien) – ^ mit MULTILINE kennt nur \n.
+_CHAR_LINE = re.compile(rb"(?:^|[\r\n])[ \t]*1[ \t]+CHAR[ \t]+([^\r\n]+)", re.IGNORECASE)
 
 
 def decode(data: bytes) -> tuple[str, str, list[str]]:
@@ -166,12 +167,19 @@ def read_gedcom(data: bytes) -> GedcomFile:
 
     records: list[Node] = []
     stack: list[Node] = []
+    loose: list[int] = []  # Zeilen ohne GEDCOM-Aufbau, die an die Angabe davor angehängt wurden
     for number, raw in enumerate(re.split(r"\r\n|\r|\n", text), start=1):
         if not raw.strip():
             continue
         match = _LINE.match(raw)
         if match is None:
-            problems.append(f"Zeile {number} ist unlesbar und wurde übersprungen: „{raw[:60]}“")
+            # Manche Programme (MyHeritage) brechen lange Texte ohne CONT um – solche Zeilen
+            # gehören zum Wert davor. Nichts verwerfen.
+            if stack:
+                stack[-1].value += "\n" + raw.rstrip()
+                loose.append(number)
+            else:
+                problems.append(f"Zeile {number} ist unlesbar und wurde übersprungen: „{raw[:60]}“")
             continue
         level = int(match.group(1))
         tag = match.group(3).upper()
@@ -202,5 +210,10 @@ def read_gedcom(data: bytes) -> GedcomFile:
         stack[-1].children.append(node)
         stack.append(node)
 
+    if loose:
+        problems.append(
+            f"{len(loose)} Zeilen ohne GEDCOM-Aufbau wurden an die Angabe davor angehängt "
+            f"(erste: Zeile {loose[0]})."
+        )
     by_xref = {r.xref: r for r in records if r.xref}
     return GedcomFile(records=records, encoding=encoding, problems=problems, by_xref=by_xref)

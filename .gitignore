@@ -21,3 +21,6 @@ frontend/dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Öffentliche GEDCOM-Prüfdateien (Plan 12, Schritt 7) – Lizenz unklar, nur lokal
+/testdata/

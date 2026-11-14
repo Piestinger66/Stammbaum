@@ -13,6 +13,7 @@ hatte (Verweise ins Leere, Zyklen).
 Abbildung im Einzelnen: siehe docs/plans/2026-11-14-plan12-gedcom-import.md.
 """
 
+import html
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -39,18 +40,22 @@ LABELS = {
     "DIV": "Scheidung", "ENGA": "Verlobung", "MARB": "Aufgebot", "MARC": "Ehevertrag",
     "MARL": "Eheerlaubnis", "MARS": "Ehevereinbarung", "ANUL": "Annullierung",
     "DIVF": "Scheidungsantrag", "NOTE": "Anmerkung", "SOUR": "Quelle", "ADDR": "Adresse",
-    "EMAIL": "E-Mail", "PHON": "Telefon", "WWW": "Webseite",
+    "EMAIL": "E-Mail", "PHON": "Telefon", "WWW": "Webseite", "RESN": "Sperrvermerk",
+    # Verordnungen der Kirche Jesu Christi der Heiligen der Letzten Tage (HLT)
+    "BAPL": "HLT-Taufe", "CONL": "HLT-Konfirmation", "ENDL": "HLT-Begabung",
+    "SLGC": "HLT-Siegelung an Eltern", "SLGS": "HLT-Siegelung an Ehepartner",
 }  # fmt: skip
 # Angaben innerhalb eines Ereignisses (neben DATE/PLAC)
 DETAILS = {"AGE": "Alter", "CAUS": "Ursache", "AGNC": "Stelle", "ADDR": "Adresse", "TYPE": "Art"}
 # Technisches ohne Wert für Menschen – wird still übergangen.
 IGNORED = {
-    "CHAN", "CREA", "RIN", "RFN", "AFN", "REFN", "UID", "_UID", "SUBM", "ANCI", "DESI", "ALIA",
-    "ASSO", "_FLGS", "_PRIM", "_UPD",
+    "CHAN", "CREA", "RIN", "RFN", "AFN", "REFN", "UID", "_UID", "SUBM", "ANCI", "DESI",
+    "_FLGS", "_PRIM", "_UPD",
 }  # fmt: skip
 BIRTH_TYPES = {"birth", "maiden"}
 RELATIONS = {"adopted": "adopted", "foster": "foster"}
 SEX_VALUES = {"M": "M", "F": "F", "X": "X"}
+LINK_NOTES = {"FAMC": "Anmerkung zu den Eltern", "FAMS": "Anmerkung zur Partnerschaft"}
 KIND_TAG = "_SB_KIND"  # wie gedcom_export
 SEX_TAG = "_SB_SEX"
 FIELD_TAG = "_SB_FIELD"
@@ -100,6 +105,25 @@ def _plain(value: str) -> str:
     return "" if _is_pointer(value) or value.strip().upper() == "Y" else value.strip()
 
 
+# HTML in Notizen (MyHeritage u. a.): nur umwandeln, wenn wirklich Tags darin stehen.
+_HTML_TAG = re.compile(
+    r"</?(?:p|br|div|span|b|i|u|em|strong|font|a|li|ul|ol|h[1-6])\b[^>]*>", re.IGNORECASE
+)
+
+
+def _html_to_text(text: str) -> str:
+    """HTML-Notiz → lesbarer Text: Absätze und Zeilenumbrüche bleiben, Tags und &nbsp; nicht."""
+    if not _HTML_TAG.search(text):
+        return text
+    text = text.replace("\n", " ")  # Zeilenumbrüche im Quelltext bedeuten in HTML nichts
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"</(?:p|div|li|h[1-6])>|<(?:p|div|h[1-6])\b[^>]*>", "\n\n", text, flags=re.I)
+    text = re.sub(r"<li\b[^>]*>", "\n- ", text, flags=re.IGNORECASE)
+    text = html.unescape(re.sub(r"<[^>]+>", "", text)).replace("\xa0", " ")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 def _full_name(given: str, surname: str) -> str:
     return " ".join(part for part in (given, surname) if part)
 
@@ -120,8 +144,8 @@ class _Importer:
             if record is None:
                 self.report.problems.append(f"{owner}: Anmerkung {node.value} fehlt in der Datei.")
                 return ""
-            return record.value.strip()
-        return node.value.strip()
+            return _html_to_text(record.value.strip())
+        return _html_to_text(node.value.strip())
 
     def _source_text(self, node: Node, owner: str) -> str:
         if _is_pointer(node.value):
@@ -140,7 +164,7 @@ class _Importer:
         record = self.file.by_xref.get(node.value) if _is_pointer(node.value) else node
         file_name = record.value_of("FILE") if record is not None else None
         self.report.not_imported.append(
-            f"{owner}: Foto „{file_name}“" if file_name else f"{owner}: Foto (ohne Dateiname)"
+            f"{owner}: Datei „{file_name}“" if file_name else f"{owner}: Datei (ohne Namen)"
         )
 
     def _date_text(self, node: Node) -> tuple[FuzzyDate | None, str]:
@@ -233,17 +257,32 @@ class _Importer:
             nick = node.value_of("NICK")
             if nick:
                 self._line(draft, "Rufname", f"Rufname: {_clean(nick)}")
+        owner = self._owner(draft)
+        for node in names:
+            for child in node.children:
+                if child.tag == "NOTE" and (text := self._note_text(child, owner)):
+                    self._line(draft, "Anmerkung zum Namen", f"Anmerkung zum Namen: {text}")
+                elif child.tag == "SOUR" and (text := self._source_text(child, owner)):
+                    self._line(draft, "Quelle zum Namen", f"Quelle zum Namen: {text}")
 
     @staticmethod
     def _split_name(node: Node) -> tuple[str, str, str]:
-        """(Vornamen, Nachname, Zusatz). GIVN/SURN haben Vorrang vor dem Text."""
+        """(Vornamen, Nachname, Zusatz). Text („Karl /Berger/“) und Teile (GIVN, SPFX + SURN)
+        können sich widersprechen – es gewinnt, was mehr Wörter hat, bei Gleichstand die Teile."""
         match = re.match(r"^([^/]*)/([^/]*)/?(.*)$", node.value)
         if match:
             given, surname, suffix = (_clean(g) for g in match.groups())
         else:
             given, surname, suffix = _clean(node.value), "", ""
-        givn, surn = node.value_of("GIVN"), node.value_of("SURN")
-        return _clean(givn) if givn else given, _clean(surn) if surn else surname, suffix
+        givn = _clean(node.value_of("GIVN") or "")
+        surn = _clean(node.value_of("SURN") or "")
+        if surn:
+            surn = _full_name(_clean(node.value_of("SPFX") or ""), surn)
+
+        def pick(part: str, text: str) -> str:
+            return part if part and len(part.split()) >= len(text.split()) else text
+
+        return pick(givn, given), pick(surn, surname), suffix
 
     def _line(self, draft: _Draft, label: str, line: str) -> None:
         draft.lines.append(line)
@@ -266,6 +305,23 @@ class _Importer:
         p = draft.person
         return _full_name(p.given_names, p.surname) or "(ohne Namen)"
 
+    def _reference(self, node: Node, draft: _Draft) -> None:
+        """ALIA (dieselbe Person unter anderem Namen) und ASSO (Bezugsperson, z. B. Pate)."""
+        if _is_pointer(node.value):
+            record = self.file.by_xref.get(node.value)
+            name_node = record.first("NAME") if record is not None else None
+            name = _full_name(*self._split_name(name_node)[:2]) if name_node else node.value
+        else:
+            name = _clean(node.value)
+        if not name:
+            return
+        if node.tag == "ALIA":
+            self._line(draft, "Alias", f"Alias: {name}")
+            return
+        relation = _clean(node.value_of("RELA") or "")
+        line = f"Bezugsperson: {name} ({relation})" if relation else f"Bezugsperson: {name}"
+        self._line(draft, "Bezugsperson", line)
+
     def _person(self, indi: Node) -> _Draft:
         draft = _Draft(Person(given_names="", surname="", sex="U", deceased=False))
         person = draft.person
@@ -276,9 +332,15 @@ class _Importer:
 
         for node in indi.children:
             tag = node.tag
-            if tag in ("NAME", "FAMS", "FAMC") or tag in IGNORED or tag == "_MARNM":
+            if tag == "NAME" or tag in IGNORED or tag == "_MARNM":
                 continue
-            if tag == "SEX":
+            if tag in LINK_NOTES:  # Verknüpfung selbst: _collect_families; hier nur Notizen
+                for note in node.all("NOTE"):
+                    if text := self._note_text(note, owner):
+                        self._line(draft, LINK_NOTES[tag], f"{LINK_NOTES[tag]}: {text}")
+            elif tag in ("ALIA", "ASSO"):
+                self._reference(node, draft)
+            elif tag == "SEX":
                 value = node.value.strip().upper()
                 if (node.value_of(SEX_TAG) or "").strip().upper() == "X":
                     value = "X"

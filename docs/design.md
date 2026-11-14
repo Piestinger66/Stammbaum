@@ -36,7 +36,30 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
   später ohne Umbau möglich sind.
 - **Export im MVP** (Datensicherung, kein Lock-in): GEDCOM 5.5.1, weil am breitesten unterstützt.
   7.0 folgt später.
-- **Import** erst in Phase 4.
+- **Import (Plan 12, 2026-11-14):** GEDCOM 5.5/5.5.1 wird immer zu einem **neuen** Stammbaum
+  (Zusammenführen mit einem bestehenden = Dubletten-Thema, später). Details und alle Abweichungen:
+  [Plan 12](plans/2026-11-14-plan12-gedcom-import.md). Die Entscheidungen:
+  - **Drei Schichten, je für sich testbar:** `services/gedcom_read.py` (Bytes → Zeichensatz →
+    Knotenbaum, weiß nichts von Personen), `services/gedcom_import.py` (Knoten → Personen,
+    Familien, Bericht), `TreeManager.create_from_gedcom` + `POST /api/trees/from-gedcom` (Bau in
+    einem Arbeitsordner, bei Fehlern bleibt kein Baumordner zurück). Daten lesen und schreiben
+    beide in `services/gedcom_dates.py`, damit die Rundreise stimmt. Keine fremde
+    GEDCOM-Bibliothek: die Python-Pakete waren unvollständig oder veraltet, ANSEL fehlte.
+  - **Nichts geht still verloren:** Was kein Feld hat (Taufe, Wohnort, Quellen, weitere Namen,
+    unlesbare Daten, Bezugspersonen …), wird eine Zeile in den Anmerkungen („Taufe: 12.03.1890 in
+    Augsburg“). Familien haben keine Anmerkungen – deren Angaben stehen bei beiden Partnern. Nur
+    Technisches (CHAN, RIN, _UID …) wird übergangen. Der **Importbericht** zählt die Zeilen je
+    Art und nennt unlesbare Daten, nicht übernommene Dateien (Fotos) und Fehler der Datei.
+  - **Großzügig lesen:** Zeichensätze UTF-8, UTF-16, ANSEL (eigene Tabelle), Windows-1252,
+    IBM-850, Mac Roman; alle Zeilenenden inkl. nur CR; Zeilen ohne GEDCOM-Aufbau werden an den
+    Wert davor angehängt; HTML-Notizen werden Text; Verweise ins Leere und Zyklen werden
+    übersprungen und gemeldet statt abzubrechen.
+  - **Namen:** Widersprechen sich Text („Joseph Tag /Torture/“) und Teile (GIVN, SPFX + SURN),
+    gewinnt die Angabe mit mehr Wörtern, bei Gleichstand die Teile.
+  - **Fotos** werden nicht übernommen (nur im Bericht); „GEDCOM + Fotos als ZIP“ kann später kommen.
+  - **Rundreise:** Eigene Kennzeichen im Export (`_SB_SEX`, `_SB_KIND`, `_SB_FIELD`, `DEAT Y`)
+    machen Export → Import verlustfrei (geprüft mit der Testfamilie).
+  - **Getestet mit** (Stand 2026-11-14), siehe [Abschnitt 8](#8-tests-und-werkzeuge).
 - **Datenschutz-Filter (Plan 9, 2026-11-13):** Der GEDCOM-Export anonymisiert Lebende
   standardmäßig (auch die API ohne Parameter): Platzhalter „Lebend /Nachname/“ mit Geschlecht und
   Verknüpfungen, alles andere fällt weg; Familien mit lebendem Partner ohne Heirats-/
@@ -106,7 +129,7 @@ Stammbaum/
 ├── backend/stammbaum/
 │   ├── domain/      # reine Python-Logik: unscharfe Daten, Plausibilitätsregeln
 │   ├── db/          # SQLAlchemy-Modelle + Alembic-Migrationen
-│   ├── services/    # Baum zusammenstellen, GEDCOM-Export
+│   ├── services/    # Baum zusammenstellen, GEDCOM-Export und -Import
 │   └── api/         # FastAPI-Router: /persons, /families, /tree, /export
 ├── frontend/src/
 │   ├── lib/api/     # einziger Ort, der mit dem Backend spricht
@@ -348,6 +371,32 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 | Frontend | Vitest | Layout (gegen die Testfamilie), Linien, Zoom, Schnellaktionen, Formatierung |
 | Python-Pakete | uv | schnell, Lockfile |
 | Frontend-Build | Vite + Node | nur zur Entwicklung; ausgeliefert werden statische Dateien |
+
+### GEDCOM-Import: getestet mit (Plan 12, Stand 2026-11-14)
+
+1. **Kleine Testfälle in den Tests selbst** (`tests/test_gedcom_read.py`, `test_gedcom_dates.py`,
+   `test_gedcom_import.py`): je Thema ein paar Zeilen GEDCOM im Stil verschiedener Programme –
+   Namen, Daten, Ereignisse, Zeichensätze inkl. ANSEL und UTF-16, Fehlerfälle. Keine echten
+   Personendaten.
+2. **Rundreise:** Testfamilie (`seed/testfamilie.json`) → Export → Import → Vergleich aller Felder
+   und Verknüpfungen (Fotos ausgenommen) – verlustfrei.
+3. **Öffentliche Prüfdateien** aus der Sammlung
+   [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples) auf GitHub. Die
+   Sammlung nennt keine Lizenz, deshalb liegen die Dateien **nicht im Repo**, sondern nur lokal in
+   `testdata/gedcom/` (gitignored); `tests/test_gedcom_samples.py` läuft, wenn sie da sind, sonst
+   wird er übersprungen. Wer nachtesten will, lädt sie von dort herunter.
+
+| Datei (Ordner in der Sammlung) | Größe | Was sie prüft | Ergebnis |
+|---|---|---|---|
+| `Torture Test/TGC55C.ged` | 68 KB | GEDCOM 5.5, fast alle Tags, ANSEL, Zeilenende nur CR | 15 Personen, 7 Familien, keine Fehler |
+| `Torture Test/TGC55CLF.ged` | 71 KB | wie oben, Zeilenende CR+LF | dito |
+| `Torture Test/TGC551.ged` | 67 KB | wie TGC55C, aber nur ein Name je Person (für Programme, die an zwei Namen scheitern), nur CR | dito |
+| `Torture Test/TGC551LF.ged` | 69 KB | wie oben, Zeilenende CR+LF | dito |
+| `Queen.ged` | 2,5 MB | Export aus MyHeritage: europäische Königshäuser, HTML-Notizen, viele unscharfe und vorchristliche Daten | 4683 Personen, 2863 Familien in ca. 1 s; ~620 Verweise ins Leere (Fehler der Datei, Teilexport) im Bericht |
+
+Der „Torture Test“ (H. Eichmann 1997, J. A. Nairn 1999–2000) ist die bekannte Prüfsuite für
+GEDCOM-5.5-Programme. Die Bild-, Ton- und Dokumentdateien der Suite wurden nicht geladen – der
+Import übernimmt Dateien ohnehin nicht.
 
 ---
 

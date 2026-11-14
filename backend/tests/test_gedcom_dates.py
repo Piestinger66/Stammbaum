@@ -80,6 +80,11 @@ def test_parse_standard_forms(text, expected):
         ("11 FEB 1750/51", fd("exact", (1751, 2, 11))),  # Doppeljahr → neuer Stil
         ("CA 1890", fd("about", (1890,))),
         ("CIRCA 1890", fd("about", (1890,))),
+        ("abt. 1890", fd("about", (1890,))),  # Kürzel mit Punkt (MyHeritage)
+        ("bef. 4 MAR 1304", fd("before", (1304, 3, 4))),
+        ("AFT. 1464", fd("after", (1464,))),
+        ("23 AD", fd("exact", (23,))),  # „nach Christus“
+        ("ABT 412 A.D.", fd("about", (412,))),
     ],
 )
 def test_parse_tolerant_forms(text, expected):

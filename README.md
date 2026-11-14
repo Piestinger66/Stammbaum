@@ -26,6 +26,12 @@ Bequemer als `seed`: im Programm „Testfamilie laden …“ im Menü am Baumnam
 „Testfamilie“, Daten aus `seed/testfamilie.json` mit Fotos aus `seed/fotos`).
 Protokoll des letzten Starts: `data/logs/start.log`.
 
+Optional für den GEDCOM-Import: öffentliche Prüfdateien (Torture Test, `Queen.ged` aus
+[findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples)) nach
+`testdata/gedcom/` legen – dann prüft `tests/test_gedcom_samples.py` sie mit, sonst wird der Test
+übersprungen. Der Ordner ist gitignored (Lizenz der Sammlung unklar). Liste und Ergebnisse:
+[design.md, Abschnitt 8](docs/design.md#gedcom-import-getestet-mit-plan-12-stand-2026-11-14).
+
 Je Datenordner läuft höchstens ein Programm (Fenster oder Server): eine Betriebssystem-Sperre
 auf `data/stammbaum.lock` verhindert den Doppelstart und wird auch nach einem Absturz frei.
 Für die Entwicklung heißt das: Server (`python -m stammbaum`) und Programmfenster nicht
@@ -46,8 +52,8 @@ Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAM
 Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` (folgt beim Umbenennen dem
 Namen, die Kennung bleibt) mit `baum.json` (Name),
 `stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen), `photos/` und `backups/`. Über das
-Menü am Baumnamen oben in der Seitenleiste wechselst du zwischen Stammbäumen, legst neue an (leer oder aus einer
-Sicherung), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann
+Menü am Baumnamen oben in der Seitenleiste wechselst du zwischen Stammbäumen, legst neue an (leer, aus einer
+Sicherung oder aus einer GEDCOM-Datei eines anderen Ahnenprogramms), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann
 Papierkorb). Beim Start öffnet sich der zuletzt geöffnete Stammbaum (`data/programm.json`). Eine
 ältere Ablage direkt in `data/` zieht beim ersten Start einmalig in „Mein Stammbaum“ um.
 

@@ -66,6 +66,7 @@ def _year(text: str, dual: str | None) -> int:
 
 
 def _parse_partial(text: str) -> PartialDate | None:
+    text = re.sub(r" ?A\.?D\.?$", "", text)  # "23 AD" = nach Christus (v. Chr. geht nicht)
     match = _PARTIAL.match(text)
     if match:
         day, month_name, year, dual = match.groups()
@@ -104,6 +105,7 @@ def parse_gedcom_date(text: str) -> FuzzyDate | None:
                 return None
             return FuzzyDate(qualifier=Qualifier.BETWEEN, date1=first, date2=second)
         head, _, rest = value.partition(" ")
+        head = head.rstrip(".")  # "abt." / "bef." mit Punkt (MyHeritage)
         qualifier = {
             "BEF": Qualifier.BEFORE,
             "TO": Qualifier.BEFORE,

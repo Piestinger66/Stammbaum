@@ -60,7 +60,7 @@ def test_create_from_gedcom(client, settings):
         "source": "Testprogramm",
         "in_notes": {"Geburt": 1, "Taufe": 1},
         "dates": ["Karl Berger: Geburt „(im Krieg)“"],
-        "not_imported": ["Lena Berger: Foto „lena.jpg“"],
+        "not_imported": ["Lena Berger: Datei „lena.jpg“"],
         "problems": ["Familie @F1@: Verweis @I9@ führt ins Leere."],
     }
 

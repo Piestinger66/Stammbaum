@@ -1,4 +1,4 @@
-# Plan 12: GEDCOM-Import (Entwurf 2026-11-14)
+# Plan 12: GEDCOM-Import (2026-11-14, fertig)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md). Browser-Prüfungen nur auf
@@ -42,7 +42,7 @@ eigene kleine Tabelle.
 | GEDCOM | Stammbaum | Bemerkung |
 |---|---|---|
 | `INDI` | Person | |
-| `NAME Vorname /Nachname/`, `GIVN`, `SURN` | `given_names`, `surname` | GIVN/SURN haben Vorrang vor dem Text |
+| `NAME Vorname /Nachname/`, `GIVN`, `SPFX`+`SURN` | `given_names`, `surname` | es gewinnt, was mehr Wörter hat; Gleichstand → GIVN/SURN (geändert in Schritt 7) |
 | 2. `NAME` mit `TYPE birth`/`maiden`, oder `_MARNM` bei Frauen | `birth_name` | Ehename vs. Geburtsname: Geburtsname = Name aus `TYPE birth/maiden`, sonst erster NAME |
 | `NPFX` | `title` | |
 | `SEX M/F/U` (`X` bei 7.0) | `sex` | dazu eigenes `_SB_SEX X` (Rundreise) |
@@ -106,8 +106,8 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 | 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht – **erledigt 2026-11-14** | Rundreise Testfamilie verlustfrei |
 | 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) – **erledigt 2026-11-14** | API-Tests |
 | 6 | Oberfläche: Baummenü „Aus GEDCOM-Datei anlegen …“, Name aus Dateiname, Bericht anzeigen, danach öffnen + automatisch anordnen; im Fenster nativer Dialog – **erledigt 2026-11-14** | Browser auf Datenkopie |
-| 7 | Öffentliche Prüfdateien (nach Zustimmung laden) + Praxistest | Bericht durchsehen |
-| 8 | Doku: Anleitung „GEDCOM importieren“, design.md, ROADMAP | Nutzer liest gegen |
+| 7 | Öffentliche Prüfdateien (nach Zustimmung laden) + Praxistest – **erledigt 2026-11-14** | Bericht durchsehen |
+| 8 | Doku: Anleitung „GEDCOM importieren“, design.md, ROADMAP, getestete Dateien – **erledigt 2026-11-14** | Nutzer liest gegen |
 
 ## Abweichungen
 
@@ -137,3 +137,26 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
   automatisch (Ansicht ohne Positionen → ELK). Im Programmfenster startet der Öffnen-Dialog
   (`POST /api/files/pick-gedcom`) im **Download-Ordner** (sonst Benutzerordner), weil die Datei
   aus einem anderen Programm kommt; der Dialog bekommt dafür jetzt die Dateitypen mitgegeben.
+- **Schritt 7 – Prüfdateien:** geladen nach Zustimmung aus github.com/findmypast/gedcom-samples
+  (keine Lizenzangabe → nur lokal, `/testdata/` in .gitignore): Torture Test TGC55C/TGC55CLF und TGC551/TGC551LF (nur ein Name je Person;
+  alle ANSEL, CR bzw. CR+LF) und Queen.ged (MyHeritage, 4683 Personen,
+  2863 Familien, ca. 1 s). royal92.ged war nicht auffindbar. `tests/test_gedcom_samples.py`
+  läuft nur, wenn die Dateien da sind: alle Personen und nicht leeren Familien kommen an.
+- **Schritt 7 – gefunden und behoben** (Auswahl des Nutzers: alle):
+  - Zeichensatz wurde bei reinen CR-Zeilenenden nicht erkannt (ANSEL als Windows-1252 gelesen).
+  - Zeilen ohne GEDCOM-Aufbau (MyHeritage bricht HTML-Notizen ohne CONT um) werden an den Wert
+    davor angehängt statt verworfen; eine Sammelmeldung im Bericht.
+  - HTML-Notizen werden zu lesbarem Text (nur wenn echte Tags darin stehen).
+  - Namen: Text und GIVN/SURN widersprachen sich („Joseph Tag /Torture/“ mit GIVN „Joseph“) –
+    jetzt gewinnt die Angabe mit mehr Wörtern; SPFX gehört zum Nachnamen.
+  - Bisher still weggefallen, jetzt in den Anmerkungen: Notizen/Quellen am NAME, Notizen an
+    FAMC/FAMS, ALIA („Alias: …“), ASSO („Bezugsperson: Name (Taufpate)“).
+  - Deutsche Bezeichnungen für RESN (Sperrvermerk) und HLT-Verordnungen (BAPL, CONL, ENDL,
+    SLGC, SLGS); Daten „abt.“/„bef.“/„aft.“ mit Punkt und „23 AD“ werden gelesen.
+  - Bericht nennt verknüpfte Dateien „Datei“ statt „Foto“ (auch Web-Links, Ton, PDF).
+- **Schritt 7 – bewusst so gelassen:** Daten vor Christus und anderer Kalender, „1076 or 1088“
+  u. ä. bleiben als Originaltext in den Anmerkungen. Queen.ged hat ~620 echte Verweise ins Leere
+  (Teilexport) – sie stehen einzeln im Bericht.
+- **Schritt 8:** Auf Wunsch des Nutzers steht in der Doku, womit getestet wurde – design.md
+  Abschnitt 8 (Tabelle mit Dateien, Größe, Zweck, Ergebnis), Anleitung „GEDCOM importieren“
+  (Kurzfassung) und README (wie man die Prüfdateien lokal ablegt).

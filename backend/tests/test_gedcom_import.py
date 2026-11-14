@@ -58,6 +58,34 @@ def test_givn_and_surn_win_over_text(session):
     assert (p.given_names, p.surname, p.title) == ("Karl", "Berger", "Dr.")
 
 
+def test_the_more_complete_name_part_wins(session):
+    # Torture-Test: GIVN nennt nur den ersten Vornamen, der Text beide; SPFX gehört zum Nachnamen.
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Joseph Tag /Torture/",
+        "2 GIVN Joseph",
+        "2 SPFX Le",
+        "2 SURN Torture",
+    )
+    assert (p.given_names, p.surname) == ("Joseph Tag", "Le Torture")
+
+
+def test_notes_and_sources_of_names_are_kept(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "2 NOTE Schreibweise laut Taufbuch",
+        "2 SOUR Taufbuch Ried",
+        "3 PAGE S. 4",
+    )
+    assert p.notes.splitlines() == [
+        "Anmerkung zum Namen: Schreibweise laut Taufbuch",
+        "Quelle zum Namen: Taufbuch Ried, S. 4",
+    ]
+
+
 def test_name_without_slashes_is_given_name(session):
     _, (p,), _ = run(session, "0 @I1@ INDI", "1 NAME Karl")
     assert (p.given_names, p.surname) == ("Karl", "")
@@ -243,6 +271,57 @@ def test_unknown_custom_tags_with_value_go_to_notes_technical_ones_not(session):
     assert p.notes == "_GODP: Pate Hans"
 
 
+def test_html_notes_become_plain_text(session):
+    # MyHeritage schreibt Notizen als HTML.
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NOTE <p>Erster&nbsp;Absatz mit <b>fett</b><br />neue Zeile</p>",
+        "2 CONT <div id='x'>&nbsp;</div>",
+        "2 CONT <p>Zweiter &amp; letzter</p>",
+    )
+    assert p.notes == "Erster Absatz mit fett\nneue Zeile\n\nZweiter & letzter"
+
+
+def test_plain_notes_with_angle_brackets_stay_untouched(session):
+    _, (p,), _ = run(session, "0 @I1@ INDI", "1 NOTE Alter <5 Jahre & >2 Monate")
+    assert p.notes == "Alter <5 Jahre & >2 Monate"
+
+
+def test_notes_on_family_links_alias_and_associates(session):
+    _, (karl, *_), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "1 FAMC @F1@",
+        "2 NOTE Pflegeeltern laut Gemeindeakte",
+        "1 FAMS @F2@",
+        "2 NOTE Zweite Ehe",
+        "1 ALIA @I2@",
+        "1 ASSO @I3@",
+        "2 RELA Taufpate",
+        "1 RESN locked",
+        "1 SLGC",
+        "2 DATE 1900",
+        "0 @I2@ INDI",
+        "1 NAME Carl /Börger/",
+        "0 @I3@ INDI",
+        "1 NAME Hans /Huber/",
+        "0 @F1@ FAM",
+        "1 CHIL @I1@",
+        "0 @F2@ FAM",
+        "1 HUSB @I1@",
+    )
+    assert karl.notes.splitlines() == [
+        "Anmerkung zu den Eltern: Pflegeeltern laut Gemeindeakte",
+        "Anmerkung zur Partnerschaft: Zweite Ehe",
+        "Alias: Carl Börger",
+        "Bezugsperson: Hans Huber (Taufpate)",
+        "Sperrvermerk: locked",
+        "HLT-Siegelung an Eltern: 1900",
+    ]
+
+
 def test_photos_are_only_reported(session):
     report, (p,), _ = run(
         session,
@@ -256,8 +335,8 @@ def test_photos_are_only_reported(session):
     )
     assert p.notes is None and p.photo_path is None
     assert report.not_imported == [
-        "Karl Berger: Foto „photos/karl.jpg“",
-        "Karl Berger: Foto „C:\\Bilder\\karl2.png“",
+        "Karl Berger: Datei „photos/karl.jpg“",
+        "Karl Berger: Datei „C:\\Bilder\\karl2.png“",
     ]
 
 
@@ -457,5 +536,5 @@ def test_round_trip_of_test_family_is_lossless(tmp_path):
         assert _snapshot(session) == expected
     engine.dispose()
     assert report.problems == [] and report.dates == []
-    assert all("Foto" in line for line in report.not_imported)
+    assert all("Datei" in line for line in report.not_imported)
     assert sum(report.in_notes.values()) == 0

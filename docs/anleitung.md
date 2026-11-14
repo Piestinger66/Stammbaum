@@ -663,23 +663,36 @@ adoptiert, Pflegekind). Daten wie „ABT 1890“ oder „BET 1918 AND 1921“ we
 **Anmerkungen** der Person, z. B. „Taufe: 12.03.1890 in Augsburg“, „Wohnort: …“, „Quelle:
 Kirchenbuch Ried, S. 12“, weitere Namen oder ein Datum, das sich nicht lesen ließ. Angaben zur
 Familie (Verlobung, Notizen, Scheidung ohne Datum) stehen bei **beiden Partnern**, z. B.
-„Verlobung (mit Maria Huber): 1913“.
+„Verlobung (mit Maria Huber): 1913“. Notizen, die ein Programm als HTML gespeichert hat (z. B.
+MyHeritage), werden in lesbaren Text umgewandelt; Absätze bleiben erhalten.
+
+Daten vor Christus („560 BC“) und Daten anderer Kalender (jüdisch, französisch-republikanisch)
+kann das Datumsfeld nicht aufnehmen – sie stehen im Originaltext in den Anmerkungen.
 
 **Der Importbericht** nennt, wie viele Personen und Familien angelegt wurden, aus welchem Programm
 die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
 
 - **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle …).
 - **Unlesbare Datumsangaben** – z. B. „(im Krieg)“; der Originaltext steht in den Anmerkungen.
-- **Nicht übernommen** – vor allem **Fotos** (mit Person und Dateiname). Sie lassen sich danach
-  von Hand bei der Person hinzufügen.
+- **Nicht übernommen** – verknüpfte **Dateien**: vor allem Fotos, aber auch Dokumente, Ton oder
+  Web-Links (mit Person und Dateiname). Fotos lassen sich danach von Hand bei der Person
+  hinzufügen.
 - **Fehler in der Datei** – z. B. ein Verweis auf eine Person, die in der Datei fehlt. Solche
   Stellen werden übersprungen, der Rest wird trotzdem übernommen.
 
 Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur Fotos,
 Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Wurden beim Export Lebende
 [anonymisiert](#datenschutz-lebende-personen-anonymisieren), kommen sie auch nur als „Lebend“
-zurück. Zum Sichern und Zurückholen eines
-Stammbaums ist daher die Sicherung der richtige Weg.
+zurück. Zum Sichern und Zurückholen eines Stammbaums ist daher die Sicherung der richtige Weg.
+
+**Womit der Import getestet wurde** (Stand November 2026): mit Exporten dieser App (Testfamilie,
+verlustfrei), mit dem bekannten GEDCOM-5.5-„Torture Test“ (vier Varianten, fast alle Angaben,
+die GEDCOM kennt, Zeichensatz ANSEL) und mit `Queen.ged`, einem MyHeritage-Export europäischer
+Königshäuser (4683 Personen). Beide stammen aus der öffentlichen Sammlung
+[findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples). Dateien anderer
+Programme (Ancestry, Gramps, Ahnenblatt …) sollten ebenso funktionieren, sind aber nicht eigens
+geprüft – der Importbericht zeigt, wenn etwas nicht passte. Einzelheiten:
+[design.md](design.md#gedcom-import-getestet-mit-plan-12-stand-2026-11-14).
 
 ## Sicherung und Wiederherstellung
 

@@ -91,11 +91,34 @@ def test_long_lines_are_fine():
     assert len(file.records_of("INDI")[0].value_of("NOTE")) == 1000
 
 
-def test_unreadable_lines_are_reported_and_skipped():
-    file = read_gedcom(ged("0 @I1@ INDI", "das ist keine Zeile", "1 SEX F").encode())
-    assert file.records_of("INDI")[0].value_of("SEX") == "F"
-    assert len(file.problems) == 1
-    assert "Zeile 4" in file.problems[0]
+def test_lines_without_structure_are_appended_to_the_previous_value():
+    # MyHeritage bricht HTML-Notizen ohne CONT um – der Text gehört zur Notiz davor.
+    file = read_gedcom(
+        ged(
+            "0 @I1@ INDI",
+            "1 NOTE <p>Erster Teil",
+            "2 CONT <div>zweiter Teil</div>",
+            "<p>ohne Ebene</p>",
+            "<p>noch eine</p>",
+            "1 SEX F",
+        ).encode()
+    )
+    indi = file.records_of("INDI")[0]
+    assert indi.value_of("NOTE") == (
+        "<p>Erster Teil\n<div>zweiter Teil</div>\n<p>ohne Ebene</p>\n<p>noch eine</p>"
+    )
+    assert indi.value_of("SEX") == "F"
+    assert file.problems == [
+        "2 Zeilen ohne GEDCOM-Aufbau wurden an die Angabe davor angehängt (erste: Zeile 6)."
+    ]
+
+
+def test_char_is_found_with_mac_line_endings():
+    # Nur CR als Zeilenende (alte Mac-Programme, Torture-Test TGC55C.ged)
+    data = "\r".join(["0 HEAD", "1 CHAR ANSEL", "0 @I1@ INDI", "1 NAME J\xe8urgen", "0 TRLR"])
+    file = read_gedcom(data.encode("latin-1"))
+    assert file.encoding == "ANSEL"
+    assert file.records_of("INDI")[0].value_of("NAME") == "Jürgen"
 
 
 def test_level_jump_is_attached_to_last_node_and_reported():
