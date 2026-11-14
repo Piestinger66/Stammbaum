@@ -55,6 +55,33 @@ def test_double_at_is_unescaped_in_text():
     assert file.records_of("INDI")[0].value_of("NOTE") == "Mail: a@b.de"
 
 
+def ged7(*lines: str) -> bytes:
+    return ("\n".join(["0 HEAD", "1 GEDC", "2 VERS 7.0", *lines, "0 TRLR"]) + "\n").encode()
+
+
+def test_version_from_header():
+    assert read_gedcom(ged7()).version == "7.0"
+    assert read_gedcom(ged("1 GEDC", "2 VERS 5.5.1").encode()).version == "5.5.1"
+    assert read_gedcom(ged().encode()).version is None
+
+
+def test_gedcom7_unescapes_only_a_leading_double_at():
+    # 7.0: nur ein @@ am Anfang eines Werts steht für @, alles andere bleibt (escapes.ged)
+    file = read_gedcom(
+        ged7(
+            "0 @I1@ INDI",
+            "1 NOTE me@example.com",
+            "2 CONT @@me and @I are handles.",
+            "2 CONT @@@@@ has four.",
+            "0 @N1@ SNOTE doubled @@ internal stays",
+        )
+    )
+    assert file.records_of("INDI")[0].value_of("NOTE") == (
+        "me@example.com\n@me and @I are handles.\n@@@@ has four."
+    )
+    assert file.records_of("SNOTE")[0].value == "doubled @@ internal stays"
+
+
 def test_conc_and_cont_are_merged():
     file = read_gedcom(
         ged(

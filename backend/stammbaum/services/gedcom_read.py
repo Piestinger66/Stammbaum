@@ -45,6 +45,11 @@ class GedcomFile:
     encoding: str
     problems: list[str]
     by_xref: dict[str, Node]
+    version: str | None = None  # aus HEAD.GEDC.VERS, z. B. "5.5.1" oder "7.0"
+
+    @property
+    def is_v7(self) -> bool:
+        return (self.version or "").startswith("7")
 
     def records_of(self, tag: str) -> list[Node]:
         return [record for record in self.records if record.tag == tag]
@@ -158,6 +163,32 @@ _LINE = re.compile(r"^\s*(\d{1,2})\s+(?:(@[^@\s]+@)\s+)?([A-Za-z0-9_]+)(?: (.*))
 _POINTER = re.compile(r"^@[^@\s]+@$")
 
 
+def _header_version(lines: list[str]) -> str | None:
+    """VERS unter HEAD.GEDC – vorab gebraucht, weil 7.0 eine andere @@-Regel hat."""
+    in_gedc = False
+    for raw in lines[1:]:
+        match = _LINE.match(raw)
+        if match is None:
+            continue
+        level, tag = int(match.group(1)), match.group(3).upper()
+        if level == 0:
+            break
+        if level == 1:
+            in_gedc = tag == "GEDC"
+        elif in_gedc and level == 2 and tag == "VERS":
+            return (match.group(4) or "").strip() or None
+    return None
+
+
+def _unescape(value: str, v7: bool) -> str:
+    """@@ steht für @. 5.5.1: überall; 7.0: nur am Anfang des Werts (sonst bleibt @@ stehen)."""
+    if _POINTER.match(value):
+        return value
+    if v7:
+        return value[1:] if value.startswith("@@") else value
+    return value.replace("@@", "@")
+
+
 def read_gedcom(data: bytes) -> GedcomFile:
     """Liest eine GEDCOM-Datei. ValueError, wenn es gar keine ist."""
     text, encoding, problems = decode(data)
@@ -165,10 +196,13 @@ def read_gedcom(data: bytes) -> GedcomFile:
     if not re.match(r"^\s*0\s+HEAD\b", text, re.IGNORECASE):
         raise ValueError("Das ist keine GEDCOM-Datei (sie muss mit „0 HEAD“ beginnen).")
 
+    lines = re.split(r"\r\n|\r|\n", text)
+    version = _header_version(lines)
+    v7 = (version or "").startswith("7")
     records: list[Node] = []
     stack: list[Node] = []
     loose: list[int] = []  # Zeilen ohne GEDCOM-Aufbau, die an die Angabe davor angehängt wurden
-    for number, raw in enumerate(re.split(r"\r\n|\r|\n", text), start=1):
+    for number, raw in enumerate(lines, start=1):
         if not raw.strip():
             continue
         match = _LINE.match(raw)
@@ -183,9 +217,7 @@ def read_gedcom(data: bytes) -> GedcomFile:
             continue
         level = int(match.group(1))
         tag = match.group(3).upper()
-        value = match.group(4) or ""
-        if not _POINTER.match(value):
-            value = value.replace("@@", "@")
+        value = _unescape(match.group(4) or "", v7)
 
         if tag in ("CONC", "CONT") and stack and level >= 1:
             # Fortsetzung gehört zum Knoten eine Ebene darüber
@@ -216,4 +248,6 @@ def read_gedcom(data: bytes) -> GedcomFile:
             f"(erste: Zeile {loose[0]})."
         )
     by_xref = {r.xref: r for r in records if r.xref}
-    return GedcomFile(records=records, encoding=encoding, problems=problems, by_xref=by_xref)
+    return GedcomFile(
+        records=records, encoding=encoding, problems=problems, by_xref=by_xref, version=version
+    )

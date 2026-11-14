@@ -44,14 +44,30 @@ LABELS = {
     # Verordnungen der Kirche Jesu Christi der Heiligen der Letzten Tage (HLT)
     "BAPL": "HLT-Taufe", "CONL": "HLT-Konfirmation", "ENDL": "HLT-Begabung",
     "SLGC": "HLT-Siegelung an Eltern", "SLGS": "HLT-Siegelung an Ehepartner",
+    "INIL": "HLT-Initiatorische Verordnung",
 }  # fmt: skip
 # Angaben innerhalb eines Ereignisses (neben DATE/PLAC)
-DETAILS = {"AGE": "Alter", "CAUS": "Ursache", "AGNC": "Stelle", "ADDR": "Adresse", "TYPE": "Art"}
-# Technisches ohne Wert für Menschen – wird still übergangen.
+DETAILS = {
+    "AGE": "Alter", "CAUS": "Ursache", "AGNC": "Stelle", "ADDR": "Adresse", "TYPE": "Art",
+    "RELI": "Religion", "PHON": "Telefon", "EMAIL": "E-Mail", "FAX": "Fax", "WWW": "Webseite",
+    "TEMP": "Tempel", "STAT": "Status",
+}  # fmt: skip
+# Technisches ohne Wert für Menschen – wird still übergangen. SDATE = Sortierdatum (7.0).
 IGNORED = {
     "CHAN", "CREA", "RIN", "RFN", "AFN", "REFN", "UID", "_UID", "SUBM", "ANCI", "DESI",
-    "_FLGS", "_PRIM", "_UPD",
+    "_FLGS", "_PRIM", "_UPD", "SDATE",
 }  # fmt: skip
+NOTE_TAGS = ("NOTE", "SNOTE")  # SNOTE = geteilte Notiz (7.0), ein Datensatz für viele
+# ROLE einer Bezugsperson (7.0, ASSO)
+ROLES = {
+    "CHIL": "Kind", "CLERGY": "Geistlicher", "FATH": "Vater", "FRIEND": "Freund",
+    "GODP": "Pate", "HUSB": "Ehemann", "MOTH": "Mutter", "MULTIPLE": "Mehrlingsgeschwister",
+    "NGHBR": "Nachbar", "OFFICIATOR": "Amtsperson", "PARENT": "Elternteil",
+    "SPOU": "Ehepartner", "WIFE": "Ehefrau", "WITN": "Zeuge",
+}  # fmt: skip
+# Gewissheit einer Eltern-Verknüpfung (7.0, FAMC.STAT)
+LINK_STATUS = {"CHALLENGED": "angezweifelt", "DISPROVEN": "widerlegt", "PROVEN": "belegt"}
+MEMBERS = {"HUSB": "Ehemann", "WIFE": "Ehefrau", "CHIL": "Kind"}
 BIRTH_TYPES = {"birth", "maiden"}
 RELATIONS = {"adopted": "adopted", "foster": "foster"}
 SEX_VALUES = {"M": "M", "F": "F", "X": "X"}
@@ -94,6 +110,10 @@ class _FamilyDraft:
 
 def _clean(text: str) -> str:
     return " ".join(text.split())
+
+
+# 7.0: ausdrücklich „kein Verweis“ (z. B. WIFE @VOID@ + PHRASE „unbekannt“) – kein Fehler
+VOID = "@VOID@"
 
 
 def _is_pointer(value: str) -> bool:
@@ -139,6 +159,8 @@ class _Importer:
     # --- Hilfen für Texte --------------------------------------------------------------------
 
     def _note_text(self, node: Node, owner: str) -> str:
+        if node.value == VOID:
+            return ""
         if _is_pointer(node.value):
             record = self.file.by_xref.get(node.value)
             if record is None:
@@ -148,7 +170,9 @@ class _Importer:
         return _html_to_text(node.value.strip())
 
     def _source_text(self, node: Node, owner: str) -> str:
-        if _is_pointer(node.value):
+        if node.value == VOID:
+            title = ""
+        elif _is_pointer(node.value):
             record = self.file.by_xref.get(node.value)
             if record is None:
                 self.report.problems.append(f"{owner}: Quelle {node.value} fehlt in der Datei.")
@@ -161,29 +185,74 @@ class _Importer:
         return ", ".join(part for part in parts if part)
 
     def _photo(self, node: Node, owner: str) -> None:
+        if node.value == VOID:
+            return
         record = self.file.by_xref.get(node.value) if _is_pointer(node.value) else node
         file_name = record.value_of("FILE") if record is not None else None
         self.report.not_imported.append(
             f"{owner}: Datei „{file_name}“" if file_name else f"{owner}: Datei (ohne Namen)"
         )
 
+    @staticmethod
+    def _date_parts(node: Node) -> tuple[FuzzyDate | None, str, str, str]:
+        """(gelesenes Datum, Originaltext, Uhrzeit, Wortlaut). TIME und PHRASE gibt es seit 7.0."""
+        date = node.first("DATE")
+        if date is None:
+            return None, "", "", ""
+        raw = _clean(date.value)
+        parsed = parse_gedcom_date(raw) if raw else None
+        return (
+            parsed,
+            raw,
+            _clean(date.value_of("TIME") or ""),
+            _clean(date.value_of("PHRASE") or ""),
+        )
+
     def _date_text(self, node: Node) -> tuple[FuzzyDate | None, str]:
         """Datum eines Ereignisses: (gelesen, Text für Anmerkungen)."""
-        raw = (node.value_of("DATE") or "").strip()
-        if not raw:
-            return None, ""
-        parsed = parse_gedcom_date(raw)
-        return parsed, format_german_date(parsed) if parsed else raw
+        parsed, raw, time, phrase = self._date_parts(node)
+        text = format_german_date(parsed) if parsed else raw
+        text = " ".join(part for part in (text, time) if part)
+        if phrase:
+            text = f"{text} („{phrase}“)" if text else f"„{phrase}“"
+        return parsed, text
+
+    def _field_date(self, node: Node, who: str, label: str) -> tuple[FuzzyDate | None, list[str]]:
+        """Datum für ein Feld (Geburt, Tod, Hochzeit …) plus das, was nicht ins Feld passt:
+        unlesbarer Originaltext (auch im Bericht), Uhrzeit, Wortlaut."""
+        parsed, raw, time, phrase = self._date_parts(node)
+        extras: list[str] = []
+        if raw and parsed is None:
+            self.report.dates.append(f"{who}: {label} „{raw}“")
+            extras.append(raw)
+        if time:
+            extras.append(f"Uhrzeit {time}")
+        if phrase:
+            extras.append(f"„{phrase}“")
+        return parsed, extras
 
     def _details(self, node: Node, owner: str, *, skip_type: bool = False) -> list[str]:
         """Angaben eines Ereignisses außer Datum und Ort, in Dateireihenfolge."""
         out: list[str] = []
         for child in node.children:
-            if child.tag in ("DATE", "PLAC") or (skip_type and child.tag == "TYPE"):
+            if child.tag == "DATE" or (skip_type and child.tag == "TYPE"):
                 continue
-            if child.tag == "NOTE":
+            if child.tag == "PLAC":
+                out += self._place_extras(child, owner)
+            elif child.tag in NOTE_TAGS:
                 text = self._note_text(child, owner)
                 out.append(f"Anmerkung: {text}" if text else "")
+            elif child.tag == "ASSO":
+                text = self._associate(child)
+                out.append(f"Bezugsperson: {text}" if text else "")
+            elif child.tag == "FAMC" and node.tag == "ADOP" and child.value_of("ADOP"):
+                # "2 FAMC @F1@ / 3 ADOP HUSB" – wer adoptiert hat
+                by = child.value_of("ADOP").strip().upper()
+                text = {"HUSB": "vom Ehemann", "WIFE": "von der Ehefrau", "BOTH": "von beiden"}
+                out.append(f"adoptiert {text.get(by, _clean(by))}")
+            elif child.tag in MEMBERS and child.value_of("AGE"):
+                # Alter der Partner bei einem Familienereignis: "2 HUSB / 3 AGE 25y"
+                out.append(f"Alter {MEMBERS[child.tag]}: {_clean(child.value_of('AGE') or '')}")
             elif child.tag == "SOUR":
                 text = self._source_text(child, owner)
                 out.append(f"Quelle: {text}" if text else "")
@@ -192,6 +261,52 @@ class _Importer:
             elif child.tag in DETAILS and child.value.strip():
                 out.append(f"{DETAILS[child.tag]}: {_clean(child.value.replace(chr(10), ', '))}")
         return [part for part in out if part]
+
+    def _place_extras(self, plac: Node, owner: str) -> list[str]:
+        """Was am Ort hängt (7.0): Koordinaten, Übersetzungen/Umschriften, Notizen."""
+        out: list[str] = []
+        for child in plac.children:
+            if child.tag == "MAP":
+                coordinates = [_clean(child.value_of(t) or "") for t in ("LATI", "LONG")]
+                if any(coordinates):
+                    out.append("Koordinaten: " + ", ".join(c for c in coordinates if c))
+            elif child.tag == "TRAN" and child.value.strip():
+                lang = _clean(child.value_of("LANG") or "")
+                out.append(f"Ort auch: {_clean(child.value)}" + (f" ({lang})" if lang else ""))
+            elif child.tag in NOTE_TAGS and (text := self._note_text(child, owner)):
+                out.append(f"Anmerkung zum Ort: {text}")
+        return out
+
+    def _associate(self, node: Node) -> str:
+        """Bezugsperson (ASSO) als „Name (Rolle)“. 5.5.1: RELA ist Freitext; 7.0: ROLE ist ein
+        Aufzählungswert (OTHER + PHRASE = eigener Text), PHRASE an ASSO beschreibt die Person
+        (z. B. bei @VOID@ – die Person steht nicht in der Datei)."""
+        name = self._person_name(node.value) or _clean(node.value_of("PHRASE") or "")
+        role_node = node.first("ROLE")
+        relation = _clean(node.value_of("RELA") or "")
+        if role_node is not None:
+            role = role_node.value.strip().upper()
+            phrase = _clean(role_node.value_of("PHRASE") or "")
+            relation = phrase or ROLES.get(role, "") or _clean(role_node.value)
+        if not name:
+            return ""
+        return f"{name} ({relation})" if relation else name
+
+    @staticmethod
+    def _exid(node: Node) -> str:
+        """Externe Kennung (7.0), z. B. FamilySearch-ID: „KWCB-QX3 (https://…)“ (Nutzerwunsch)."""
+        value, kind = _clean(node.value), _clean(node.value_of("TYPE") or "")
+        return f"{value} ({kind})" if value and kind else value
+
+    def _person_name(self, value: str) -> str:
+        """Name zu einem Verweis auf eine Person (oder Freitext bei 5.5-Programmen)."""
+        if value == VOID:
+            return ""
+        if not _is_pointer(value):
+            return _clean(value)
+        record = self.file.by_xref.get(value)
+        name_node = record.first("NAME") if record is not None else None
+        return _full_name(*self._split_name(name_node)[:2]) if name_node else ""
 
     def _event_line(self, node: Node, owner: str) -> tuple[str, str]:
         """Ein ganzes Ereignis als (Art, Zeile), z. B. ("Taufe", "Taufe: 12.03.1890 in Ried")."""
@@ -203,6 +318,8 @@ class _Importer:
         place = _clean(node.value_of("PLAC") or "")
         when_where = " ".join(p for p in (date_text, f"in {place}" if place else "") if p)
         value = _clean(_plain(node.value).replace("\n", ", "))
+        if node.tag == "NO":  # 7.0: "1 NO NATU" = es gab keine Einbürgerung
+            label, value = "Nicht stattgefunden", LABELS.get(value, value)
         parts = [value, when_where, *self._details(node, owner, skip_type=skip_type)]
         text = ", ".join(part for part in parts if part)
         return label, f"{label}: {text}" if text else label
@@ -254,13 +371,20 @@ class _Importer:
                 draft, "Weiterer Name", f"Weiterer Name: {_full_name(other_given, other_surname)}"
             )
         for node in names:
+            for tran in node.all("TRAN"):  # 7.0: Übersetzung/Umschrift, z. B. Kyrillisch → Latein
+                text = _full_name(*self._split_name(tran)[:2])
+                lang = _clean(tran.value_of("LANG") or "")
+                if text:
+                    line = f"Weiterer Name (Umschrift): {text}" + (f" ({lang})" if lang else "")
+                    self._line(draft, "Weiterer Name", line)
+        for node in names:
             nick = node.value_of("NICK")
             if nick:
                 self._line(draft, "Rufname", f"Rufname: {_clean(nick)}")
         owner = self._owner(draft)
         for node in names:
             for child in node.children:
-                if child.tag == "NOTE" and (text := self._note_text(child, owner)):
+                if child.tag in NOTE_TAGS and (text := self._note_text(child, owner)):
                     self._line(draft, "Anmerkung zum Namen", f"Anmerkung zum Namen: {text}")
                 elif child.tag == "SOUR" and (text := self._source_text(child, owner)):
                     self._line(draft, "Quelle zum Namen", f"Quelle zum Namen: {text}")
@@ -278,11 +402,22 @@ class _Importer:
         surn = _clean(node.value_of("SURN") or "")
         if surn:
             surn = _full_name(_clean(node.value_of("SPFX") or ""), surn)
+        # Titel (NPFX) und Rufname (NICK) stehen oft mit im Text – sie sind keine Vornamen.
+        extra = {
+            word.strip("\"'()")
+            for tag in ("NPFX", "NICK")
+            for word in (node.value_of(tag) or "").split()
+        }
+        given_words = [w for w in given.split() if w.strip("\"'()") not in extra]
 
-        def pick(part: str, text: str) -> str:
-            return part if part and len(part.split()) >= len(text.split()) else text
+        def pick(part: str, text: str, words: int) -> str:
+            return part if part and len(part.split()) >= words else text
 
-        return pick(givn, given), pick(surn, surname), suffix
+        return (
+            pick(givn, given, len(given_words)),
+            pick(surn, surname, len(surname.split())),
+            suffix,
+        )
 
     def _line(self, draft: _Draft, label: str, line: str) -> None:
         draft.lines.append(line)
@@ -291,11 +426,8 @@ class _Importer:
     def _main_event(self, node: Node, draft: _Draft, label: str) -> tuple[FuzzyDate | None, str]:
         """Geburt/Tod ins Feld; Unlesbares und weitere Angaben in die Anmerkungen."""
         owner = self._owner(draft)
-        parsed, date_text = self._date_text(node)
-        extras = self._details(node, owner)
-        if date_text and parsed is None:
-            self.report.dates.append(f"{owner}: {label} „{date_text}“")
-            extras.insert(0, date_text)
+        parsed, extras = self._field_date(node, owner, label)
+        extras += self._details(node, owner)
         if extras:
             self._line(draft, label, f"{label}: {', '.join(extras)}")
         return parsed, _clean(node.value_of("PLAC") or "")
@@ -307,20 +439,25 @@ class _Importer:
 
     def _reference(self, node: Node, draft: _Draft) -> None:
         """ALIA (dieselbe Person unter anderem Namen) und ASSO (Bezugsperson, z. B. Pate)."""
-        if _is_pointer(node.value):
-            record = self.file.by_xref.get(node.value)
-            name_node = record.first("NAME") if record is not None else None
-            name = _full_name(*self._split_name(name_node)[:2]) if name_node else node.value
-        else:
-            name = _clean(node.value)
-        if not name:
-            return
         if node.tag == "ALIA":
-            self._line(draft, "Alias", f"Alias: {name}")
-            return
-        relation = _clean(node.value_of("RELA") or "")
-        line = f"Bezugsperson: {name} ({relation})" if relation else f"Bezugsperson: {name}"
-        self._line(draft, "Bezugsperson", line)
+            if name := self._person_name(node.value):
+                self._line(draft, "Alias", f"Alias: {name}")
+        elif text := self._associate(node):
+            self._line(draft, "Bezugsperson", f"Bezugsperson: {text}")
+
+    def _parent_link(self, node: Node, draft: _Draft, owner: str) -> None:
+        """Was an FAMC/FAMS hängt; die Verknüpfung selbst baut _collect_families. 7.0: PEDI
+        OTHER + PHRASE (eigene Art der Beziehung), STAT (angezweifelt/widerlegt/belegt)."""
+        for child in node.children:
+            if child.tag in NOTE_TAGS and (text := self._note_text(child, owner)):
+                self._line(draft, LINK_NOTES[node.tag], f"{LINK_NOTES[node.tag]}: {text}")
+            elif child.tag == "PEDI" and (phrase := _clean(child.value_of("PHRASE") or "")):
+                self._line(draft, "Beziehung zu den Eltern", f"Beziehung zu den Eltern: {phrase}")
+            elif child.tag == "STAT" and node.tag == "FAMC":
+                status = LINK_STATUS.get(child.value.strip().upper(), _clean(child.value))
+                phrase = _clean(child.value_of("PHRASE") or "")
+                text = f"{status} ({phrase})" if phrase else status
+                self._line(draft, "Verknüpfung zu den Eltern", f"Verknüpfung zu den Eltern: {text}")
 
     def _person(self, indi: Node) -> _Draft:
         draft = _Draft(Person(given_names="", surname="", sex="U", deceased=False))
@@ -334,10 +471,11 @@ class _Importer:
             tag = node.tag
             if tag == "NAME" or tag in IGNORED or tag == "_MARNM":
                 continue
-            if tag in LINK_NOTES:  # Verknüpfung selbst: _collect_families; hier nur Notizen
-                for note in node.all("NOTE"):
-                    if text := self._note_text(note, owner):
-                        self._line(draft, LINK_NOTES[tag], f"{LINK_NOTES[tag]}: {text}")
+            if tag in LINK_NOTES:
+                self._parent_link(node, draft, owner)
+            elif tag == "EXID":
+                if text := self._exid(node):
+                    self._line(draft, "Externe Kennung", f"Externe Kennung: {text}")
             elif tag in ("ALIA", "ASSO"):
                 self._reference(node, draft)
             elif tag == "SEX":
@@ -356,7 +494,7 @@ class _Importer:
                 person.death_place = place or None
             elif tag == "OCCU" and _plain(node.value):
                 occupations.append(_clean(node.value))
-            elif tag == "NOTE":
+            elif tag in NOTE_TAGS:
                 text = self._note_text(node, owner)
                 if text:
                     draft.texts.append(text)
@@ -425,6 +563,8 @@ class _Importer:
             if indi.xref not in self.drafts:
                 continue
             for fams in indi.all("FAMS"):
+                if fams.value == VOID:
+                    continue
                 fam = by_xref.get(fams.value)
                 if fam is None:
                     self._missing_family(indi.xref, fams.value)
@@ -440,6 +580,8 @@ class _Importer:
                             f"{self._owner(self.drafts[indi.xref])} nicht als dritter übernommen."
                         )
             for famc in indi.all("FAMC"):
+                if famc.value == VOID:
+                    continue
                 fam = by_xref.get(famc.value)
                 if fam is None:
                     self._missing_family(indi.xref, famc.value)
@@ -450,6 +592,8 @@ class _Importer:
     def _known_person(self, ref: str, family_xref: str) -> bool:
         if ref in self.drafts:
             return True
+        if ref == VOID:
+            return False
         self.report.problems.append(f"Familie {family_xref}: Verweis {ref} führt ins Leere.")
         return False
 
@@ -478,49 +622,50 @@ class _Importer:
         seen_marr = seen_div = False
         for node in record.children:
             tag = node.tag
-            if tag in ("HUSB", "WIFE", "CHIL", KIND_TAG) or tag in IGNORED:
+            if tag == KIND_TAG or tag in IGNORED:
                 continue
-            if tag == "MARR" and not seen_marr:
+            if tag in MEMBERS:  # 7.0: PHRASE beschreibt Partner/Kind, z. B. bei @VOID@
+                if phrase := _clean(node.value_of("PHRASE") or ""):
+                    lines.append(("Angabe", f"{MEMBERS[tag]}: {phrase}"))
+            elif tag == "ASSO":
+                if text := self._associate(node):
+                    lines.append(("Bezugsperson", text))
+            elif tag == "EXID":
+                if text := self._exid(node):
+                    lines.append(("Externe Kennung", text))
+            elif tag == "MARR" and not seen_marr:
                 seen_marr = True
                 family.kind = "marriage"
-                parsed, date_text = self._date_text(node)
+                parsed, extras = self._field_date(node, self._couple(fam), "Hochzeit")
                 family.marriage_date = parsed
                 family.marriage_place = _clean(node.value_of("PLAC") or "") or None
-                extras = self._details(node, fam.xref)
-                if date_text and parsed is None:
-                    self.report.dates.append(f"{self._couple(fam)}: Hochzeit „{date_text}“")
-                    extras.insert(0, date_text)
+                extras += self._details(node, fam.xref)
                 if extras:
                     lines.append(("Hochzeit", ", ".join(extras)))
             elif tag == "DIV" and not seen_div:
                 seen_div = True
-                parsed, date_text = self._date_text(node)
+                parsed, extras = self._field_date(node, self._couple(fam), "Scheidung")
                 family.end_date = parsed
+                if parsed is None and not extras:
+                    extras.append("Datum unbekannt")
                 place = _clean(node.value_of("PLAC") or "")
-                extras = [f"in {place}"] if place else []
+                extras += [f"in {place}"] if place else []
                 extras += self._details(node, fam.xref)
-                if parsed is None:
-                    if date_text:
-                        self.report.dates.append(f"{self._couple(fam)}: Scheidung „{date_text}“")
-                    extras.insert(0, date_text or "Datum unbekannt")
                 if extras:
                     lines.append(("Scheidung", ", ".join(extras)))
             elif tag == "EVEN" and (node.value_of(FIELD_TAG) or "").strip() in ("start", "end"):
                 # Beginn/Ende einer Familie ohne Ehe aus dem eigenen Export
-                parsed, date_text = self._date_text(node)
+                label = _clean(node.value_of("TYPE") or "") or LABELS["EVEN"]
+                parsed, extras = self._field_date(node, self._couple(fam), label)
                 place = _clean(node.value_of("PLAC") or "") or None
                 if node.value_of(FIELD_TAG).strip() == "start":
                     family.marriage_date, family.marriage_place = parsed, place
                 else:
                     family.end_date = parsed
-                label = _clean(node.value_of("TYPE") or "") or LABELS["EVEN"]
-                extras = self._details(node, fam.xref, skip_type=True)
-                if date_text and parsed is None:
-                    self.report.dates.append(f"{self._couple(fam)}: {label} „{date_text}“")
-                    extras.insert(0, date_text)
+                extras += self._details(node, fam.xref, skip_type=True)
                 if extras:
                     lines.append((label, ", ".join(extras)))
-            elif tag == "NOTE":
+            elif tag in NOTE_TAGS:
                 text = self._note_text(node, fam.xref)
                 if text:
                     lines.append(("Anmerkung", text))

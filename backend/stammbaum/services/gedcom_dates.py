@@ -67,6 +67,9 @@ def _year(text: str, dual: str | None) -> int:
 
 def _parse_partial(text: str) -> PartialDate | None:
     text = re.sub(r" ?A\.?D\.?$", "", text)  # "23 AD" = nach Christus (v. Chr. geht nicht)
+    # GEDCOM 7.0 nennt den Kalender als Wort; nur gregorianisch passt in unser Datum. JULIAN,
+    # HEBREW, FRENCH_R, Erweiterungen und BCE bleiben unlesbar (→ Originaltext in Anmerkungen).
+    text = text.removeprefix("GREGORIAN ")
     match = _PARTIAL.match(text)
     if match:
         day, month_name, year, dual = match.groups()

@@ -71,6 +71,35 @@ def test_the_more_complete_name_part_wins(session):
     assert (p.given_names, p.surname) == ("Joseph Tag", "Le Torture")
 
 
+def test_title_and_nickname_in_name_text_do_not_count_as_given_names(session):
+    # maximal70.ged: NAME Lt. Cmndr. Joseph "John" /de Allen/ jr. mit NPFX, GIVN, NICK
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        '1 NAME Lt. Cmndr. Joseph "John" /de Allen/ jr.',
+        "2 NPFX Lt. Cmndr.",
+        "2 GIVN Joseph",
+        "2 NICK John",
+        "2 SPFX de",
+        "2 SURN Allen",
+    )
+    assert (p.title, p.given_names, p.surname) == ("Lt. Cmndr.", "Joseph", "de Allen")
+
+
+def test_alias_without_name_and_adoption_details(session):
+    _, (p, _), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 ALIA @I2@",
+        "1 ADOP",
+        "2 DATE 1950",
+        "2 FAMC @VOID@",
+        "3 ADOP HUSB",
+        "0 @I2@ INDI",
+    )
+    assert p.notes == "Adoption: 1950, adoptiert vom Ehemann"
+
+
 def test_notes_and_sources_of_names_are_kept(session):
     _, (p,), _ = run(
         session,
@@ -183,6 +212,33 @@ def test_unreadable_date_goes_to_notes_and_report(session):
     assert p.birth_date is None and p.birth_place == "Ried"
     assert p.notes == "Geburt: (im Krieg)"
     assert report.dates == ["Karl Berger: Geburt „(im Krieg)“"]
+
+
+def test_date_phrase_and_time_of_gedcom7(session):
+    # 7.0: PHRASE = Wortlaut der Quelle zum Datum, TIME = Uhrzeit (maximal70.ged)
+    report, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "1 BIRT",
+        "2 DATE 12 MAR 1890",
+        "3 TIME 16:02",
+        "3 PHRASE am Nachmittag",
+        "1 DEAT",
+        "2 DATE",
+        "3 PHRASE kurz nach dem Krieg",
+        "1 CHR",
+        "2 DATE JULIAN 3 MAY 1690",
+        "3 PHRASE Pfingstsonntag",
+    )
+    assert p.birth_date == FuzzyDate(date1=PartialDate(year=1890, month=3, day=12))
+    assert p.death_date is None and p.deceased
+    assert p.notes.splitlines() == [
+        "Geburt: Uhrzeit 16:02, „am Nachmittag“",
+        "Tod: „kurz nach dem Krieg“",
+        "Taufe: JULIAN 3 MAY 1690 („Pfingstsonntag“)",
+    ]
+    assert report.dates == []
 
 
 def test_details_of_birth_go_to_notes(session):
@@ -447,6 +503,182 @@ def test_child_relation_from_family_tree_maker_tags(session):
         "2 _MREL Adopted",
     )
     assert fam.children[0].relation == "adopted"
+
+
+def test_void_pointer_means_no_reference(session):
+    # 7.0: @VOID@ = „hier gibt es bewusst keinen Verweis“ (voidptr.ged) – kein Fehler
+    report, (john,), (fam,) = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME John /Smith/",
+        "1 FAMS @F1@",
+        "1 FAMC @VOID@",
+        "1 NOTE @VOID@",
+        "1 SOUR @VOID@",
+        "2 PAGE S. 3",
+        "1 ALIA @VOID@",
+        "1 OBJE @VOID@",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @VOID@",
+        "1 CHIL @VOID@",
+    )
+    assert report.problems == [] and report.not_imported == []
+    assert (fam.partner1_id, fam.partner2_id, fam.children) == (john.id, None, [])
+    assert john.notes == "Quelle: S. 3"
+
+
+# --- GEDCOM 7.0 (Plan 13, Schritt 3) --------------------------------------------------------
+
+
+def test_shared_notes_like_notes(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "2 SNOTE @N1@",
+        "1 SNOTE @N1@",
+        "1 CHR",
+        "2 SNOTE @N2@",
+        "0 @N1@ SNOTE Geteilte Notiz",
+        "0 @N2@ SNOTE Notiz zur Taufe",
+    )
+    assert p.notes == (
+        "Geteilte Notiz\n\nAnmerkung zum Namen: Geteilte Notiz\nTaufe: Anmerkung: Notiz zur Taufe"
+    )
+
+
+def test_event_that_did_not_happen(session):
+    report, (p,), (fam,) = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NO NATU",
+        "2 DATE FROM 1700 TO 1800",
+        "3 PHRASE laut Akte",
+        "2 NOTE nie eingebürgert",
+        "1 NO EMIG",
+        "1 FAMS @F1@",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 NO MARR",
+    )
+    assert fam.kind == "unknown"
+    assert p.notes.splitlines() == [
+        "Nicht stattgefunden: Einbürgerung, zwischen 1700 und 1800 („laut Akte“), "
+        "Anmerkung: nie eingebürgert",
+        "Nicht stattgefunden: Auswanderung",
+        "Nicht stattgefunden (mit unbekanntem Partner): Hochzeit",
+    ]
+    assert report.in_notes["Nicht stattgefunden"] == 3
+
+
+def test_external_ids(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 EXID KWCB-QX3",
+        "2 TYPE https://www.familysearch.org/tree/person/",
+        "1 EXID 456",
+    )
+    assert p.notes.splitlines() == [
+        "Externe Kennung: KWCB-QX3 (https://www.familysearch.org/tree/person/)",
+        "Externe Kennung: 456",
+    ]
+
+
+def test_associates_with_roles(session):
+    _, (karl, _hans), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Karl /Berger/",
+        "1 ASSO @VOID@",
+        "2 PHRASE Herr Stockdale",
+        "2 ROLE FRIEND",
+        "1 ASSO @I2@",
+        "2 ROLE OTHER",
+        "3 PHRASE Lehrherr",
+        "1 DEAT",
+        "2 ASSO @I2@",
+        "3 ROLE WITN",
+        "0 @I2@ INDI",
+        "1 NAME Hans /Huber/",
+    )
+    assert karl.notes.splitlines() == [
+        "Bezugsperson: Herr Stockdale (Freund)",
+        "Bezugsperson: Hans Huber (Lehrherr)",
+        "Tod: Bezugsperson: Hans Huber (Zeuge)",
+    ]
+
+
+def test_name_translations(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Иван /Петров/",
+        "2 TRAN Ivan /Petrov/",
+        "3 LANG en",
+        "2 TRAN Iwan /Petrow/",
+    )
+    assert (p.given_names, p.surname) == ("Иван", "Петров")
+    assert p.notes.splitlines() == [
+        "Weiterer Name (Umschrift): Ivan Petrov (en)",
+        "Weiterer Name (Umschrift): Iwan Petrow",
+    ]
+
+
+def test_place_coordinates_translations_and_contact_details(session):
+    _, (p,), _ = run(
+        session,
+        "0 @I1@ INDI",
+        "1 BIRT",
+        "2 DATE 1900",
+        "2 PLAC München",
+        "3 MAP",
+        "4 LATI N48.1372",
+        "4 LONG E11.5755",
+        "3 TRAN Munich",
+        "4 LANG en",
+        "2 PHON +49 89 1234",
+        "2 SDATE 1900",
+        "1 INIL",
+        "2 DATE 1990",
+        "2 TEMP SLAKE",
+        "2 STAT COMPLETED",
+    )
+    assert p.birth_place == "München"
+    assert p.notes.splitlines() == [
+        "Geburt: Koordinaten: N48.1372, E11.5755, Ort auch: Munich (en), Telefon: +49 89 1234",
+        "HLT-Initiatorische Verordnung: 1990, Tempel: SLAKE, Status: COMPLETED",
+    ]
+
+
+def test_parent_link_details_of_gedcom7(session):
+    _, (child, _f), (fam,) = run(
+        session,
+        "0 @I1@ INDI",
+        "1 NAME Lena /Berger/",
+        "1 FAMC @F1@",
+        "2 PEDI OTHER",
+        "3 PHRASE Stiefkind",
+        "2 STAT DISPROVEN",
+        "0 @I2@ INDI",
+        "1 NAME Karl /Berger/",
+        "0 @F1@ FAM",
+        "1 HUSB @I2@",
+        "2 PHRASE Stiefvater",
+        "1 CHIL @I1@",
+        "1 CHIL @VOID@",
+        "2 PHRASE ein früh verstorbenes Kind",
+    )
+    assert [c.relation for c in fam.children] == ["birth"]
+    assert child.notes.splitlines() == [
+        "Beziehung zu den Eltern: Stiefkind",
+        "Verknüpfung zu den Eltern: widerlegt",
+    ]
+    assert _f.notes.splitlines() == [
+        "Angabe (mit unbekanntem Partner): Ehemann: Stiefvater",
+        "Angabe (mit unbekanntem Partner): Kind: ein früh verstorbenes Kind",
+    ]
 
 
 def test_broken_references_are_reported_not_fatal(session):
