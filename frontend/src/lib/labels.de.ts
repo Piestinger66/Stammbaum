@@ -66,6 +66,13 @@ export const L = {
   gedcomExportButton: 'Exportieren',
   backup: 'Sicherung erstellen',
   restore: 'Wiederherstellen …',
+  // Seitenleiste (Wunschliste 5)
+  groupEdit: 'Bearbeiten',
+  groupView: 'Ansicht',
+  groupExport: 'Export und Sicherung',
+  sidebar: 'Seitenleiste',
+  sidebarCollapse: 'Leiste einklappen',
+  sidebarExpand: 'Leiste ausklappen',
   restoreTitle: 'Sicherung wiederherstellen',
   restoreHint:
     'Stellt den Stand einer Sicherung wieder her. Der aktuelle Stand wird vorher automatisch gesichert – so kannst du jederzeit zurück.',

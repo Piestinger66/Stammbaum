@@ -91,7 +91,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        je Baum ein eigener Ordner `data/baeume/<name-kennung>/`, Menü am Baumnamen oben links
        (wechseln, neu, aus Sicherung anlegen, umbenennen, löschen mit Sicherung + Papierkorb),
        Start mit dem zuletzt geöffneten Baum, Baumname in Titelleiste und Browser-Tab, einmaliger
-       Umzug der alten Ablage. Offen: Fenstertitel im echten Programmfenster bestätigen.
+       Umzug der alten Ablage. Fenstertitel im echten Programmfenster bestätigt (2026-11-13).
 4. [x] **Testdaten-Set „Testfamilie“** – umgesetzt nach
        `docs/plans/2026-11-13-plan11-testfamilie.md`: 31 Personen in fünf Generationen mit allen
        Beziehungsarten (Scheidung/Wiederheirat, Halbgeschwister, Adoptiv- und Pflegekind,
@@ -99,11 +99,11 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        verstorben ohne Datum, alle unscharfen Daten, Lebende), Fotos mit Bildausschnitt
        (`seed/fotos`). Menüpunkt „Testfamilie laden …“ ersetzt nur den Baum „Testfamilie“ (mit
        Sicherung). Befund dabei: Layout bei Ahnenschwund → Punkt 8.
-5. [ ] **Seitenleiste links statt Werkzeugleiste oben** – *mittel, sinnvoll.* Die Leiste oben hat
-       inzwischen 12 Bedienelemente und wird eng. Neu: Leiste links, nach Themen gruppiert (Baum,
-       Ansicht, Gestaltung, Export/Sicherung), wegklappbar auf eine schmale Symbolleiste; der
-       Zustand bleibt gemerkt. Die Panels (Formular, Darstellung, …) bleiben rechts. Reine
-       Oberfläche, kein Backend. Offen: Symbole nur im eingeklappten Zustand oder immer.
+5. [x] **Seitenleiste links statt Werkzeugleiste oben** (2026-11-14) – oben Baumname und Suche,
+       darunter vier Bereiche Bearbeiten · Ansicht · Export und Sicherung (Nutzerwahl „4 Gruppen“),
+       Symbole immer neben dem Text (Nutzerwahl), wegklappbar auf eine schmale Symbolleiste; der
+       Zustand bleibt im Browser gemerkt, Strg+F klappt eingeklappt auf. Die Panels bleiben rechts.
+       Reine Oberfläche (`Sidebar.svelte`, `lib/icons.ts`, `lib/sidebar.ts`), kein Backend.
 6. [ ] **Ordnername folgt dem Baumnamen** (Nachtrag 2026-11-13) – *klein bis mittel, machbar.*
        Heute ändert Umbenennen nur `baum.json` (Plan-10-Entscheidung: robust gegen gesperrte
        Dateien). Ein geöffneter Baum lässt sich unter Windows nicht umbenennen, weil die Datenbank
@@ -127,6 +127,10 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        stehen bisher nur „von selbst“ nebeneinander – Idee: ein Paar als **einen** Block an ELK geben.
        Bis dahin: Karten von Hand ziehen (Position bleibt gespeichert). Der Test
        `elkLayout.test.ts` nennt die zwei Paare als bekannte Lücke und schlägt bei jeder Änderung an.
+9. [x] **Ehe am Knotenpunkt erkennbar** (Nachtrag 2026-11-14) – verschlungene goldene Ringe für
+       eine bestehende Ehe, getrennte graue Ringe für eine beendete (Ende eingetragen), Kreis für
+       Partnerschaft/unbekannt (`lib/tree/marriage.ts`). Nicht zwischen den Karten, weil Partner
+       nicht sicher nebeneinander stehen (siehe Punkt 8).
 
 ## Phase 4 – Verteilung
 

@@ -3,22 +3,35 @@
 Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
 Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
 
-## Die Werkzeugleiste auf einen Blick
+## Die Seitenleiste auf einen Blick
+
+Alle Bedienelemente stehen in der **Seitenleiste links**, nach Themen gruppiert. Formulare und
+Panels (Person, Familie, Darstellung …) öffnen sich weiterhin **rechts**.
+
+**Einklappen:** Der Pfeil **‹** oben rechts in der Leiste klappt sie auf eine schmale
+Symbolleiste zusammen – mehr Platz für den Baum. Eingeklappt zeigt jeder Knopf nur sein Symbol;
+fährst du mit der Maus darüber, erscheint der Name. **›** klappt die Leiste wieder auf; ebenso
+ein Klick auf das Baum-, Such-, Ansichts- oder Bildsymbol (diese brauchen die breite Leiste).
+**Strg+F** klappt die Leiste auf und springt gleich ins Suchfeld. Ob die Leiste ein- oder
+ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 
 | Element | Wirkung | Mehr dazu |
 |---|---|---|
-| **Name des Stammbaums ▾** (ganz links) | Stammbaum wechseln, neu anlegen, aus Sicherung anlegen, umbenennen, löschen | [Mehrere Stammbäume](#mehrere-stammbäume) |
+| **Name des Stammbaums ▾** (ganz oben) | Stammbaum wechseln, neu anlegen, aus Sicherung anlegen, umbenennen, löschen | [Mehrere Stammbäume](#mehrere-stammbäume) |
 | **Person suchen … (Strg+F)** | Person per Namen finden und anspringen | [Personen suchen](#personen-suchen) |
-| Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
-| **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
-| **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
+| ***Bearbeiten*** | | |
 | **Neue Person** | leeres Personenformular öffnen | [Personen erfassen](#personen-erfassen) |
 | **Text hinzufügen** | freien Text in die Ansicht setzen | [Freie Texte](#freie-texte) |
+| **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
+| ***Ansicht*** | | |
+| Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
+| **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
 | **Alles zeigen** | ganzen Baum ins Fenster einpassen | [Navigieren](#navigieren-zoomen-ausschnitt-verschieben-alles-zeigen) |
 | **Alle Zweige einblenden** | alle eingeklappten Zweige wieder zeigen | [Zweige ein- und ausblenden](#zweige-ein--und-ausblenden) |
 | **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild | [Darstellung und Farben](#darstellung-wechseln) |
-| **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern, Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
+| ***Export und Sicherung*** | | |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
+| **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern, Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
 | **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
 | **Wiederherstellen …** | Sicherung zurückholen, alte Sicherungen löschen | [Wiederherstellen](#wiederherstellen-per-knopf) |
 
@@ -177,7 +190,7 @@ werden dabei nur verschoben, nicht verändert.
 ## Personen erfassen
 
 Ein **Klick auf eine Karte** öffnet rechts das Formular dieser Person. **„Neue Person“** in der
-Werkzeugleiste öffnet ein leeres Formular.
+Seitenleiste öffnet ein leeres Formular.
 
 **Die Felder:** Vorname(n), Nachname, Geburtsname (z. B. Mädchenname), Titel, Geschlecht
 (männlich, weiblich, divers, unbekannt), Geburt mit Geburtsort, Tod mit Sterbeort, Beruf und
@@ -232,7 +245,7 @@ und **Elternteil**. Jede hat zwei Knöpfe:
   Elternteile gehen nicht; dann meldet die App „Beide Elternteile sind bereits eingetragen“.
 
 **Bestehende Person verbinden:** Nach einem Klick auf „Bestehende wählen …“ erscheint ein
-Suchfeld (es funktioniert wie die Suche oben links). Nach der Wahl zeigt ein Kasten, **was
+Suchfeld (es funktioniert wie die Suche in der Seitenleiste). Nach der Wahl zeigt ein Kasten, **was
 passieren wird**. Erst **„Übernehmen“** speichert, „Abbrechen“ oder **Esc** im Suchfeld lässt
 alles, wie es war.
 
@@ -314,7 +327,7 @@ Jede Person kann ein Foto haben. Es erscheint rund auf der Karte und im Formular
 
 ## Personen suchen
 
-Das Suchfeld oben links (oder **Strg+F**) findet Personen nach Vorname, Nachname, Geburtsname
+Das Suchfeld oben in der Seitenleiste (oder **Strg+F**) findet Personen nach Vorname, Nachname, Geburtsname
 oder Titel:
 
 - Schon ein Wortanfang genügt: „kar ber“ findet „Karl Berger“. Mehrere Wörter müssen **alle**
@@ -336,7 +349,7 @@ mit Ästen“ umgekehrt, weil der Baum nach oben wächst.
 
 - **−** klappt den Zweig ein. Danach zeigt der Schalter **+ und die Zahl** der verborgenen
   Personen, z. B. „+12“. Ein Klick darauf klappt ihn wieder auf.
-- **„Alle Zweige einblenden“** in der Werkzeugleiste klappt alles auf einmal wieder auf.
+- **„Alle Zweige einblenden“** in der Seitenleiste klappt alles auf einmal wieder auf.
 - Was eingeklappt ist, gehört zur **Ansicht** und bleibt gespeichert. So entsteht z. B. eine
   Ansicht „Familie Müller“, in der die anderen Zweige weggeklappt sind.
 - Eingeklappte Personen sind nur verborgen, nicht gelöscht. Sie fehlen auch im Bildexport, nicht
@@ -374,7 +387,7 @@ Die Personendaten selbst (Namen, Daten, Fotos, Familien) sind in allen Ansichten
 Eine Ansicht zeigt immer den ganzen Stammbaum. Einen Ausschnitt (z. B. „Familie Müller“)
 bekommst du, indem du in dieser Ansicht die übrigen Zweige einklappst.
 
-Die Auswahlliste oben links in der Werkzeugleiste wechselt zwischen den Ansichten. Der Knopf
+Die Auswahlliste im Bereich „Ansicht“ der Seitenleiste wechselt zwischen den Ansichten. Der Knopf
 **„Ansichten“** öffnet die Verwaltung.
 
 ### Neue Ansicht oder Duplizieren?
@@ -534,7 +547,7 @@ Im Panel **„Darstellung“** legst du unter **„Hintergrundbild (diese Ansich
 
 ## Bild der Ansicht exportieren
 
-Über die Auswahl **„Bild exportieren …“** in der Werkzeugleiste speicherst du die aktuelle
+Über die Auswahl **„Bild exportieren …“** in der Seitenleiste speicherst du die aktuelle
 Ansicht als Bild:
 
 - **PNG**: ein normales Bild in doppelter Auflösung, z. B. zum Verschicken oder für Präsentationen
@@ -621,7 +634,7 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 
 ### Wiederherstellen per Knopf
 
-**„Wiederherstellen …“** in der Werkzeugleiste öffnet rechts ein Panel mit allen Sicherungen des
+**„Wiederherstellen …“** in der Seitenleiste öffnet rechts ein Panel mit allen Sicherungen des
 geöffneten Stammbaums, die neueste oben. Wiederherstellen ersetzt nur den geöffneten Stammbaum;
 die anderen bleiben unberührt. Eine Sicherung als **zusätzlichen** Stammbaum holst du mit
 [„Aus Sicherung anlegen …“](#mehrere-stammbäume). Je Eintrag siehst du Datum und Uhrzeit, den Anlass (von Hand

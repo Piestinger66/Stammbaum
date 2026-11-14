@@ -4,7 +4,7 @@
   import FamilyForm from './components/FamilyForm.svelte';
   import GroupPanel from './components/GroupPanel.svelte';
   import PersonForm from './components/PersonForm.svelte';
-  import Toolbar from './components/Toolbar.svelte';
+  import Sidebar from './components/Sidebar.svelte';
   import TreeView from './components/TreeView.svelte';
   import ViewsPanel from './components/ViewsPanel.svelte';
   import RestorePanel from './components/RestorePanel.svelte';
@@ -131,7 +131,7 @@
   const styleLayout = $derived(STYLE_LAYOUT[style]);
 
   $effect(() => {
-    // Auf <html> setzen, damit Baum, Toolbar und Panels dieselben Farben nutzen.
+    // Auf <html> setzen, damit Baum, Seitenleiste und Panels dieselben Farben nutzen.
     const root = document.documentElement.style;
     for (const [name, value] of Object.entries(cssVars(resolveColors(appearance, style)))) {
       root.setProperty(name, value);
@@ -604,7 +604,7 @@
 <svelte:window {onkeydown} />
 
 <div class="app">
-  <Toolbar
+  <Sidebar
     persons={tree.persons}
     {trees}
     onopentree={switchTree}
@@ -629,6 +629,7 @@
     onexportimage={exportImage}
   />
 
+  <div class="workspace">
   {#if error}
     <div class="banner" role="alert">
       {error}
@@ -789,10 +790,12 @@
       {/key}
     {/if}
   </main>
+  </div>
 </div>
 
 <style>
-  .app { display: flex; flex-direction: column; height: 100%; }
+  .app { display: flex; height: 100%; }
+  .workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   main { flex: 1; display: flex; min-height: 0; }
   .canvas { flex: 1; position: relative; min-width: 0; }
   aside {
