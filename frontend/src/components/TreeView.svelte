@@ -10,6 +10,7 @@
   import { cardsInRect, moveGroup, type Rect } from '../lib/tree/group';
   import { alignLines, LINE_HEIGHT, textBox } from '../lib/tree/texts';
   import { snap } from '../lib/tree/positions';
+  import { familyMark, RING_OFFSET, RING_R } from '../lib/tree/marriage';
   import type { ViewText } from '../lib/types';
   import type { Focus } from '../lib/tree/focus';
   import type { Tree } from '../lib/types';
@@ -106,6 +107,7 @@
   }
 
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
+  const marks = $derived(new Map(tree.families.map((f) => [f.id, familyMark(f)])));
   const paths = $derived(
     variant === 'branches' ? branchPaths(tree, layout) : familyPaths(tree, layout),
   );
@@ -296,19 +298,27 @@
         style:stroke-width={path.width === undefined ? undefined : `${path.width}px`} />
     {/each}
     {#each layout.families as junction (junction.id)}
-      <circle
+      {@const mark = marks.get(junction.id) ?? 'plain'}
+      <g
         class="junction"
         class:selected={junction.id === selectedFamilyId}
         class:dimmed={focus !== null && !focus.families.has(junction.id)}
-        cx={junction.x}
-        cy={junction.y}
-        r="7"
+        class:ended={mark === 'ended'}
         role="button"
         tabindex="0"
         aria-label={L.familyLabel}
         onclick={clickUnlessDragged(() => onselectfamily(junction.id))}
         onkeydown={(e) => e.key === 'Enter' && onselectfamily(junction.id)}
-      />
+      >
+        {#if mark === 'plain'}
+          <circle class="dot" cx={junction.x} cy={junction.y} r="7" />
+        {:else}
+          {@const dx = RING_OFFSET[mark]}
+          <ellipse class="ring-bg" cx={junction.x} cy={junction.y} rx={dx + RING_R + 2} ry={RING_R + 2} />
+          <circle class="ring" cx={junction.x - dx} cy={junction.y} r={RING_R} />
+          <circle class="ring" cx={junction.x + dx} cy={junction.y} r={RING_R} />
+        {/if}
+      </g>
     {/each}
     {#each layout.persons as node (node.id)}
       {@const person = personsById.get(node.id)}
@@ -396,11 +406,21 @@
   }
   .tree:active { cursor: grabbing; }
   .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
-  .junction { fill: var(--panel); stroke: var(--edge); stroke-width: 1.5; cursor: pointer; }
-  .junction:hover, .junction.selected { fill: var(--selected); stroke: var(--selected); }
+  .junction { cursor: pointer; outline: none; }
+  .dot { fill: var(--panel); stroke: var(--edge); stroke-width: 1.5; }
+  .junction:hover .dot, .junction.selected .dot, .junction:focus-visible .dot {
+    fill: var(--selected); stroke: var(--selected);
+  }
+  /* Ehe-Symbol: verschlungene Ringe (bestehend), getrennte graue Ringe (beendet) */
+  .ring-bg { fill: var(--panel); stroke: none; }
+  .ring { fill: none; stroke: var(--ring, #b8862b); stroke-width: 2; }
+  .junction.ended .ring { stroke: var(--edge); }
+  .junction:hover .ring, .junction.selected .ring, .junction:focus-visible .ring {
+    stroke: var(--selected); stroke-width: 2.5;
+  }
   /* Äste: runde Enden, Knotenpunkt als Astgabel in Linienfarbe */
   .branches .edge { stroke-linecap: round; }
-  .branches .junction { fill: var(--edge); }
+  .branches .dot { fill: var(--edge); }
   /* Fokus: alles blass, außer den Linien der ausgewählten Person (Kinder kräftig, Eltern heller) */
   .edge, .junction { transition: opacity 0.15s; }
   .focused .edge { opacity: 0.3; }

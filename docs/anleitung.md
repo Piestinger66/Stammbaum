@@ -149,6 +149,11 @@ werden dabei nur verschoben, nicht verändert.
 - Die Linien zweier Partner treffen sich in einem kleinen **Kreis, dem Knotenpunkt**. Er steht
   für die Familie (Ehe, Partnerschaft oder unbekannt). Von dort laufen Linien zu den **Kindern**
   dieser Familie.
+- **Ehen erkennst du an Ringen** statt des Kreises: **zwei verschlungene goldene Ringe** stehen für
+  eine bestehende Ehe, **zwei getrennte graue Ringe** für eine beendete (im Familienformular ist
+  ein „Ende“ eingetragen, z. B. Scheidung). Der Tod eines Partners beendet die Ehe dabei nicht –
+  die Ringe bleiben verschlungen. Partnerschaften und unbekannte Verbindungen behalten den Kreis.
+  Die Ringe lassen sich genauso anklicken wie der Kreis.
 - Liegen die Linien mehrerer Familien in einer Reihe übereinander, weichen sie auf leicht
   unterschiedliche Höhen aus. Steht der Knotenpunkt einer anderen Familie genau über einer Karte,
   trifft die Kindlinie etwas neben der Kartenmitte auf. So lässt sich jede Linie bis zu ihrer
@@ -273,7 +278,7 @@ Schnellaktionen bietet die Suche solche Personen gar nicht erst an.
 
 ## Familien bearbeiten
 
-Ein **Klick auf den Knotenpunkt** (den kleinen Kreis zwischen zwei Partnern) öffnet das
+Ein **Klick auf den Knotenpunkt** (den kleinen Kreis bzw. die Ringe zwischen zwei Partnern) öffnet das
 Formular der Familie. Oben stehen die beiden Partner; sie lassen sich hier nicht austauschen.
 
 - **Art der Verbindung:** Ehe, Partnerschaft oder unbekannt. Nur bei „Ehe“ gibt es die Felder
