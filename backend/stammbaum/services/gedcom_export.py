@@ -4,7 +4,13 @@ Bewusst in Kauf genommene Grenzen von 5.5.1:
 - Geschlecht "divers" (X) existiert nicht → wird als U (unbekannt) exportiert.
 - Nicht-eheliche Partnerschaften haben kein eigenes Ereignis → kein MARR/DIV.
 - Gleichgeschlechtliche Paare: HUSB/WIFE folgen der Reihenfolge Partner 1/2.
-- Sehr lange Zeilen (> 255 Zeichen) werden noch nicht per CONC umbrochen.
+
+Eigene Kennzeichen für die verlustfreie Rundreise Export → Import (Plan 12). Andere Programme
+übergehen Unterstrich-Tags still:
+- "2 _SB_SEX X" unter "1 SEX U" für divers,
+- "1 _SB_KIND partnership" an Familien, die Partnerschaft (keine Ehe) sind,
+- "1 DEAT Y" (Standard) für "verstorben" ohne Datum und Ort.
+Zeilen über 255 Zeichen werden per CONC umbrochen (Grenze des Standards).
 
 Datenschutz-Filter (Plan 9): Mit anonymize_living werden Lebende (siehe domain/living.py) zu
 Platzhaltern "Lebend /Nachname/" – nur Geschlecht und Verknüpfungen bleiben, damit der Baum im
@@ -36,6 +42,11 @@ HEADER = [
 ]
 FOOTER = ["0 @U1@ SUBM", "1 NAME Stammbaum", "0 TRLR"]
 LIVING_NAME = "Lebend"
+# Eigene Kennzeichen (Plan 12) – der Import liest sie wieder.
+SEX_TAG = "_SB_SEX"
+KIND_TAG = "_SB_KIND"
+MAX_LINE = 255
+CHUNK = 200  # Wert je Zeile beim Umbrechen – lässt Platz für Ebene und Tag
 
 
 def _escape(text: str) -> str:
@@ -87,9 +98,11 @@ def _person(
     if person.birth_name:
         lines.append("1 NAME " + f"{given} /{_escape(person.birth_name)}/".strip())
         lines.append("2 TYPE birth")
-    lines.append(f"1 SEX {SEX.get(person.sex, 'U')}")
+    _sex(lines, person.sex)
     _event(lines, "BIRT", person.birth_date, person.birth_place)
     _event(lines, "DEAT", person.death_date, person.death_place)
+    if person.deceased and person.death_date is None and not person.death_place:
+        lines.append("1 DEAT Y")
     if person.occupation:
         lines.append(f"1 OCCU {_escape(person.occupation)}")
     if person.notes:
@@ -128,8 +141,14 @@ def _living_person(
     lines.append(f"1 NAME {LIVING_NAME} /{surname}/")
     if surname:
         lines.append(f"2 SURN {surname}")
-    lines.append(f"1 SEX {SEX.get(person.sex, 'U')}")
+    _sex(lines, person.sex)
     _links(lines, person.id, spouse_in, child_in)
+
+
+def _sex(lines: list[str], sex: str) -> None:
+    lines.append(f"1 SEX {SEX.get(sex, 'U')}")
+    if sex == "X":
+        lines.append(f"2 {SEX_TAG} X")
 
 
 def _spouse_roles(family: Family, sex_of: dict[int, str]) -> tuple[int | None, int | None]:
@@ -151,6 +170,8 @@ def _family(
         lines.append(f"1 WIFE {_person_ref(wife)}")
     for link in family.children:
         lines.append(f"1 CHIL {_person_ref(link.child_id)}")
+    if family.kind == "partnership":
+        lines.append(f"1 {KIND_TAG} partnership")
     if family.kind == "marriage":
         if hide_details:
             lines.append("1 MARR Y")  # Ehe erkennbar, aber ohne Datum/Ort eines Lebenden
@@ -192,4 +213,23 @@ def export_gedcom(
         hide = family.partner1_id in living or family.partner2_id in living
         _family(lines, family, sex_of, hide_details=hide)
     lines += FOOTER
-    return "\n".join(lines) + "\n"
+    return "\n".join(wrapped for line in lines for wrapped in _wrap(line)) + "\n"
+
+
+def _wrap(line: str) -> list[str]:
+    """Bricht eine zu lange Zeile per CONC um. Fortsetzung eines NOTE (Ebene n) steht auf
+    Ebene n+1, Fortsetzung einer CONT/CONC-Zeile auf derselben Ebene. Nie an einem Leerzeichen
+    trennen – manche Programme schneiden Leerzeichen am Zeilenende ab."""
+    if len(line) <= MAX_LINE:
+        return [line]
+    level, tag, value = line.split(" ", 2)
+    cont_level = int(level) if tag in ("CONT", "CONC") else int(level) + 1
+    chunks: list[str] = []
+    while len(value) > CHUNK:
+        cut = CHUNK
+        while cut > 1 and (value[cut - 1] == " " or value[cut] == " "):
+            cut -= 1
+        chunks.append(value[:cut])
+        value = value[cut:]
+    chunks.append(value)
+    return [f"{level} {tag} {chunks[0]}"] + [f"{cont_level} CONC {c}" for c in chunks[1:]]

@@ -53,9 +53,58 @@ def test_person_record():
     ]
 
 
-def test_diverse_is_exported_as_unknown():
+def test_diverse_is_exported_as_unknown_with_own_marker():
+    # 5.5.1 kennt kein "divers": SEX U für fremde Programme, _SB_SEX X für die Rundreise.
     lines = export_gedcom([person(1, "Alex", "Berger", "X")], []).splitlines()
-    assert "1 SEX U" in lines
+    sex = lines.index("1 SEX U")
+    assert lines[sex + 1] == "2 _SB_SEX X"
+
+
+def test_other_sexes_have_no_own_marker():
+    lines = export_gedcom([person(1, "A", "B", "M"), person(2, "C", "D", "U")], []).splitlines()
+    assert not any("_SB_SEX" in line for line in lines)
+
+
+def test_deceased_without_date_gets_death_event():
+    lines = export_gedcom([person(1, "A", "B", deceased=True)], []).splitlines()
+    assert block(lines, "0 @I1@ INDI")[-1] == "1 DEAT Y"
+
+
+def test_deceased_with_date_has_no_extra_marker():
+    p = person(1, "A", "B", deceased=True, death_date=FuzzyDate(date1=PartialDate(year=1950)))
+    lines = block(export_gedcom([p], []).splitlines(), "0 @I1@ INDI")
+    assert lines[-2:] == ["1 DEAT", "2 DATE 1950"]
+    assert "1 DEAT Y" not in lines
+
+
+def test_long_lines_are_wrapped_with_conc():
+    text = "Wort " * 120  # 600 Zeichen in einer Zeile
+    lines = export_gedcom([person(1, "A", "B", notes=text.strip())], []).splitlines()
+    assert all(len(line) <= 255 for line in lines)
+    note = block(lines, "0 @I1@ INDI")
+    first = next(i for i, line in enumerate(note) if line.startswith("1 NOTE "))
+    parts = [note[first][len("1 NOTE ") :]]
+    for line in note[first + 1 :]:
+        assert line.startswith("2 CONC ")
+        parts.append(line[len("2 CONC ") :])
+    assert "".join(parts) == text.strip()
+    # Nie an einem Leerzeichen trennen – manche Programme verschlucken es sonst.
+    assert all(not part.endswith(" ") and not part.startswith(" ") for part in parts)
+
+
+def test_long_continuation_line_is_wrapped_on_same_level():
+    text = "kurz\n" + "x" * 600
+    lines = export_gedcom([person(1, "A", "B", notes=text)], []).splitlines()
+    note = block(lines, "0 @I1@ INDI")
+    start = note.index("1 NOTE kurz")
+    assert note[start + 1].startswith("2 CONT x")
+    assert all(line.startswith("2 CONC x") for line in note[start + 2 :])
+    assert len(note) > start + 2
+    joined = note[start + 1][len("2 CONT ") :] + "".join(
+        line[len("2 CONC ") :] for line in note[start + 2 :]
+    )
+    assert joined == "x" * 600
+    assert all(len(line) <= 255 for line in lines)
 
 
 def test_photo_reference():
@@ -106,8 +155,15 @@ def test_family_links_and_roles():
     assert child_lines[famc + 1] == "2 PEDI adopted"
 
 
-def test_partnership_has_no_marriage_event():
+def test_partnership_has_own_marker_and_no_marriage_event():
     family = Family(id=1, partner1_id=None, partner2_id=None, kind="partnership", children=[])
+    assert block(export_gedcom([], [family]).splitlines(), "0 @F1@ FAM") == [
+        "1 _SB_KIND partnership"
+    ]
+
+
+def test_unknown_kind_has_no_marker():
+    family = Family(id=1, partner1_id=None, partner2_id=None, kind="unknown", children=[])
     assert block(export_gedcom([], [family]).splitlines(), "0 @F1@ FAM") == []
 
 

@@ -141,7 +141,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 ## Phase 4 – Verteilung
 
-- [ ] GEDCOM-Import (5.5.1, später 7.0)
+- [~] GEDCOM-Import (5.5.1, später 7.0) – Plan 12, Schritt 1 von 8 erledigt
 - [x] Datenschutz-Filter beim GEDCOM-Export (Lebende anonymisiert, Häkchen „verstorben“; Plan 9) – Bildexport bewusst ohne Filter
 - [ ] Natives Programmfenster (pywebview) als Standardstart
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)

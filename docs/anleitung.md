@@ -593,7 +593,12 @@ unter“-Dialog nach dem Ort.
 - **Nicht** enthalten sind alles, was nur diese App kennt: Ansichten, Kartenpositionen, Farben,
   freie Texte, Hintergrundbilder und Fotos.
 - Grenzen des Formats: „divers“ kennt GEDCOM 5.5.1 nicht, es wird als „unbekannt“ exportiert.
-  Partnerschaften ohne Ehe haben dort kein Heirats- oder Scheidungsereignis.
+  Partnerschaften ohne Ehe haben dort kein Heirats- oder Scheidungsereignis. Damit beim späteren
+  Wiedereinlesen nichts verloren geht, schreibt die App für „divers“, für Partnerschaften und für
+  „verstorben“ ohne Datum zusätzliche Kennzeichen in die Datei; andere Programme übergehen sie
+  oder lesen „verstorben“ richtig.
+- Sehr lange Anmerkungen werden – wie der Standard es verlangt – auf mehrere Zeilen verteilt;
+  andere Programme setzen sie wieder zusammen.
 - Ein **Import** von GEDCOM-Dateien ist geplant, aber noch nicht vorhanden.
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
