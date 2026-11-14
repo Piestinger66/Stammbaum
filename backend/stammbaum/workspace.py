@@ -24,6 +24,8 @@ from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError
 from stammbaum.services import testfamily
 from stammbaum.services.backup import create_backup
+from stammbaum.services.gedcom_import import ImportReport, import_gedcom
+from stammbaum.services.gedcom_read import read_gedcom
 from stammbaum.services.restore import prepare_checked_copy, replace_tree_data
 from stammbaum.trees import (
     TEST_TREE_NAME,
@@ -55,6 +57,34 @@ def open_workspace(tree: TreeInfo) -> Workspace:
     upgrade_to_head(paths.db_url)  # legt eine fehlende Datenbank an (neuer, leerer Baum)
     engine = make_engine(paths.db_url)
     return Workspace(tree=tree, paths=paths, engine=engine, sessionmaker=sessionmaker(engine))
+
+
+def _build_from_gedcom(work_dir: Path, data: bytes) -> tuple[TreePaths, ImportReport]:
+    """Datenbank (aktuelles Schema) + leerer Fotoordner in work_dir, gefüllt aus der Datei."""
+    try:
+        file = read_gedcom(data)
+    except ValueError as exc:
+        raise DomainError("invalid_gedcom", str(exc)) from exc
+    if not file.records_of("INDI"):
+        raise DomainError("gedcom_empty", "Die GEDCOM-Datei enthält keine Personen.")
+    work_dir.mkdir(parents=True)
+    paths = TreePaths(work_dir)
+    paths.photo_dir.mkdir()
+    upgrade_to_head(paths.db_url)
+    engine = make_engine(paths.db_url)
+    try:
+        with Session(engine) as session:
+            report = import_gedcom(session, file)
+            session.commit()
+    except Exception as exc:
+        log.exception("GEDCOM-Import fehlgeschlagen")
+        raise DomainError(
+            "gedcom_import_failed",
+            f"Die GEDCOM-Datei konnte nicht übernommen werden ({exc}). Es wurde nichts angelegt.",
+        ) from exc
+    finally:
+        engine.dispose()  # Windows: Datei muss für das Verschieben frei sein
+    return paths, report
 
 
 class TreeManager:
@@ -150,6 +180,23 @@ class TreeManager:
                 shutil.rmtree(tree.path, ignore_errors=True)
                 raise
             return tree
+
+    def create_from_gedcom(self, name: str, gedcom_path: Path) -> tuple[TreeInfo, ImportReport]:
+        """Neuer Baum aus einer GEDCOM-Datei (Plan 12). Gebaut wird in einem Arbeitsordner im
+        neuen Baumordner; scheitert etwas, bleibt kein Baumordner zurück. Öffnet den Baum nicht."""
+        with self._lock:
+            tree = create_tree(self._root, name)
+            work_dir = tree.path / f"gedcom-{secrets.token_hex(4)}"
+            try:
+                built, report = _build_from_gedcom(work_dir, gedcom_path.read_bytes())
+                paths = TreePaths(tree.path)
+                built.db_path.rename(paths.db_path)
+                built.photo_dir.rename(paths.photo_dir)
+                shutil.rmtree(work_dir, ignore_errors=True)
+            except BaseException:
+                shutil.rmtree(tree.path, ignore_errors=True)
+                raise
+            return tree, report
 
     def delete(self, tree_id: str, confirm_name: str) -> None:
         """Löscht einen NICHT geöffneten Baum: erst ZIP-Sicherung nach geloeschte-baeume/, dann

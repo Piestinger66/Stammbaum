@@ -104,7 +104,7 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
 | 2 | `gedcom_read`: Zeilen, Ebenen, Querverweise, CONC/CONT, Zeichensätze inkl. ANSEL – **erledigt 2026-11-14** | Fixtures lesbar |
 | 3 | Daten lesen in `gedcom_dates` (inkl. Rundreise aller Formen) – **erledigt 2026-11-14** | Tests grün |
 | 4 | `gedcom_import`: Personen, Familien, Kinder, Anmerkungen, Bericht – **erledigt 2026-11-14** | Rundreise Testfamilie verlustfrei |
-| 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) | API-Tests |
+| 5 | `create_from_gedcom` + Endpunkt (neuer Baum, Arbeitsordner, Fehler ändern nichts) – **erledigt 2026-11-14** | API-Tests |
 | 6 | Oberfläche: Baummenü „Aus GEDCOM-Datei anlegen …“, Name aus Dateiname, Bericht anzeigen, danach öffnen + automatisch anordnen; im Fenster nativer Dialog | Browser auf Datenkopie |
 | 7 | Öffentliche Prüfdateien (nach Zustimmung laden) + Praxistest | Bericht durchsehen |
 | 8 | Doku: Anleitung „GEDCOM importieren“, design.md, ROADMAP | Nutzer liest gegen |
@@ -127,3 +127,8 @@ Partner. Obergrenze Dateigröße wie bei Sicherungen.
   (Verweise ins Leere, doppelte Personen, leere Familien, Zyklen – die Kind-Verknüpfung, die einen
   Zyklus schließen würde, wird weggelassen). Technisches (CHAN, RIN, _UID …) wird still übergangen,
   eigene Tags anderer Programme mit Wert („_GODP: Pate Hans“) kommen in die Anmerkungen.
+- **Schritt 5:** `POST /api/trees/from-gedcom?name=…` (roher Body wie „Aus Sicherung“, Grenze
+  1 GB) antwortet `{tree, report}`. Fehlercodes: `invalid_gedcom` (kein „0 HEAD“),
+  `gedcom_empty` (keine Personen – kein leerer Baum), `gedcom_import_failed`; `name_taken` usw.
+  vor dem Hochladen. Gebaut wird in `gedcom-<hex>/` im neuen Baumordner, bei Fehlern wird der
+  ganze Baumordner entfernt.

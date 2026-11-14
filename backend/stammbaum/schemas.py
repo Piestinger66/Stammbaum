@@ -249,6 +249,24 @@ class TreeInfoOut(BaseModel):
     current: bool  # gerade geöffnet
 
 
+class GedcomReportOut(BaseModel):
+    """Importbericht (Plan 12) – siehe services/gedcom_import.ImportReport."""
+
+    persons: int
+    families: int
+    encoding: str
+    source: str | None
+    in_notes: dict[str, int]  # Art → Anzahl Zeilen in den Anmerkungen
+    dates: list[str]  # unlesbare Daten (stehen in den Anmerkungen)
+    not_imported: list[str]  # z. B. Fotos
+    problems: list[str]  # Fehler in der Datei
+
+
+class GedcomImportOut(BaseModel):
+    tree: TreeInfoOut
+    report: GedcomReportOut
+
+
 class TreeNameIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # Fachliche Prüfung (1–60 Zeichen nach trim, eindeutig) in trees.validate_name – hier nur
