@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api", tags=["Dateien"])
 # Nativer „Speichern unter“-Dialog (nur im pywebview-Fenster, siehe window.py):
 # bekommt einen Dateinamen-Vorschlag, liefert den gewählten Pfad oder None bei Abbruch.
 SaveDialog = Callable[[str], Path | None]
+# Nativer „Öffnen“-Dialog (Wunschliste 7): bekommt den Startordner, liefert den gewählten Pfad
+# oder None bei Abbruch.
+OpenDialog = Callable[[Path], Path | None]
 
 GEDCOM_NAME = "stammbaum.ged"
 
@@ -70,12 +73,58 @@ def backup_database(request: Request) -> FileResponse:
 
 class Capabilities(BaseModel):
     native_save_dialog: bool
+    native_open_dialog: bool
 
 
 @router.get("/capabilities")
 def capabilities(request: Request) -> Capabilities:
-    """Was die Umgebung kann – im Fenster gibt es einen nativen Speichern-Dialog."""
-    return Capabilities(native_save_dialog=request.app.state.save_dialog is not None)
+    """Was die Umgebung kann – im Fenster gibt es native Speichern- und Öffnen-Dialoge."""
+    return Capabilities(
+        native_save_dialog=request.app.state.save_dialog is not None,
+        native_open_dialog=request.app.state.open_dialog is not None,
+    )
+
+
+ZIP_SIGNATURE = b"PK\x03\x04"
+
+
+@router.post("/files/pick-zip", response_model=None)
+async def pick_zip(request: Request, start: Literal["backups", "deleted"]) -> Response:
+    """Öffnet den nativen Öffnen-Dialog im passenden Datenordner und liefert die gewählte
+    ZIP-Datei zurück; das Frontend reicht sie dann wie eine hochgeladene Datei weiter
+    (Wiederherstellen, Aus Sicherung anlegen) – geprüft wird dort wie bisher.
+
+    Startordner: „backups“ = Sicherungen des geöffneten Baums, „deleted“ = Sicherungen
+    gelöschter Bäume (gibt es den Ordner noch nicht: alle Bäume). Sicherheit: Der Pfad kommt nur
+    aus dem Dialog, der Startordner nur aus dieser festen Auswahl.
+    """
+    dialog: OpenDialog | None = request.app.state.open_dialog
+    if dialog is None:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "no_open_dialog",
+                "message": "Öffnen-Dialog ist nur im Programmfenster verfügbar.",
+            },
+        )
+    root = request.app.state.settings
+    if start == "backups":
+        start_dir = get_workspace(request).paths.backup_dir
+        start_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        start_dir = root.deleted_dir if root.deleted_dir.is_dir() else root.trees_dir
+
+    chosen = await run_in_threadpool(dialog, start_dir)
+    if chosen is None:
+        return Response(status_code=204)
+    with open(chosen, "rb") as file:
+        is_zip = file.read(len(ZIP_SIGNATURE)) == ZIP_SIGNATURE
+    if not is_zip:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "not_a_zip", "message": "Bitte eine Sicherung (ZIP-Datei) wählen."},
+        )
+    return FileResponse(chosen, filename=chosen.name, media_type="application/zip")
 
 
 class SaveRequest(BaseModel):

@@ -114,7 +114,9 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        Baum den neuen Ordnernamen vormerken und vor dem nächsten Öffnen (Start oder Wechsel)
        nachziehen. Mit dem Ordnernamen ändert sich die Baum-ID – `programm.json` muss mitziehen.
        Kennung am Ende (`-3f9a`) bleibt, damit gleiche Namen nach Löschen/Neuanlegen nie kollidieren.
-7. [ ] **Dateiauswahl startet im Datenordner** (Nachtrag 2026-11-13) – *klein, nur im
+7. [x] **Dateiauswahl startet im Datenordner** (Nachtrag 2026-11-13, umgesetzt 2026-11-14 wie
+       vorgeschlagen; `POST /api/files/pick-zip`, siehe design.md; am echten
+       Programmfenster vom Nutzer bestätigt). Ursprüngliche Bewertung: *klein, nur im
        Programmfenster.* Bei „Aus Sicherung anlegen“ und „Wiederherstellen → Andere Datei wählen“
        soll der Dateidialog gleich im Datenordner starten. Im **Programmfenster** geht das über den
        nativen Öffnen-Dialog von pywebview (wie beim Speichern schon umgesetzt). Im **Browser** ist es

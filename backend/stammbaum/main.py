@@ -9,7 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from stammbaum.api import backups, families, files, persons, photos, tree, trees, views
 from stammbaum.api import settings as settings_api
-from stammbaum.api.files import SaveDialog
+from stammbaum.api.files import OpenDialog, SaveDialog
 from stammbaum.config import ICON_PATH, Settings, load_settings
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.security import LOCAL_HOSTS, LocalOriginMiddleware
@@ -21,8 +21,9 @@ def create_app(
     settings: Settings | None = None,
     save_dialog: SaveDialog | None = None,
     set_window_title: Callable[[str], None] | None = None,
+    open_dialog: OpenDialog | None = None,
 ) -> FastAPI:
-    """settings: Wurzel-Datenordner. save_dialog: nativer Speichern-Dialog, set_window_title:
+    """settings: Wurzel-Datenordner. save_dialog/open_dialog: native Dialoge, set_window_title:
     Fenstertitel setzen – beides nur im pywebview-Fenster (window.py)."""
     settings = settings or load_settings()
 
@@ -35,6 +36,7 @@ def create_app(
     # Bewusst KEIN app.state.engine mehr: alles läuft über den geöffneten Baum (api/deps.py).
     app.state.trees = TreeManager(settings, on_open=on_open)
     app.state.save_dialog = save_dialog
+    app.state.open_dialog = open_dialog
 
     # Schutz gegen fremde Webseiten (siehe security.py). Die zuletzt hinzugefügte
     # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF).

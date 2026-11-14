@@ -81,7 +81,10 @@ den Namen öffnet die Auswahl:
 - **Aus Sicherung anlegen …** macht aus einer Sicherungsdatei (ZIP) einen **neuen** Stammbaum,
   ohne einen bestehenden zu verändern. So holst du einen gelöschten Stammbaum zurück oder machst
   eine Kopie eines Stammbaums (erst „Sicherung erstellen“, dann daraus anlegen). Die Datei wird
-  genauso geprüft wie beim [Wiederherstellen](#wiederherstellen-per-knopf).
+  genauso geprüft wie beim [Wiederherstellen](#wiederherstellen-per-knopf). Im **Programmfenster**
+  öffnet „Datei wählen …“ den Windows-Dialog gleich im Ordner `data/geloeschte-baeume` (dort
+  liegen die Sicherungen gelöschter Stammbäume; gibt es ihn noch nicht: `data/baeume`). Im Browser
+  geht das nicht – Browser erlauben einer Webseite nicht, den Startordner vorzugeben.
 - **Testfamilie laden …** – siehe [Testfamilie zum Ausprobieren](#testfamilie-zum-ausprobieren).
 - **Umbenennen …** ändert den Namen des geöffneten Stammbaums. Der Ordner auf der Festplatte
   zieht mit (siehe [Wo die Daten liegen](#wo-die-daten-liegen)).
@@ -655,7 +658,8 @@ lesen und taugt nicht zum Wiederherstellen.
   Sicherung zurückgeholt – Personen, Familien, Ansichten, Farben **und** Fotos. Danach lädt die
   Seite neu.
 - **Andere Datei wählen …**: dasselbe für ein ZIP, das nicht im Ordner `backups` liegt, z. B. vom
-  USB-Stick oder aus der Cloud.
+  USB-Stick oder aus der Cloud. Im **Programmfenster** startet der Windows-Dialog im Ordner
+  `backups` des geöffneten Stammbaums, im Browser beim zuletzt benutzten Ordner.
 - **Löschen** am Eintrag: entfernt die Sicherungsdatei nach einer Rückfrage endgültig.
 
 **Der Weg zurück:** Vor jedem Wiederherstellen sichert die App den aktuellen Stand als

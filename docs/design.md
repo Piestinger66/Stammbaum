@@ -88,6 +88,12 @@ Start: `uv run --extra fenster stammbaum-fenster` (`backend/stammbaum/window.py`
   Frontend, das dann `POST /api/files/save {kind}` statt des Downloads nutzt (Spielregel 1 bleibt:
   nur HTTP). Der Zielpfad kommt **ausschließlich aus dem Dialog**, nie aus der Anfrage (zusätzliche
   Felder → 422); ohne Dialog gibt es den Endpunkt nicht (404).
+- **Öffnen** (Wunschliste 7, 2026-11-14): `create_app(open_dialog=…)`; `POST /api/files/pick-zip
+  ?start=backups|deleted` öffnet den nativen Öffnen-Dialog im Datenordner (Startordner nur aus
+  dieser festen Auswahl) und liefert die gewählte Datei zurück, wenn sie mit der ZIP-Signatur
+  beginnt; Abbruch → 204. Das Frontend reicht sie dann wie eine im Browser gewählte Datei an die
+  bisherigen Upload-Endpunkte – Prüfung und Wiederherstellen bleiben ein einziger Weg. Der
+  Umweg über die Bytes kostet bei einer lokalen ZIP-Datei nichts Spürbares.
 - **Spike-Ergebnis:** pywebview öffnet den WinForms-Dialog im aufrufenden Thread. Die Worker-Threads
   des Servers laufen im MTA-Modus – dort scheitert der Dialog, und pywebview meldet das still als
   „abgebrochen“. Deshalb öffnet `window.py` den Dialog in einem eigenen .NET-Thread im STA-Modus

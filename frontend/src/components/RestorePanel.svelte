@@ -15,6 +15,7 @@
     reasonLabel,
     type BackupInfo,
   } from '../lib/backups';
+  import { nativeOpenDialog, pickZip } from '../lib/api/files';
   import { L } from '../lib/labels.de';
 
   interface Props {
@@ -56,11 +57,27 @@
     }
   }
 
+  function restoreChosen(file: File | null | undefined) {
+    if (file && confirm(L.confirmRestoreFile(file.name))) restore(() => restoreFromFile(file));
+  }
+
   function onFileChosen(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = ''; // dieselbe Datei erneut wählbar machen
-    if (file && confirm(L.confirmRestoreFile(file.name))) restore(() => restoreFromFile(file));
+    restoreChosen(file);
+  }
+
+  // Im Programmfenster startet der native Öffnen-Dialog gleich bei den Sicherungen des
+  // geöffneten Baums (Wunschliste 7); im Browser bleibt die normale Dateiauswahl.
+  async function chooseOtherFile() {
+    error = '';
+    try {
+      if (await nativeOpenDialog()) restoreChosen(await pickZip('backups'));
+      else fileInput?.click();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
   }
 
   async function remove(backup: BackupInfo) {
@@ -122,7 +139,7 @@
   {/if}
 
   <input bind:this={fileInput} type="file" accept=".zip,application/zip" hidden onchange={onFileChosen} />
-  <button class="other" disabled={busy} onclick={() => fileInput?.click()}>{L.restoreOtherFile}</button>
+  <button class="other" disabled={busy} onclick={chooseOtherFile}>{L.restoreOtherFile}</button>
   <p class="muted small">{L.restoreOtherFileHint}</p>
 </div>
 

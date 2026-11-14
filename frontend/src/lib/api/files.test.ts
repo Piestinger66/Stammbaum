@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { L } from '../labels.de';
-import { exportGedcom, filenameFromHeader, gedcomQuery, saveFile, type FileDeps } from './files';
+import {
+  exportGedcom,
+  filenameFromHeader,
+  gedcomQuery,
+  pickZip,
+  saveFile,
+  type FileDeps,
+} from './files';
 
 describe('filenameFromHeader', () => {
   it('liest den Dateinamen aus Content-Disposition', () => {
@@ -81,5 +88,51 @@ describe('exportGedcom (Datenschutz-Filter)', () => {
     expect(gedcomQuery({ anonymizeLiving: false })).toBe('?anonymize_living=false');
     expect(gedcomQuery({ anonymizeLiving: true })).toBe('?anonymize_living=true');
     expect(gedcomQuery(undefined)).toBe('');
+  });
+});
+
+describe('filenameFromHeader mit Umlauten', () => {
+  it('liest filename* (RFC 5987) vor dem einfachen Namen', () => {
+    expect(
+      filenameFromHeader(`attachment; filename*=utf-8''famil%C3%A9-m%C3%BCller.zip`),
+    ).toBe('familé-müller.zip');
+  });
+});
+
+describe('pickZip', () => {
+  const fakeFetch = (response: Response) => {
+    const calls: string[] = [];
+    const fn = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method} ${url}`);
+      return response;
+    }) as typeof fetch;
+    return { fn, calls };
+  };
+
+  it('liefert die gewählte Datei mit Namen', async () => {
+    const { fn, calls } = fakeFetch(
+      new Response(new Uint8Array([0x50, 0x4b, 3, 4]), {
+        headers: { 'Content-Disposition': 'attachment; filename="sicherung.zip"' },
+      }),
+    );
+    const file = await pickZip('deleted', fn);
+    expect(calls).toEqual(['POST /api/files/pick-zip?start=deleted']);
+    expect(file?.name).toBe('sicherung.zip');
+    expect(file?.size).toBe(4);
+  });
+
+  it('liefert null, wenn im Dialog abgebrochen wurde', async () => {
+    const { fn } = fakeFetch(new Response(null, { status: 204 }));
+    expect(await pickZip('backups', fn)).toBeNull();
+  });
+
+  it('meldet Fehler des Servers', async () => {
+    const { fn } = fakeFetch(
+      Response.json(
+        { detail: { code: 'not_a_zip', message: 'Bitte eine Sicherung (ZIP-Datei) wählen.' } },
+        { status: 422 },
+      ),
+    );
+    await expect(pickZip('backups', fn)).rejects.toThrow('Bitte eine Sicherung (ZIP-Datei) wählen.');
   });
 });

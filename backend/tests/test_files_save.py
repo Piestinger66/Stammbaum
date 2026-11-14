@@ -33,11 +33,11 @@ def window_client(settings, tmp_path):
 
 
 def test_capabilities_in_browser_without_dialog(client):
-    assert client.get("/api/capabilities").json() == {"native_save_dialog": False}
+    assert client.get("/api/capabilities").json()["native_save_dialog"] is False
 
 
 def test_capabilities_in_window_with_dialog(window_client):
-    assert window_client.get("/api/capabilities").json() == {"native_save_dialog": True}
+    assert window_client.get("/api/capabilities").json()["native_save_dialog"] is True
 
 
 def test_save_without_dialog_is_not_found(client):

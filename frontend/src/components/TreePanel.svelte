@@ -9,6 +9,7 @@
     openTree,
     renameTree,
   } from '../lib/api/trees';
+  import { nativeOpenDialog, pickZip } from '../lib/api/files';
   import { L } from '../lib/labels.de';
   import { checkTreeName, currentTree, type TreeAction, type TreeInfo } from '../lib/trees';
 
@@ -31,6 +32,18 @@
     untrack(() => (mode === 'rename' ? (currentTree(trees)?.name ?? '') : '')),
   );
   let file = $state<File | null>(null);
+  // Im Programmfenster: nativer Öffnen-Dialog, startet im Datenordner (Wunschliste 7).
+  let nativeOpen = $state(false);
+  nativeOpenDialog().then((v) => (nativeOpen = v), () => {});
+
+  async function chooseFile() {
+    error = '';
+    try {
+      file = (await pickZip('deleted')) ?? file; // Abbruch lässt die bisherige Wahl stehen
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
   // Beim Löschen bewusst NICHTS vorwählen – der Baum muss aktiv ausgesucht werden.
   let deleteId = $state('');
   let confirmName = $state('');
@@ -142,14 +155,24 @@
       {/if}
     {:else}
       {#if mode === 'backup'}
-        <label>
-          {L.treeBackupFile}
-          <input
-            type="file"
-            accept=".zip,application/zip"
-            onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
-          />
-        </label>
+        {#if nativeOpen}
+          <div class="pick">
+            {L.treeBackupFile}
+            <div class="pick-row">
+              <button type="button" onclick={chooseFile} disabled={busy}>{L.chooseFile}</button>
+              <span class="muted">{file?.name ?? L.noFileChosen}</span>
+            </div>
+          </div>
+        {:else}
+          <label>
+            {L.treeBackupFile}
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
+            />
+          </label>
+        {/if}
       {/if}
       <label>
         {L.treeNameLabel}
@@ -173,5 +196,7 @@
 
 <style>
   form { display: flex; flex-direction: column; gap: 0.6rem; }
-  label { display: flex; flex-direction: column; gap: 0.2rem; }
+  label, .pick { display: flex; flex-direction: column; gap: 0.2rem; }
+  .pick-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .pick-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

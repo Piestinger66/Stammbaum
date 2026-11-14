@@ -79,6 +79,27 @@ def make_save_dialog(window):
     return save_dialog
 
 
+def make_open_dialog(window):
+    """Öffnen-Dialog für create_app (Wunschliste 7): Startordner rein, gewählte ZIP-Datei (oder
+    None) raus."""
+    import webview
+
+    def open_dialog(start_dir: Path) -> Path | None:
+        def ask() -> object:
+            return window.create_file_dialog(
+                webview.FileDialog.OPEN,
+                directory=str(start_dir),
+                file_types=("Sicherung (*.zip)", "Alle Dateien (*.*)"),
+            )
+
+        chosen = _run_in_sta_thread(ask) if sys.platform == "win32" else ask()
+        if isinstance(chosen, (list, tuple)):
+            chosen = chosen[0] if chosen else None
+        return Path(chosen) if chosen else None
+
+    return open_dialog
+
+
 def main() -> None:
     """Befehl stammbaum-fenster: mit Schutz gegen doppelten Start."""
     try:
@@ -128,7 +149,11 @@ def run_window() -> None:
     window = webview.create_window(
         "Stammbaum", f"http://{HOST}:{port}/", width=1400, height=900, min_size=(800, 500)
     )
-    app = create_app(save_dialog=make_save_dialog(window), set_window_title=title_setter(window))
+    app = create_app(
+        save_dialog=make_save_dialog(window),
+        open_dialog=make_open_dialog(window),
+        set_window_title=title_setter(window),
+    )
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

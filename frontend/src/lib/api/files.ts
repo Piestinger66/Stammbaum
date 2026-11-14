@@ -16,7 +16,17 @@ export const gedcomQuery = (options: SaveOptions | undefined): string =>
   options ? `?anonymize_living=${options.anonymizeLiving}` : '';
 
 export function filenameFromHeader(header: string | null): string | null {
-  const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
+  if (!header) return null;
+  // Umlaute im Namen schickt der Server als filename*=utf-8''… (RFC 5987)
+  const encoded = /filename\*=utf-8''([^;]+)/i.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      // kaputt kodiert – dann den einfachen Namen versuchen
+    }
+  }
+  const match = /filename="?([^";*]+)"?/i.exec(header);
   return match ? match[1] : null;
 }
 
@@ -47,13 +57,19 @@ export interface FileDeps {
 }
 
 // Die Umgebung ändert sich zur Laufzeit nicht → nur einmal fragen.
-let capabilities: Promise<boolean> | undefined;
+interface Capabilities {
+  native_save_dialog: boolean;
+  native_open_dialog: boolean;
+}
+let capabilities: Promise<Capabilities> | undefined;
+const getCapabilities = () => (capabilities ??= request<Capabilities>('GET', '/capabilities'));
+
+/** Gibt es einen nativen Öffnen-Dialog (nur im Programmfenster, Wunschliste 7)? */
+export const nativeOpenDialog = (): Promise<boolean> =>
+  getCapabilities().then((c) => c.native_open_dialog);
 
 const browserDeps: FileDeps = {
-  nativeSaveDialog: () =>
-    (capabilities ??= request<{ native_save_dialog: boolean }>('GET', '/capabilities').then(
-      (c) => c.native_save_dialog,
-    )),
+  nativeSaveDialog: () => getCapabilities().then((c) => c.native_save_dialog),
   nativeSave: (kind, options) =>
     request('POST', '/files/save', options ? { kind, anonymize_living: options.anonymizeLiving } : { kind }),
   download,
@@ -105,4 +121,24 @@ export async function saveImage(
   }
   const { saved } = (await response.json()) as { saved: string | null };
   return saved === null ? null : L.savedAs(saved);
+}
+
+// --- Datei öffnen im Programmfenster (Wunschliste 7) ---
+
+/** Startordner: Sicherungen des geöffneten Baums oder Sicherungen gelöschter Bäume. */
+export type PickStart = 'backups' | 'deleted';
+
+/**
+ * Öffnet im Programmfenster den nativen Öffnen-Dialog gleich im passenden Datenordner. Das
+ * Backend liefert die gewählte ZIP-Datei zurück; sie geht dann denselben Weg wie eine im Browser
+ * gewählte Datei. null = im Dialog abgebrochen.
+ */
+export async function pickZip(start: PickStart, fetchFn: typeof fetch = fetch): Promise<File | null> {
+  const response = await fetchFn(`/api/files/pick-zip?start=${start}`, { method: 'POST' });
+  if (response.status === 204) return null;
+  if (!response.ok) {
+    throw errorFromResponse(response.status, await response.json().catch(() => null));
+  }
+  const name = filenameFromHeader(response.headers.get('Content-Disposition')) ?? 'sicherung.zip';
+  return new File([await response.blob()], name, { type: 'application/zip' });
 }
