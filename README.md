@@ -26,11 +26,17 @@ Bequemer als `seed`: im Programm „Testfamilie laden …“ im Menü am Baumnam
 „Testfamilie“, Daten aus `seed/testfamilie.json` mit Fotos aus `seed/fotos`).
 Protokoll des letzten Starts: `data/logs/start.log`.
 
-Optional für den GEDCOM-Import: öffentliche Prüfdateien (Torture Test, `Queen.ged` aus
-[findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples)) nach
-`testdata/gedcom/` legen – dann prüft `tests/test_gedcom_samples.py` sie mit, sonst wird der Test
-übersprungen. Der Ordner ist gitignored (Lizenz der Sammlung unklar). Liste und Ergebnisse:
-[design.md, Abschnitt 8](docs/design.md#gedcom-import-getestet-mit-plan-12-stand-2026-11-14).
+Optional für den GEDCOM-Import: öffentliche Prüfdateien ablegen – dann prüft
+`tests/test_gedcom_samples.py` sie mit, sonst wird der Test übersprungen:
+
+- `testdata/gedcom/`: Torture Test und `Queen.ged` aus
+  [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples) (GEDCOM 5.5)
+- `testdata/gedcom70/`: alle `.ged` aus
+  [FamilySearch/GEDCOM.io, testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)
+  (offizielle Testdateien zu GEDCOM 7.0)
+
+`testdata/` ist gitignored (beide Sammlungen nennen keine Lizenz). Liste und Ergebnisse:
+[design.md, Abschnitt 8](docs/design.md#gedcom-import-getestet-mit).
 
 Je Datenordner läuft höchstens ein Programm (Fenster oder Server): eine Betriebssystem-Sperre
 auf `data/stammbaum.lock` verhindert den Doppelstart und wird auch nach einem Absturz frei.

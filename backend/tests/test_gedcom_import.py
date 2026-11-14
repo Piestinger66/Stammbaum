@@ -434,6 +434,43 @@ def test_family_with_marriage_and_children_in_order(session):
     ]
 
 
+def test_remarriage_in_one_family_becomes_two_families(session):
+    # remarriage1.ged (7.0): Heirat → Scheidung → erneute Heirat in EINER Familie.
+    # Bei uns wie remarriage2.ged: zwei Familien desselben Paares; Kinder bei der ersten.
+    report, (john, jane, kid), families = run(
+        session,
+        *("0 @I1@ INDI", "1 NAME John /Public/", "1 SEX M"),
+        *("0 @I2@ INDI", "1 NAME Jane /Doe/", "1 SEX F"),
+        *("0 @I3@ INDI", "1 NAME Kid /Public/"),
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "1 CHIL @I3@",
+        "1 MARR",
+        "2 DATE 1 APR 1911",
+        "1 DIV",
+        "2 DATE 2 MAY 1912",
+        "1 MARR",
+        "2 DATE 4 JUL 1914",
+        "2 PLAC Ried",
+    )
+    first, second = families
+    assert (first.marriage_date, first.end_date) == (
+        FuzzyDate(date1=PartialDate(year=1911, month=4, day=1)),
+        FuzzyDate(date1=PartialDate(year=1912, month=5, day=2)),
+    )
+    assert [c.child_id for c in first.children] == [kid.id]
+    assert (second.partner1_id, second.partner2_id, second.kind) == (john.id, jane.id, "marriage")
+    assert second.marriage_date == FuzzyDate(date1=PartialDate(year=1914, month=7, day=4))
+    assert (second.marriage_place, second.end_date, second.children) == ("Ried", None, [])
+    assert john.notes is None
+    assert report.families == 2
+    assert report.problems == [
+        "Familie @F1@: erneute Heirat desselben Paares als eigene Familie angelegt "
+        "(Kinder stehen bei der ersten Ehe)."
+    ]
+
+
 def test_family_kinds(session):
     report, _, families = run(
         session,

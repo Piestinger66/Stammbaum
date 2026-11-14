@@ -1,4 +1,4 @@
-# Plan 13: GEDCOM-7.0-Import absichern (Entwurf 2026-11-14)
+# Plan 13: GEDCOM-7.0-Import absichern (2026-11-14, fertig)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md).
@@ -38,8 +38,8 @@ Tests.
 | 1 | Lesen: Version aus `HEAD.GEDC.VERS` (`GedcomFile.version`), `@@`-Regel je Version, `@VOID@` überall als „kein Verweis“ – **erledigt 2026-11-14** | Tests grün |
 | 2 | Daten: Kalender-Wörter, `BCE`, `PHRASE` an DATE (in die Anmerkung) – **erledigt 2026-11-14** | Tests grün, date.ged ohne falsche Daten |
 | 3 | Import: SNOTE, NO, EXID, INIL, ASSO+ROLE, PHRASE, TRAN, MAP, technische Tags – **erledigt 2026-11-14** | Tests grün |
-| 4 | Prüfdateien-Test um `testdata/gedcom70/` erweitern + Praxistest (Berichte durchsehen) | Bericht durchsehen |
-| 5 | Doku: Anleitung, design.md (Abschnitt 2 und „getestet mit“), README, ROADMAP | Nutzer liest gegen |
+| 4 | Prüfdateien-Test um `testdata/gedcom70/` erweitern + Praxistest (Berichte durchsehen) – **erledigt 2026-11-14** | Bericht durchsehen |
+| 5 | Doku: Anleitung, design.md (Abschnitt 2 und „getestet mit“), README, ROADMAP – **erledigt 2026-11-14** | Nutzer liest gegen |
 
 ## Abweichungen
 
@@ -59,3 +59,16 @@ Tests.
   - Namen: Titel (NPFX) und Rufname (NICK) im Namenstext zählen nicht als Vornamen
     (maximal70: „Lt. Cmndr. Joseph "John" /de Allen/“ → Vorname „Joseph“).
   - ALIA auf eine Person ohne Namen wird übergangen statt „Alias: @I3@“.
+- **Schritt 4:** `tests/test_gedcom_samples.py` prüft jetzt auch alle 23 Dateien aus
+  `testdata/gedcom70/`: alles kommt an, Version 7.x, UTF-8, keine Fehler außer erlaubten
+  Hinweisen, kein rohes Kürzel in den Anmerkungen. Praxistest: alle Berichte sauber.
+  - **Wiederheirat** (remarriage1.ged: Heirat → Scheidung → Heirat in *einer* Familie) wird –
+    Entscheidung des Nutzers – in **zwei Familien** desselben Paares geteilt, wie remarriage2.ged
+    und die App selbst es führen; Kinder bleiben bei der ersten Ehe, Hinweis im Bericht.
+  - Bericht: Überschrift „Fehler in der Datei“ → „Hinweise und Fehler in der Datei“, weil dort
+    jetzt auch Umbauten des Imports stehen (Wiederheirat geteilt, leere Familie übersprungen).
+  - Gleichgeschlechtliche Ehe (same-sex-marriage.ged): kommt als Familie zweier Männer an; die
+    Datei hat kein MARR, daher Art „unbekannt“ – richtig so.
+- **Schritt 5:** design.md Abschnitt 2 (7.0-Entscheidungen) und Abschnitt 8 „GEDCOM-Import:
+  getestet mit“ um die 7.0-Testdateien (Tabelle) ergänzt; Überschrift ohne Datum, damit der
+  Link aus Anleitung und README stabil bleibt. Anleitung und README nennen 7.0 und die Quelle.

@@ -644,7 +644,9 @@ ist.
 
 Eine GEDCOM-Datei (`.ged`) aus einem anderen Ahnenprogramm oder Portal wird zu einem **neuen
 Stammbaum**. Bestehende Stammbäume bleiben unverändert – ein Zusammenführen mit einem
-vorhandenen Stammbaum gibt es (noch) nicht.
+vorhandenen Stammbaum gibt es (noch) nicht. Gelesen werden die Versionen **5.5 / 5.5.1** (die
+meisten Programme) und **7.0** (die aktuelle Version, z. B. von FamilySearch). Die ZIP-Variante
+von 7.0 mit Fotos (`.gdz`) geht noch nicht.
 
 1. Oben links auf den Namen des Stammbaums klicken, **„Aus GEDCOM-Datei anlegen …“** wählen.
 2. Die Datei wählen. Im **Programmfenster** öffnet „Datei wählen …“ den Windows-Dialog im
@@ -664,7 +666,9 @@ adoptiert, Pflegekind). Daten wie „ABT 1890“ oder „BET 1918 AND 1921“ we
 Kirchenbuch Ried, S. 12“, weitere Namen oder ein Datum, das sich nicht lesen ließ. Angaben zur
 Familie (Verlobung, Notizen, Scheidung ohne Datum) stehen bei **beiden Partnern**, z. B.
 „Verlobung (mit Maria Huber): 1913“. Notizen, die ein Programm als HTML gespeichert hat (z. B.
-MyHeritage), werden in lesbaren Text umgewandelt; Absätze bleiben erhalten.
+MyHeritage), werden in lesbaren Text umgewandelt; Absätze bleiben erhalten. Aus 7.0-Dateien
+kommen z. B. auch „Nicht stattgefunden: Hochzeit“, „Externe Kennung: KWCB-QX3 (FamilySearch …)“,
+„Bezugsperson: Hans Huber (Zeuge)“ oder „Weiterer Name (Umschrift): Ivan Petrov“ dazu.
 
 Daten vor Christus („560 BC“) und Daten anderer Kalender (jüdisch, französisch-republikanisch)
 kann das Datumsfeld nicht aufnehmen – sie stehen im Originaltext in den Anmerkungen.
@@ -677,8 +681,11 @@ die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufkla
 - **Nicht übernommen** – verknüpfte **Dateien**: vor allem Fotos, aber auch Dokumente, Ton oder
   Web-Links (mit Person und Dateiname). Fotos lassen sich danach von Hand bei der Person
   hinzufügen.
-- **Fehler in der Datei** – z. B. ein Verweis auf eine Person, die in der Datei fehlt. Solche
-  Stellen werden übersprungen, der Rest wird trotzdem übernommen.
+- **Hinweise und Fehler in der Datei** – z. B. ein Verweis auf eine Person, die in der Datei
+  fehlt. Solche Stellen werden übersprungen, der Rest wird trotzdem übernommen. Hier steht auch,
+  wenn der Import etwas umgebaut hat: Hat ein Paar nach einer Scheidung erneut geheiratet und die
+  Datei führt das als eine Familie, werden daraus zwei Familien desselben Paares (wie in dieser
+  App üblich); die Kinder stehen dann bei der ersten Ehe.
 
 Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur Fotos,
 Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Wurden beim Export Lebende
@@ -689,10 +696,13 @@ zurück. Zum Sichern und Zurückholen eines Stammbaums ist daher die Sicherung d
 verlustfrei), mit dem bekannten GEDCOM-5.5-„Torture Test“ (vier Varianten, fast alle Angaben,
 die GEDCOM kennt, Zeichensatz ANSEL) und mit `Queen.ged`, einem MyHeritage-Export europäischer
 Königshäuser (4683 Personen). Beide stammen aus der öffentlichen Sammlung
-[findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples). Dateien anderer
+[findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples). Für GEDCOM 7.0 mit
+allen 23 offiziellen Testdateien von FamilySearch
+([GEDCOM.io/testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)).
+Dateien anderer
 Programme (Ancestry, Gramps, Ahnenblatt …) sollten ebenso funktionieren, sind aber nicht eigens
 geprüft – der Importbericht zeigt, wenn etwas nicht passte. Einzelheiten:
-[design.md](design.md#gedcom-import-getestet-mit-plan-12-stand-2026-11-14).
+[design.md](design.md#gedcom-import-getestet-mit).
 
 ## Sicherung und Wiederherstellung
 

@@ -59,7 +59,18 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
   - **Fotos** werden nicht übernommen (nur im Bericht); „GEDCOM + Fotos als ZIP“ kann später kommen.
   - **Rundreise:** Eigene Kennzeichen im Export (`_SB_SEX`, `_SB_KIND`, `_SB_FIELD`, `DEAT Y`)
     machen Export → Import verlustfrei (geprüft mit der Testfamilie).
-  - **Getestet mit** (Stand 2026-11-14), siehe [Abschnitt 8](#8-tests-und-werkzeuge).
+  - **GEDCOM 7.0 (Plan 13, 2026-11-14):** Der Import liest auch 7.0 (aktuell 7.0.x; 7.1 ist
+    angekündigt, soll 7.0-Daten aber nicht umdeuten). Die Version kommt aus `HEAD.GEDC.VERS`
+    (`GedcomFile.version`) – nötig, weil 7.0 `@@` nur am Wertanfang als `@` liest. `@VOID@`
+    („bewusst kein Verweis“) ist kein Fehler. Kalender als Wort (`GREGORIAN …`) wird gelesen,
+    andere Kalender und „v. Chr.“ bleiben Originaltext. Neue Angaben – geteilte Notizen
+    (`SNOTE`), „fand nicht statt“ (`NO`), externe Kennungen (`EXID`, Nutzerwunsch: in die
+    Anmerkungen), Rollen von Bezugspersonen, Umschriften (`TRAN`), Koordinaten, `PHRASE`,
+    Uhrzeit, Gewissheit von Eltern-Verknüpfungen – landen als lesbare deutsche Zeilen in den
+    Anmerkungen. **Wiederheirat** in *einer* GEDCOM-Familie wird in zwei Familien desselben
+    Paares geteilt (so führt die App sie selbst; Nutzerentscheidung). Export bleibt 5.5.1;
+    Export als 7.0 und GEDZIP (`.gdz`) später. Details: [Plan 13](plans/2026-11-14-plan13-gedcom7-import.md).
+  - **Getestet mit** (Stand 2026-11-14), siehe [Abschnitt 8](#gedcom-import-getestet-mit).
 - **Datenschutz-Filter (Plan 9, 2026-11-13):** Der GEDCOM-Export anonymisiert Lebende
   standardmäßig (auch die API ohne Parameter): Platzhalter „Lebend /Nachname/“ mit Geschlecht und
   Verknüpfungen, alles andere fällt weg; Familien mit lebendem Partner ohne Heirats-/
@@ -372,7 +383,9 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 | Python-Pakete | uv | schnell, Lockfile |
 | Frontend-Build | Vite + Node | nur zur Entwicklung; ausgeliefert werden statische Dateien |
 
-### GEDCOM-Import: getestet mit (Plan 12, Stand 2026-11-14)
+### GEDCOM-Import: getestet mit
+
+Stand 2026-11-14 (Plan 12 und Plan 13).
 
 1. **Kleine Testfälle in den Tests selbst** (`tests/test_gedcom_read.py`, `test_gedcom_dates.py`,
    `test_gedcom_import.py`): je Thema ein paar Zeilen GEDCOM im Stil verschiedener Programme –
@@ -397,6 +410,27 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 Der „Torture Test“ (H. Eichmann 1997, J. A. Nairn 1999–2000) ist die bekannte Prüfsuite für
 GEDCOM-5.5-Programme. Die Bild-, Ton- und Dokumentdateien der Suite wurden nicht geladen – der
 Import übernimmt Dateien ohnehin nicht.
+
+4. **Offizielle GEDCOM-7.0-Testdateien** von FamilySearch, dem Herausgeber des Standards:
+   [FamilySearch/GEDCOM.io, Ordner testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)
+   (auch unter gedcom.io/testfiles/gedcom70). Alle 23 `.ged`-Dateien, zusammen ca. 125 KB; das
+   Repo nennt keine Lizenz → ebenfalls nur lokal, in `testdata/gedcom70/`. Nicht geladen: die
+   beiden GEDZIP-Dateien (`.gdz`, ZIP mit Mediendateien). Ergebnis: alle Dateien vollständig,
+   keine Fehler im Bericht, keine unübersetzten Kürzel in den Anmerkungen.
+
+| Datei | Was sie prüft | Ergebnis / Besonderheit |
+|---|---|---|
+| `maximal70.ged` (+ `-tree1`, `-tree2`, `-lds`, `-memories1`, `-memories2`) | fast alle Angaben und Aufzählungswerte von 7.0 | 6 Personen, 2 Familien; zwei Daten in Erweiterungs-Kalendern bleiben Originaltext |
+| `minimal70.ged` | kleinste gültige 7.0-Datei | keine Personen → als neuer Baum abgelehnt („enthält keine Personen“) |
+| `date.ged` | alle Datumsformen inkl. Kalender, v. Chr., Zeiträume | 42 Daten gelesen, alle stimmig; der Rest (andere Kalender, v. Chr., verkehrte Zeiträume) als Originaltext |
+| `escapes.ged` | neue `@@`-Regel | „@@@@@“ wird zu „@@@@“, „a@@b“ bleibt |
+| `notes-1.ged` | Notizen und geteilte Notizen (`SNOTE`) | keine Personen (nur Quellen/Einsender) |
+| `voidptr.ged` | `@VOID@`-Verweise | kein Fehler im Bericht |
+| `remarriage1.ged` / `remarriage2.ged` | Wiederheirat in einer bzw. in getrennten Familien | beide ergeben dasselbe: drei Ehen (zweimal dasselbe Paar, einmal eine andere Frau), richtig datiert |
+| `same-sex-marriage.ged` | gleichgeschlechtliches Paar | Familie zweier Männer, Art „unbekannt“ (Datei ohne Heirat) |
+| `xref.ged` | ungewöhnliche Verweis-Kennungen | 7 Personen |
+| `extensions.ged`, `extension-record.ged` | eigene Erweiterungen anderer Programme | Erweiterungen mit Wert in den Anmerkungen |
+| `age.ged`, `lang.ged`, `filename-1.ged`, `long-url.ged`, `obje-1.ged`, `warnings70.ged` | Altersangaben, Sprachen, Dateinamen, lange Zeilen, Medien, Grenzfälle | ohne Fehler; Mediendateien nur im Bericht; leere Familie in `warnings70.ged` übersprungen |
 
 ---
 

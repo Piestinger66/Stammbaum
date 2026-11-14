@@ -142,7 +142,8 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 ## Phase 4 – Verteilung
 
 - [x] GEDCOM-Import (5.5/5.5.1) als neuer Stammbaum mit Importbericht – Plan 12 (2026-11-14); getestet mit Torture Test und Queen.ged (siehe docs/design.md, Abschnitt 8). Offen: Fotos (GEDCOM + Fotos als ZIP), Zusammenführen mit bestehendem Baum
-- [~] GEDCOM-7.0-Import absichern – Plan 13, Schritte 1–3 von 5 erledigt (offizielle Testdateien von FamilySearch, nur lokal). Export als 7.0 und GEDZIP später
+- [x] GEDCOM-7.0-Import (Plan 13, 2026-11-14) – getestet mit allen 23 offiziellen Testdateien von FamilySearch (nur lokal; siehe docs/design.md, Abschnitt 8)
+- [ ] GEDZIP-Import (`.gdz`, GEDCOM 7.0 + Mediendateien) – zusammen mit „Fotos beim Import“
 - [x] Datenschutz-Filter beim GEDCOM-Export (Lebende anonymisiert, Häkchen „verstorben“; Plan 9) – Bildexport bewusst ohne Filter
 - [ ] Natives Programmfenster (pywebview) als Standardstart
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)
@@ -158,5 +159,5 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [ ] Quellenverwaltung (Herkunft jeder Angabe)
 - [ ] Orte als eigene Einträge (Koordinaten, Kirchengemeinde)
 - [ ] Rechercheaufgaben je Person
-- [ ] GEDCOM-7.0-Export
+- [ ] GEDCOM-7.0-Export (Wahlmöglichkeit neben 5.5.1; „divers“ ohne eigenes Kennzeichen), ggf. als GEDZIP mit Fotos
 - [ ] KI-generierte Hintergrundbilder

@@ -615,11 +615,14 @@ class _Importer:
                 else:
                     parents.setdefault(child, []).extend(partner_refs)
 
-    def _family_lines(self, fam: _FamilyDraft, family: Family) -> None:
-        """MARR/DIV in die Felder, alles andere als Zeilen an beide Partner."""
+    def _family_lines(self, fam: _FamilyDraft, family: Family) -> list[Family]:
+        """MARR/DIV in die Felder, alles andere als Zeilen an beide Partner. Heiratet das Paar
+        nach einer Scheidung erneut (remarriage1.ged), wird daraus eine weitere Familie desselben
+        Paares – so führt die App Wiederheiraten selbst. Liefert diese weiteren Familien."""
         record = fam.record
         lines: list[tuple[str, str]] = []
-        seen_marr = seen_div = False
+        current, extra = family, []  # current = Familie, zu der die nächste Heirat gehört
+        married = divorced = False  # bezogen auf current
         for node in record.children:
             tag = node.tag
             if tag == KIND_TAG or tag in IGNORED:
@@ -633,19 +636,27 @@ class _Importer:
             elif tag == "EXID":
                 if text := self._exid(node):
                     lines.append(("Externe Kennung", text))
-            elif tag == "MARR" and not seen_marr:
-                seen_marr = True
-                family.kind = "marriage"
+            elif tag == "MARR" and (not married or divorced):
+                if married:  # erneute Heirat nach der Scheidung
+                    current, divorced = Family(kind="unknown"), False
+                    if not extra:
+                        self.report.problems.append(
+                            f"Familie {fam.xref}: erneute Heirat desselben Paares als eigene "
+                            "Familie angelegt (Kinder stehen bei der ersten Ehe)."
+                        )
+                    extra.append(current)
+                married = True
+                current.kind = "marriage"
                 parsed, extras = self._field_date(node, self._couple(fam), "Hochzeit")
-                family.marriage_date = parsed
-                family.marriage_place = _clean(node.value_of("PLAC") or "") or None
+                current.marriage_date = parsed
+                current.marriage_place = _clean(node.value_of("PLAC") or "") or None
                 extras += self._details(node, fam.xref)
                 if extras:
                     lines.append(("Hochzeit", ", ".join(extras)))
-            elif tag == "DIV" and not seen_div:
-                seen_div = True
+            elif tag == "DIV" and not divorced:
+                divorced = True
                 parsed, extras = self._field_date(node, self._couple(fam), "Scheidung")
-                family.end_date = parsed
+                current.end_date = parsed
                 if parsed is None and not extras:
                     extras.append("Datum unbekannt")
                 place = _clean(node.value_of("PLAC") or "")
@@ -688,6 +699,7 @@ class _Importer:
         ):
             family.kind = "partnership"
         self._lines_to_partners(fam, lines)
+        return extra
 
     def _lines_to_partners(self, fam: _FamilyDraft, lines: list[tuple[str, str]]) -> None:
         partners = [self.drafts[p] for p in fam.partners if p is not None]
@@ -723,14 +735,16 @@ class _Importer:
         self._collect_families()
         self._cut_cycles()
 
-        families: list[tuple[_FamilyDraft, Family]] = []
+        # (Entwurf, Familie, mit Kindern?) – weitere Ehen desselben Paares ohne Kinder
+        families: list[tuple[_FamilyDraft, Family, bool]] = []
         for fam in self.families:
             if not any(fam.partners) and not fam.children:
                 self.report.problems.append(f"Familie {fam.xref} ist leer – übersprungen.")
                 continue
             family = Family(kind="unknown")
-            self._family_lines(fam, family)
-            families.append((fam, family))
+            remarriages = self._family_lines(fam, family)
+            families.append((fam, family, True))
+            families += [(fam, again, False) for again in remarriages]
 
         for draft in self.drafts.values():
             parts = ["\n".join(draft.texts), "\n".join(draft.lines)]
@@ -738,7 +752,7 @@ class _Importer:
             self.session.add(draft.person)
         self.session.flush()
 
-        for fam, family in families:
+        for fam, family, with_children in families:
             ids = [None if p is None else self.drafts[p].person.id for p in fam.partners]
             family.partner1_id, family.partner2_id = ids
             family.children = [
@@ -747,7 +761,7 @@ class _Importer:
                     relation=fam.relations.get(child, "birth"),
                     position=index,
                 )
-                for index, child in enumerate(fam.children)
+                for index, child in enumerate(fam.children if with_children else [])
             ]
             self.session.add(family)
         self.session.flush()
