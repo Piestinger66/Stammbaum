@@ -29,24 +29,26 @@ describe('elkLayout mit der Testfamilie', () => {
     expect(node('p13').y).toBe(node('p12').y); // Sabine – Thomas
   });
 
-  it('setzt jedes Ehepaar nebeneinander – außer der bekannten Lücke bei Ahnenschwund', () => {
-    // BEKANNTE LÜCKE (Plan 11, ROADMAP „Layout bei Ahnenschwund“): Durch die Cousin-Ehe
-    // Florian–Julia ordnet ELK die Reihe um und reißt zwei Paare auseinander. Keine
-    // ELK-Einstellung hilft (gemessen). Der Test schlägt an, sobald sich das ändert – dann die
-    // Liste anpassen (bei Verbesserung leeren).
-    const known = [
-      [personId('p05'), personId('p07')], // Karl – Hedwig
-      [personId('p27'), personId('p18')], // Florian – Julia
-    ];
-    const separated: number[][] = [];
-    for (const family of tree.families) {
-      if (family.partner1_id === null || family.partner2_id === null) continue;
-      const a = layout.persons.find((n) => n.id === family.partner1_id)!;
-      const b = layout.persons.find((n) => n.id === family.partner2_id)!;
-      expect(a.y).toBe(b.y); // gleiche Ebene immer
-      if (Math.abs(a.x - b.x) > CARD_W + 60) separated.push([family.partner1_id, family.partner2_id]);
+  it('setzt jedes Paar direkt nebeneinander – auch bei Ahnenschwund', () => {
+    // Früher bekannte Lücke (Plan 11): Die Cousin-Ehe Florian–Julia riss Karl–Hedwig und
+    // Florian–Julia auseinander. Seit Wunschliste 8 gehen Paare als Block an ELK.
+    for (const l of [layout, up]) {
+      for (const family of tree.families) {
+        if (family.partner1_id === null || family.partner2_id === null) continue;
+        const a = l.persons.find((n) => n.id === family.partner1_id)!;
+        const b = l.persons.find((n) => n.id === family.partner2_id)!;
+        expect(a.y).toBe(b.y);
+        expect(Math.abs(a.x - b.x), `Paar ${a.id}–${b.id}`).toBeCloseTo(CARD_W + 30);
+      }
     }
-    expect(separated).toEqual(known);
+  });
+
+  it('legt Wiederheirat als Reihe: erste Frau – Karl – zweite Frau', () => {
+    const [hedwig, karl, rosa] = [node('p07'), node('p05'), node('p08')];
+    expect([hedwig.y, rosa.y]).toEqual([karl.y, karl.y]);
+    expect(Math.abs(hedwig.x - karl.x)).toBeCloseTo(CARD_W + 30);
+    expect(Math.abs(rosa.x - karl.x)).toBeCloseTo(CARD_W + 30);
+    expect(Math.sign(hedwig.x - karl.x)).toBe(-Math.sign(rosa.x - karl.x)); // beidseits
   });
 
   it('zählt vier Generationen', () => {

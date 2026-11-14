@@ -124,14 +124,16 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        der Dateiauswahl vorzugeben. Vorschlag Startordner: „Aus Sicherung anlegen“ →
        `data/geloeschte-baeume` (dort liegen die Sicherungen gelöschter Bäume), sonst `data/baeume`;
        „Andere Datei wählen“ beim Wiederherstellen → `backups` des geöffneten Baums.
-8. [ ] **Layout bei Ahnenschwund** (Befund aus Plan 11, 2026-11-13) – *mittel, eigener Entwurf.*
+8. [x] **Layout bei Ahnenschwund** (Befund aus Plan 11, 2026-11-13; umgesetzt 2026-11-14: Paare
+       als Block an ELK + `LINEAR_SEGMENTS`/`thoroughness 50`, Nutzerwahl nach Messung – alle Paare
+       nebeneinander, 22 % schmaler, siehe design.md). Ursprüngliche Bewertung: *mittel, eigener Entwurf.*
        Die Testfamilie enthält eine Cousin-Ehe (Florian–Julia). Das automatische Layout (ELK) reißt
        dadurch zwei Paare auseinander: Karl–Hedwig (1077 px) und Florian–Julia (560 px, eine Karte
        dazwischen). Gemessen ohne Erfolg: `thoroughness 50`, Greedy-Switch zweiseitig, Modell-
        reihenfolge (nur verschoben), interaktive Kreuzungsminimierung (8 Paare getrennt). Paare
        stehen bisher nur „von selbst“ nebeneinander – Idee: ein Paar als **einen** Block an ELK geben.
-       Bis dahin: Karten von Hand ziehen (Position bleibt gespeichert). Der Test
-       `elkLayout.test.ts` nennt die zwei Paare als bekannte Lücke und schlägt bei jeder Änderung an.
+       (Früherer Notbehelf: Karten von Hand ziehen. Der Test `elkLayout.test.ts` prüft jetzt, dass
+       jedes Paar direkt nebeneinander steht – in beiden Darstellungen.)
 9. [x] **Ehe am Knotenpunkt erkennbar** (Nachtrag 2026-11-14) – verschlungene goldene Ringe für
        eine bestehende Ehe, getrennte graue Ringe für eine beendete (Ende eingetragen), Kreis für
        Partnerschaft/unbekannt (`lib/tree/marriage.ts`). Nicht zwischen den Karten, weil Partner

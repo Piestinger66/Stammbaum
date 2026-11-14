@@ -504,6 +504,11 @@ Ordnet alle Karten der aktuellen Ansicht automatisch neu an. Deine eigenen Versc
 dieser Ansicht gehen dabei verloren, lassen sich aber mit Strg+Z zurückholen. Andere Ansichten
 bleiben unberührt.
 
+Partner stehen dabei **immer direkt nebeneinander** – auch bei Ahnenschwund, wenn also zwei
+Verwandte einander heiraten (etwa Cousin und Cousine). Wer mehrmals verheiratet war, steht in der
+Mitte, die Partner links und rechts daneben (z. B. erste Frau – Karl – zweite Frau). Bestehende
+Ansichten ändern sich erst, wenn du „Neu anordnen“ drückst.
+
 ### Neue Personen
 
 Eine neu angelegte Person bekommt automatisch einen freien Platz in der aktuellen Ansicht: neben

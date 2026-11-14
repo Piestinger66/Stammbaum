@@ -1,9 +1,16 @@
 // Layout mit ELK.js (Entscheidung nach Layout-Spike, siehe docs/design.md).
 // Personen und Familien-Knotenpunkte sind Knoten eines Graphen; ELK ordnet sie in
 // Ebenen an: Partner → Knotenpunkt → Kinder – von oben nach unten oder (Äste) umgekehrt.
+//
+// Paare als Block (Wunschliste 8, Layout bei Ahnenschwund): Über Partnerschaften verbundene
+// Personen gehen als EIN Knoten an ELK – eine Reihe fester Breite, die ELK nicht auseinanderreißen
+// kann. Jede Person darin hat feste Anschlüsse (oben von den Eltern, unten zum Knotenpunkt), damit
+// ELK beim Ordnen weiß, wo im Block welche Linie ankommt. Gemessen an der Testfamilie (Nutzerwahl
+// „Block + linear“): alle Paare nebeneinander, 22 % schmaler, keine Kreuzungen.
 import type { ElkNode } from 'elkjs/lib/elk-api';
 import type { Direction } from '../theme/styles';
 import type { Tree } from '../types';
+import { coupleBlocks } from './couples';
 import {
   CARD_H,
   CARD_W,
@@ -21,6 +28,9 @@ export interface LayoutOptions {
   layerSpacing?: number;
 }
 
+/** Abstand zwischen Karten einer Reihe – auch zwischen Partnern im Block. */
+const NODE_GAP = 30;
+
 export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promise<Layout> {
   const direction = options.direction ?? 'DOWN';
   if (tree.persons.length === 0) return EMPTY_LAYOUT;
@@ -31,25 +41,42 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
   // Feste Eingabereihenfolge nach ID → gleiche Daten ergeben immer dasselbe Bild.
   // Hinweis: ELK ordnet bei jeder Änderung neu an; die Option considerModelOrder hilft
   // dagegen nachweislich nicht (Messung im Spike). Abhilfe: gespeicherte Positionen (Phase 3).
-  const persons = [...tree.persons].sort((a, b) => a.id - b.id);
   const families = [...tree.families].sort((a, b) => a.id - b.id);
+
+  const blocks = coupleBlocks(tree);
+  const blockOf = new Map<number, number>(); // Person → Block-Index
+  blocks.forEach((members, b) => members.forEach((id) => blockOf.set(id, b)));
+  const offset = (id: number) => blocks[blockOf.get(id)!].indexOf(id) * (CARD_W + NODE_GAP);
+  // Bei UP (Äste) liegen die Eltern unten – die Seiten der Anschlüsse tauschen.
+  const [inSide, outSide] = direction === 'UP' ? ['SOUTH', 'NORTH'] : ['NORTH', 'SOUTH'];
+  const portIn = (id: number) => `p${id}in`;
+  const portOut = (id: number) => `p${id}out`;
+  const port = (id: string, x: number, side: string) => ({
+    id,
+    x,
+    y: side === 'NORTH' ? 0 : CARD_H,
+    width: 0,
+    height: 0,
+    layoutOptions: { 'elk.port.side': side },
+  });
 
   const edges: { id: string; sources: string[]; targets: string[] }[] = [];
   for (const family of families) {
     for (const partnerId of [family.partner1_id, family.partner2_id]) {
-      if (partnerId !== null) {
+      if (partnerId !== null && blockOf.has(partnerId)) {
         edges.push({
           id: `f${family.id}p${partnerId}`,
-          sources: [`p${partnerId}`],
+          sources: [portOut(partnerId)],
           targets: [`f${family.id}`],
         });
       }
     }
     for (const { child_id } of family.children) {
+      if (!blockOf.has(child_id)) continue;
       edges.push({
         id: `f${family.id}c${child_id}`,
         sources: [`f${family.id}`],
-        targets: [`p${child_id}`],
+        targets: [portIn(child_id)],
       });
     }
   }
@@ -59,12 +86,24 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
     layoutOptions: {
       'elk.algorithm': 'layered',
       'elk.direction': direction,
-      'elk.spacing.nodeNode': '30',
+      'elk.spacing.nodeNode': String(NODE_GAP),
       'elk.layered.spacing.nodeNodeBetweenLayers': String(options.layerSpacing ?? 40),
       'elk.padding': `[top=${MARGIN},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
+      // Gemessen (Wunschliste 8): mit Blöcken stehen Kinder so am nächsten unter ihren Eltern.
+      'elk.layered.nodePlacement.strategy': 'LINEAR_SEGMENTS',
+      'elk.layered.thoroughness': '50',
     },
     children: [
-      ...persons.map((p) => ({ id: `p${p.id}`, width: CARD_W, height: CARD_H })),
+      ...blocks.map((members, b) => ({
+        id: `b${b}`,
+        width: members.length * CARD_W + (members.length - 1) * NODE_GAP,
+        height: CARD_H,
+        layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
+        ports: members.flatMap((id) => {
+          const x = offset(id) + CARD_W / 2;
+          return [port(portIn(id), x, inSide), port(portOut(id), x, outSide)];
+        }),
+      })),
       ...families.map((f) => ({ id: `f${f.id}`, width: JUNCTION, height: JUNCTION })),
     ],
     edges,
@@ -74,11 +113,17 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
   const personNodes: PersonNode[] = [];
   const familyNodes: Layout['families'] = [];
   for (const node of graph.children ?? []) {
-    const id = Number(node.id.slice(1));
-    if (node.id.startsWith('p')) {
-      personNodes.push({ id, x: node.x ?? 0, y: node.y ?? 0, generation: 0 });
+    const index = Number(node.id.slice(1));
+    if (node.id.startsWith('b')) {
+      for (const id of blocks[index]) {
+        personNodes.push({ id, x: (node.x ?? 0) + offset(id), y: node.y ?? 0, generation: 0 });
+      }
     } else {
-      familyNodes.push({ id, x: (node.x ?? 0) + JUNCTION / 2, y: (node.y ?? 0) + JUNCTION / 2 });
+      familyNodes.push({
+        id: index,
+        x: (node.x ?? 0) + JUNCTION / 2,
+        y: (node.y ?? 0) + JUNCTION / 2,
+      });
     }
   }
   // Generation = Rang der Zeile (ELK legt Personen einer Ebene auf dieselbe Höhe).

@@ -244,6 +244,15 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
   - **Bekannte Schwäche:** ELK ordnet bei jeder Änderung neu an (gemessen: 18 von 20 Karten
     verschieben sich, wenn ein Kind hinzukommt). Die Option `considerModelOrder` hilft nachweislich
     nicht. Abhilfe: gespeicherte Positionen (Plan 5) – ELK rechnet nur noch auf Anforderung.
+  - **Paare als Block** (Wunschliste 8, 2026-11-14): Bei Ahnenschwund (Cousin-Ehe in der
+    Testfamilie) riss ELK zwei Paare bis zu 827 px auseinander; keine ELK-Einstellung half.
+    Lösung: über Partnerschaften verbundene Personen gehen als **ein** Knoten an ELK
+    (`couples.ts`: Kette bei Wiederheirat, sonst Stern um die Person mit den meisten Partnern),
+    mit festen Anschlüssen je Person (`FIXED_POS`, oben Eltern, unten Knotenpunkt). Gemessen an
+    der Testfamilie – bisher / Block / Block + `LINEAR_SEGMENTS` + `thoroughness 50`: getrennte
+    Paare 2 / 0 / 0, Breite 3328 / 3090 / 2580 px, Kreuzungen 0 / 1 / 0, schlimmster
+    Kinderversatz 701 / 1259 / 424 px, Summe Kinderversatz 3831 / 5315 / 4347 px. Nutzerwahl:
+    Block + linear.
   - **Kosten:** ~1,5 MB (gzip ~450 kB), wird erst bei Bedarf geladen. Lizenz EPL-2.0 (schwaches
     Copyleft): als unveränderte Bibliothek mit MIT vereinbar; Hinweis in der README.
 
