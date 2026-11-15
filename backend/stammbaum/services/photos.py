@@ -18,6 +18,7 @@ import io
 import re
 import secrets
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -163,19 +164,68 @@ def remove_photo_files(person: Person, photo_dir: Path) -> None:
 
 def save_photo(session: Session, person: Person, data: bytes, photo_dir: Path) -> None:
     """Prüft das Bild, speichert Original + Vorschau und ersetzt ein vorhandenes Foto."""
+    store_photo(person, data, photo_dir)
+    session.commit()
+
+
+def store_photo(
+    person: Person,
+    data: bytes,
+    photo_dir: Path,
+    crop: Callable[[int, int], Crop] = default_crop,
+) -> None:
+    """Wie save_photo, aber ohne commit – für den GEDCOM-Import, der viele Fotos in einem Zug
+    speichert (Plan 14). `person` braucht schon eine Id (flush). `crop` bekommt Breite und
+    Höhe des gespeicherten Bildes und liefert den Ausschnitt fürs Vorschaubild."""
     image, ext, icc_profile = load_clean(data)
     photo_dir.mkdir(parents=True, exist_ok=True)
     name = f"{person.id}-{secrets.token_hex(4)}.{ext}"
     image = write_image(image, photo_dir / name, ext, icc_profile)
 
-    crop = default_crop(*image.size)
-    _write_thumb(image, crop, photo_dir / _thumb_name(name))
+    chosen = crop(*image.size)
+    _write_thumb(image, chosen, photo_dir / _thumb_name(name))
 
     # Altes Foto erst entfernen, wenn das neue sicher gespeichert ist.
     remove_photo_files(person, photo_dir)
     person.photo_path = name
-    _set_crop_fields(person, crop)
-    session.commit()
+    _set_crop_fields(person, chosen)
+
+
+def crop_from_gedcom(
+    image_width: int,
+    image_height: int,
+    *,
+    top: int | None,
+    left: int | None,
+    height: int | None,
+    width: int | None,
+) -> Crop:
+    """Ausschnitt aus GEDCOM-7.0-CROP (Pixel; TOP/LEFT = Versatz, HEIGHT/WIDTH = Größe).
+
+    Fehlende Werte heißen laut Standard „ab 0“ bzw. „bis zum Bildrand“. Das Rechteck wird am
+    Bild abgeschnitten; daraus das größte Quadrat, mittig im Rechteck – der Ersteller hat das
+    Rechteck meist ums Gesicht gelegt. Unbrauchbare Angaben (negativ, außerhalb, kleiner als
+    MIN_CROP) → Standardausschnitt statt Fehler: ein Foto soll am Ausschnitt nie scheitern.
+    """
+    top = 0 if top is None else top
+    left = 0 if left is None else left
+    if (
+        top < 0
+        or left < 0
+        or (height is not None and height < 0)
+        or (width is not None and width < 0)
+    ):
+        return default_crop(image_width, image_height)
+    right = image_width if width is None else min(left + width, image_width)
+    bottom = image_height if height is None else min(top + height, image_height)
+    size = min(right - left, bottom - top)
+    if size < MIN_CROP:
+        return default_crop(image_width, image_height)
+    return Crop(
+        left=left + (right - left - size) // 2,
+        top=top + (bottom - top - size) // 2,
+        size=size,
+    )
 
 
 def load_clean(data: bytes) -> tuple[Image.Image, str, bytes | None]:

@@ -9,12 +9,14 @@ from stammbaum.services import photos
 from stammbaum.services.photos import (
     THUMB_SIZE,
     Crop,
+    crop_from_gedcom,
     default_crop,
     delete_photo,
     photo_file,
     photo_url,
     save_photo,
     set_crop,
+    store_photo,
 )
 
 
@@ -295,3 +297,56 @@ def test_api_crop_without_photo(client, make_person):
     )
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "no_photo"
+
+
+# --- Import (Plan 14): speichern ohne commit, Ausschnitt aus GEDCOM-CROP -------------------
+
+
+def test_store_photo_does_not_commit(session, person, photo_dir):
+    # Der GEDCOM-Import speichert viele Fotos in einem Zug und committet erst am Ende.
+    store_photo(person, quadrant_image(), photo_dir, crop=lambda w, h: Crop(200, 0, 100))
+    assert person.photo_path is not None
+    assert (person.photo_crop_left, person.photo_crop_top, person.photo_crop_size) == (200, 0, 100)
+    assert thumb_color(person, photo_dir)[2] > 250  # Ausschnitt rechts = blau (JPEG rundet)
+    session.rollback()
+    assert session.get(Person, person.id).photo_path is None
+
+
+def test_store_photo_uses_default_crop(session, person, photo_dir):
+    store_photo(person, image_bytes(size=(400, 300)), photo_dir)
+    assert (person.photo_crop_size, person.photo_crop_left) == (200, 100)
+
+
+def test_store_photo_checks_image(person, photo_dir):
+    with pytest.raises(DomainError):
+        store_photo(person, image_bytes("GIF"), photo_dir)
+    assert list(photo_dir.glob("*")) == []
+
+
+@pytest.mark.parametrize(
+    "rect, expected",
+    [
+        # Rechteck 100×200 ab (50, 20): Quadrat 100, senkrecht mittig im Rechteck
+        ((20, 50, 200, 100), Crop(left=50, top=70, size=100)),
+        # breites Rechteck: Quadrat waagerecht mittig
+        ((0, 0, 100, 300), Crop(left=100, top=0, size=100)),
+        # fehlende Werte: ab 0 bis zum Bildrand → ganzes Bild 400×300 → Quadrat 300 mittig
+        ((None, None, None, None), Crop(left=50, top=0, size=300)),
+        # ragt über den Rand hinaus: wird am Bild abgeschnitten (Rest 100×100)
+        ((200, 300, 500, 500), Crop(left=300, top=200, size=100)),
+    ],
+)
+def test_crop_from_gedcom(rect, expected):
+    top, left, height, width = rect
+    assert crop_from_gedcom(400, 300, top=top, left=left, height=height, width=width) == expected
+
+
+@pytest.mark.parametrize(
+    "rect",
+    [(0, 0, 10, 10), (500, 0, 100, 100), (0, 0, 0, 100), (-5, 0, 100, 100)],
+    ids=["zu-klein", "ausserhalb", "null", "negativ"],
+)
+def test_crop_from_gedcom_falls_back_to_default(rect):
+    top, left, height, width = rect
+    result = crop_from_gedcom(400, 300, top=top, left=left, height=height, width=width)
+    assert result == default_crop(400, 300)

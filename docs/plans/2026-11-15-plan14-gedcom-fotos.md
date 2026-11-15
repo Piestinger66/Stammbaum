@@ -1,0 +1,129 @@
+# Plan 14: Fotos beim GEDCOM-Import + GEDZIP (2026-11-15, Entwurf)
+
+> **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
+> mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md).
+
+**Ziel:** Beim GEDCOM-Import kommt das Foto einer Person mit – aus einem Archiv (`.gdz` oder
+`.zip`) oder aus dem Ordner neben einer losen `.ged`. Grundsatz bleibt Plan 12/13: neuer
+Stammbaum, nichts geht still verloren (Anmerkungen + Importbericht).
+
+**Nicht** Teil dieses Plans (YAGNI): Mediengalerie / mehrere Fotos je Person, TIFF/GIF/BMP,
+Familienfotos, Medien aus dem Netz (`http://…` wird nie geladen, nur notiert), Export als 7.0
+oder GEDZIP.
+
+## Entscheidungen (Nutzer, 2026-11-15)
+
+| Frage | Entscheidung |
+|---|---|
+| Woher kommen die Fotos? | **Archiv** (`.gdz` oder normales `.zip` mit `.ged` + Bildern) **oder Nachbarordner** einer losen `.ged`, die über den Fenster-Dialog gewählt wurde. Hochgeladene lose `.ged` (ohne Dialog): Fotos nur im Bericht. |
+| Mehrere Medien je Person | **Ein Hauptbild:** `_PRIM Y` (Ancestry/MyHeritage u. a.), sonst das erste Bild. Bildausschnitt aus 7.0-`CROP`, sonst Standard. Alle übrigen Dateien als „Datei …“ in die Anmerkungen der Person und in den Bericht. |
+| Bildformate | **Nur JPEG, PNG, WebP** – wie beim Hochladen. Andere Formate → Anmerkung + Bericht. |
+| Wie erfährt der Server den Ordner der `.ged`? | **Einmal-Kennung:** `pick-gedcom` merkt sich den Pfad serverseitig und gibt nur eine zufällige Kennung heraus. Der Browser schickt nie einen Pfad. |
+
+## Aufbau
+
+**1. Medienquelle – neu `backend/stammbaum/services/gedcom_media.py`**
+
+Schnittstelle `MediaSource` mit `read(ref: str) -> bytes | None` (`None` = nicht gefunden) und
+`describe_missing(ref) -> str` für den Bericht. Drei Umsetzungen:
+
+- `ZipMedia(zip_path)` – `.gdz` und `.zip`:
+  - GEDCOM-Datei: `gedcom.ged` im Wurzelordner (GEDZIP-Regel); fehlt sie, die **einzige**
+    `.ged` im Archiv; keine oder mehrere → `DomainError("gedcom_zip_no_ged" / "gedcom_zip_many_ged")`.
+  - Verweise relativ zum Ordner der `.ged` im Archiv; `%xx` dekodieren (7.0-`FILE` ist eine URI),
+    `\` → `/`, führendes `./` weg. Verweise mit Schema (`http:`, `https:`, `ftp:` …) → `None`
+    (werden nie geladen). `file:`-URIs und absolute Pfade gelten im Archiv als nicht gefunden
+    (kein Raten über Dateinamen).
+  - **Nichts wird entpackt.** Einträge nur per Namen gelesen, gedeckelt (siehe Sicherheit).
+- `FolderMedia(ged_path)` – lose `.ged` aus dem Fenster-Dialog:
+  - Basis = Ordner der `.ged`. Relative Verweise dazu auflösen; absolute Pfade (auch
+    `file:///C:/…`) nur, wenn sie **in der Basis oder darunter** liegen.
+  - Prüfung: `(basis / ref).resolve()` muss `is_relative_to(basis.resolve())` sein und eine
+    Datei sein (fängt `..` und Symlinks nach außen ab).
+- `NoMedia` – hochgeladene `.ged`: liefert immer `None`; Bericht: „nicht gefunden (Datei ohne
+  Ordner hochgeladen – zum Mitnehmen der Fotos über ‚Datei wählen‘ im Programmfenster öffnen
+  oder als ZIP/GEDZIP)“.
+
+Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkennt ZIP am Inhalt
+(`PK\x03\x04`), nicht an der Endung.
+
+**2. Import – `services/gedcom_import.py`**
+
+- `_photo(node, owner)` sammelt nur noch Verweise je Person: `MediaRef(file, form, primary,
+  crop)` (aus `FILE`, `FORM`/`FILE.FORM`, `_PRIM`, `CROP` mit `TOP/LEFT/HEIGHT/WIDTH`).
+  Familien- und Ereignismedien wie bisher nur notieren (jetzt zusätzlich in die Anmerkungen).
+- Nach dem Anlegen der Personen (Ids nötig für den Dateinamen): `attach_photos(session,
+  people_refs, source, photo_dir, report)`:
+  - Hauptbild wählen: erstes mit `_PRIM Y`, sonst erstes, dessen Endung oder `FORM`
+    jpg/jpeg/png/webp ist; sonst kein Foto.
+  - Bytes über `source.read`, dann **bestehende Prüfung** `photos.load_clean` (20 MB,
+    50 Megapixel, Bombenschutz, EXIF weg). Fehlschlag → Grund in Anmerkung + Bericht, kein
+    Foto (bewusst kein Ausweichen auf das nächste Bild – sonst landet still ein Urkunden-Scan
+    als Porträt).
+  - Speichern über neue Funktion `photos.store_photo(person, image, ext, icc, crop, photo_dir)`
+    **ohne commit** (`save_photo` nutzt sie danach selbst → kein doppelter Code).
+  - Alle übrigen Verweise der Person → „Datei: <Name>“ in die Anmerkungen (Grund dahinter, falls
+    es das Hauptbild war: „nicht gefunden“, „kein JPEG/PNG/WebP“, „zu groß“, „kein gültiges Bild“).
+- `CROP` (7.0, in Pixeln; `TOP`/`LEFT` Versatz, `HEIGHT`/`WIDTH` Größe; fehlende Werte =
+  bis zum Bildrand) →
+  quadratischer Ausschnitt: Seite = min(Breite, Höhe), mittig im Rechteck, an Bildgrenzen
+  geklemmt, mindestens `MIN_CROP`; sonst `default_crop`.
+- `ImportReport` bekommt `photos: int` (übernommen) – Pydantic `GedcomReportOut` und
+  Frontend-Zusammenfassung „Fotos übernommen: n“.
+
+**3. Endpunkte und Oberfläche**
+
+- `POST /api/files/pick-gedcom`: Dialog-Typen `.ged`, `.gdz`, `.zip` (Filterbeschreibung ohne
+  Bindestrich – pywebview!). Antwort `{token, name}` statt Dateiinhalt.
+  Ablage `PickStore` (neu, `backend/stammbaum/pick_store.py` oder in `api/files.py`):
+  Speicher-Dict `token → (Pfad, Ablaufzeit)`, `secrets.token_urlsafe(16)`, **einmal nutzbar**,
+  **10 Minuten** gültig, höchstens wenige Einträge (älteste fliegen raus), Thread-Lock.
+- `POST /api/trees/from-gedcom?name=…&pick=<token>`: mit `pick` liest der Server die Datei selbst
+  (Größe gegen `MAX_UPLOAD_BYTES` prüfen); ohne `pick` Upload wie bisher (`.ged` oder ZIP, am
+  Inhalt erkannt). Unbekannte/abgelaufene Kennung → 410 `pick_expired` „Bitte die Datei erneut
+  auswählen.“
+- `TreeManager.create_from_gedcom(name, source_path, *, folder_media: bool)` → baut über
+  `open_import_source`; Fotos landen im Arbeitsordner `photo_dir` (wird mit umbenannt – passt
+  schon).
+- Frontend: `lib/api/files.ts` `pickGedcom()` → `{token, name} | null`; `TreePanel.svelte`
+  hält Kennung **oder** Datei (Upload/Ziehen); Name-Vorschlag wie heute aus dem Dateinamen
+  (`nameFromFile` auch für `.gdz`/`.zip`); `reportSummary` zeigt Fotos. Upload-Feld nimmt
+  `.ged,.gdz,.zip`.
+
+## Sicherheit
+
+- Archiv: höchstens `MAX_UPLOAD_BYTES` (1 GB, wie heute), höchstens **10 000 Einträge**.
+- Jeder Eintrag wird **gedeckelt gelesen** (`zf.open(info).read(limit + 1)`): Bild > 20 MB
+  bzw. `.ged` > **100 MB** echter Größe → abgelehnt, auch wenn der Kopf (`file_size`) lügt
+  (ZIP-Bombe). Verschlüsselte Einträge → nicht gefunden.
+- Kein Schreiben unter Archiv-Namen auf die Platte → kein „Zip Slip“. Gespeichert wird nur das
+  geprüfte, neu kodierte Bild unter selbst erzeugtem Namen `<id>-<hex>.<ext>`.
+- Ordner: `resolve()` + `is_relative_to`; nur Dateien, keine Geräte/Ordner; Lesen gedeckelt.
+- Kennung: zufällig, einmalig, kurzlebig, nur im Speicher; der Pfad kommt **nur** aus dem
+  nativen Dialog.
+
+## Fehlerverhalten
+
+- Ein einzelnes Foto bricht den Import **nie** ab → Anmerkung + Bericht.
+- Kaputtes ZIP, keine/mehrere `.ged` → klare Meldung, kein Baum (wie heute bei kaputter `.ged`).
+- Abgelaufene Kennung → „Bitte die Datei erneut auswählen.“
+
+## Schritte
+
+| # | Inhalt | Kontrollpunkt |
+|---|---|---|
+| 1 | `photos.store_photo` (ohne commit) herausziehen, `save_photo` nutzt sie; `crop_from_gedcom(image_width, image_height, *, top, left, height, width)` – **erledigt 2026-11-15** | bestehende Foto-Tests grün + neue Crop-Tests |
+| 2 | `gedcom_media.py`: `ZipMedia`, `FolderMedia`, `NoMedia`, `open_import_source` – Tests: Pfadauflösung, `%20`, `\`, `..`, absolute Pfade, Symlink nach außen (falls unter Windows möglich, sonst überspringen), URLs, ZIP-Bombe mit gefälschter Größe, Eintragszahl, `gedcom.ged` vor anderen, keine/mehrere `.ged`, verschlüsselter Eintrag | Tests grün |
+| 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück | Tests grün |
+| 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` | Tests grün |
+| 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) | Browser geprüft |
+| 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** | Nutzer bestätigt |
+| 7 | Doku: design.md (Abschnitt 2 Entscheidungen, Abschnitt 8 „getestet mit“), Anleitung „GEDCOM importieren“ (Fotos, ZIP/GEDZIP, warum über ‚Datei wählen‘), README, ROADMAP (GEDZIP-Import abhaken) | Nutzer liest gegen |
+
+## Abweichungen
+
+- **Schritt 1:** `store_photo(person, data, photo_dir, crop=default_crop)` – `crop` ist eine
+  Funktion (Breite, Höhe) → `Crop`, weil die Bildgröße erst nach `load_clean` feststeht
+  (EXIF-Drehung!). `save_photo` = `store_photo` + commit. `crop_from_gedcom`: negative Werte,
+  Rechteck außerhalb oder kleiner als `MIN_CROP` → Standardausschnitt statt Fehler.
+  593 pytest.
