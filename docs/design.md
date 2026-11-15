@@ -49,16 +49,46 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
     unlesbare Daten, Bezugspersonen …), wird eine Zeile in den Anmerkungen („Taufe: 12.03.1890 in
     Augsburg“). Familien haben keine Anmerkungen – deren Angaben stehen bei beiden Partnern. Nur
     Technisches (CHAN, RIN, _UID …) wird übergangen. Der **Importbericht** zählt die Zeilen je
-    Art und nennt unlesbare Daten, nicht übernommene Dateien (Fotos) und Fehler der Datei.
+    Art, zählt die übernommenen Fotos und nennt unlesbare Daten, Fotos, die nicht gingen (mit
+    Grund), und Fehler der Datei.
   - **Großzügig lesen:** Zeichensätze UTF-8, UTF-16, ANSEL (eigene Tabelle), Windows-1252,
     IBM-850, Mac Roman; alle Zeilenenden inkl. nur CR; Zeilen ohne GEDCOM-Aufbau werden an den
     Wert davor angehängt; HTML-Notizen werden Text; Verweise ins Leere und Zyklen werden
     übersprungen und gemeldet statt abzubrechen.
   - **Namen:** Widersprechen sich Text („Joseph Tag /Torture/“) und Teile (GIVN, SPFX + SURN),
     gewinnt die Angabe mit mehr Wörtern, bei Gleichstand die Teile.
-  - **Fotos** werden nicht übernommen (nur im Bericht); „GEDCOM + Fotos als ZIP“ kann später kommen.
-  - **Rundreise:** Eigene Kennzeichen im Export (`_SB_SEX`, `_SB_KIND`, `_SB_FIELD`, `DEAT Y`)
-    machen Export → Import verlustfrei (geprüft mit der Testfamilie).
+  - **Fotos (Plan 14, 2026-11-15):** In der Datei stehen nur Verweise (`OBJE`/`FILE`); die
+    Bytes kommen aus einem Archiv – **GEDZIP** (`.gdz`, GEDCOM 7.0: `gedcom.ged` ganz oben)
+    oder ein normales **ZIP** mit genau einer `.ged` – oder, im Programmfenster, aus dem
+    **Ordner neben einer losen `.ged`**. ZIP wird am Inhalt erkannt, nicht an der Endung.
+    Entscheidungen des Nutzers:
+    - **Ein Hauptbild je Person** (die App hat genau ein Foto): `_PRIM Y` (Ancestry, MyHeritage,
+      RootsMagic), sonst das erste Bild. Bildausschnitt aus 7.0-`CROP` (ins Quadrat
+      umgerechnet), sonst Standard. Alle übrigen Dateien – auch an Ereignissen und Familien –
+      werden „Datei: …“-Zeilen in den Anmerkungen. Scheitert das Hauptbild, gibt es bewusst
+      **kein Ausweichen** auf das nächste Bild (sonst landet still ein Urkunden-Scan als
+      Porträt); der Grund steht im Bericht.
+    - **Nur JPEG, PNG, WebP** – wie beim Hochladen; TIFF/GIF/BMP/PDF werden notiert. Geprüft
+      wird mit derselben Fotoprüfung wie beim Hochladen (20 MB, 50 Megapixel, Bombenschutz,
+      Metadaten weg), gespeichert nur unter selbst erzeugtem Namen.
+    - **Wie der Server den Ordner erfährt:** Der Öffnen-Dialog (`pick-gedcom`) merkt sich den
+      Pfad serverseitig und gibt der Oberfläche nur eine **Einmal-Kennung** (`picks.py`:
+      zufällig, einmal nutzbar, 10 Minuten, nur im Speicher). Die Oberfläche schickt nie einen
+      Pfad – sonst könnte jeder Aufrufer den Server beliebige Dateien lesen lassen. Eine im
+      Browser hochgeladene `.ged` hat keinen Ordner: Fotos nur aus einem ZIP.
+    - **Sicherheit** (`services/gedcom_media.py`): Aus dem Archiv wird nichts entpackt, Einträge
+      werden gedeckelt gelesen (Bilder 20 MB, `.ged` 100 MB – egal, was der ZIP-Kopf behauptet),
+      höchstens 10 000 Einträge, verschlüsselte Einträge erkannt. Im Ordner zählt nur, was nach
+      dem Auflösen im Ordner der `.ged` liegt – geprüft **erst rein textlich**, dann mit
+      `resolve()`: Schon ein Dateizugriff auf `\\server\…` schickt unter Windows ggf. den
+      Anmelde-Hash (NTLM) an fremde Server (Befund der automatischen Sicherheitsprüfung, behoben).
+      Adressen im Netz werden nie geladen. Ein Foto bricht den Import nie ab.
+    - 7.0 schreibt `FILE` als URI („Bront%C3%AB.jpg“): In den Anmerkungen steht der lesbare
+      Name; beim Lesen werden beide Formen versucht (in 5.5 kann „%“ wörtlich sein).
+    Details: [Plan 14](plans/2026-11-15-plan14-gedcom-fotos.md).
+  - **Rundreise:** Eigene Kennzeichen im Export (`_SB_SEX`, `_SB_KIND`, `_SB_FIELD`, `DEAT Y`,
+    `_SB_CROP` = Bildausschnitt) machen Export → Import verlustfrei (geprüft mit der
+    Testfamilie; mit Fotos über ein ZIP aus Export + `photos/`).
   - **GEDCOM 7.0 (Plan 13, 2026-11-14):** Der Import liest auch 7.0 (aktuell 7.0.x; 7.1 ist
     angekündigt, soll 7.0-Daten aber nicht umdeuten). Die Version kommt aus `HEAD.GEDC.VERS`
     (`GedcomFile.version`) – nötig, weil 7.0 `@@` nur am Wertanfang als `@` liest. `@VOID@`
@@ -70,7 +100,7 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
     Anmerkungen. **Wiederheirat** in *einer* GEDCOM-Familie wird in zwei Familien desselben
     Paares geteilt (so führt die App sie selbst; Nutzerentscheidung). Export bleibt 5.5.1;
     Export als 7.0 und GEDZIP (`.gdz`) später. Details: [Plan 13](plans/2026-11-14-plan13-gedcom7-import.md).
-  - **Getestet mit** (Stand 2026-11-14), siehe [Abschnitt 8](#gedcom-import-getestet-mit).
+  - **Getestet mit** (Stand 2026-11-15), siehe [Abschnitt 8](#gedcom-import-getestet-mit).
 - **Datenschutz-Filter (Plan 9, 2026-11-13):** Der GEDCOM-Export anonymisiert Lebende
   standardmäßig (auch die API ohne Parameter): Platzhalter „Lebend /Nachname/“ mit Geschlecht und
   Verknüpfungen, alles andere fällt weg; Familien mit lebendem Partner ohne Heirats-/
@@ -385,14 +415,15 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 
 ### GEDCOM-Import: getestet mit
 
-Stand 2026-11-14 (Plan 12 und Plan 13).
+Stand 2026-11-15 (Plan 12, 13 und 14).
 
 1. **Kleine Testfälle in den Tests selbst** (`tests/test_gedcom_read.py`, `test_gedcom_dates.py`,
    `test_gedcom_import.py`): je Thema ein paar Zeilen GEDCOM im Stil verschiedener Programme –
    Namen, Daten, Ereignisse, Zeichensätze inkl. ANSEL und UTF-16, Fehlerfälle. Keine echten
    Personendaten.
 2. **Rundreise:** Testfamilie (`seed/testfamilie.json`) → Export → Import → Vergleich aller Felder
-   und Verknüpfungen (Fotos ausgenommen) – verlustfrei.
+   und Verknüpfungen – verlustfrei. Fotos eigens: Export + `photos/` als ZIP → Import → alle
+   Fotos mit demselben Bildausschnitt (`tests/test_gedcom_import_photos.py`).
 3. **Öffentliche Prüfdateien** aus der Sammlung
    [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples) auf GitHub. Die
    Sammlung nennt keine Lizenz, deshalb liegen die Dateien **nicht im Repo**, sondern nur lokal in
@@ -408,15 +439,16 @@ Stand 2026-11-14 (Plan 12 und Plan 13).
 | `Queen.ged` | 2,5 MB | Export aus MyHeritage: europäische Königshäuser, HTML-Notizen, viele unscharfe und vorchristliche Daten | 4683 Personen, 2863 Familien in ca. 1 s; ~620 Verweise ins Leere (Fehler der Datei, Teilexport) im Bericht |
 
 Der „Torture Test“ (H. Eichmann 1997, J. A. Nairn 1999–2000) ist die bekannte Prüfsuite für
-GEDCOM-5.5-Programme. Die Bild-, Ton- und Dokumentdateien der Suite wurden nicht geladen – der
-Import übernimmt Dateien ohnehin nicht.
+GEDCOM-5.5-Programme. Die Bild-, Ton- und Dokumentdateien der Suite wurden nicht geladen; ihre
+Verweise stehen als „Datei: …“ in den Anmerkungen.
 
 4. **Offizielle GEDCOM-7.0-Testdateien** von FamilySearch, dem Herausgeber des Standards:
    [FamilySearch/GEDCOM.io, Ordner testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)
    (auch unter gedcom.io/testfiles/gedcom70). Alle 23 `.ged`-Dateien, zusammen ca. 125 KB; das
-   Repo nennt keine Lizenz → ebenfalls nur lokal, in `testdata/gedcom70/`. Nicht geladen: die
-   beiden GEDZIP-Dateien (`.gdz`, ZIP mit Mediendateien). Ergebnis: alle Dateien vollständig,
-   keine Fehler im Bericht, keine unübersetzten Kürzel in den Anmerkungen.
+   Repo nennt keine Lizenz → ebenfalls nur lokal, in `testdata/gedcom70/`. Seit Plan 14 (mit
+   Zustimmung des Nutzers, 2026-11-15) auch die beiden GEDZIP-Dateien (`.gdz`, ZIP mit
+   Mediendateien, zusammen ca. 81 KB). Ergebnis: alle Dateien vollständig, keine Fehler im
+   Bericht, keine unübersetzten Kürzel in den Anmerkungen.
 
 | Datei | Was sie prüft | Ergebnis / Besonderheit |
 |---|---|---|
@@ -430,7 +462,15 @@ Import übernimmt Dateien ohnehin nicht.
 | `same-sex-marriage.ged` | gleichgeschlechtliches Paar | Familie zweier Männer, Art „unbekannt“ (Datei ohne Heirat) |
 | `xref.ged` | ungewöhnliche Verweis-Kennungen | 7 Personen |
 | `extensions.ged`, `extension-record.ged` | eigene Erweiterungen anderer Programme | Erweiterungen mit Wert in den Anmerkungen |
-| `age.ged`, `lang.ged`, `filename-1.ged`, `long-url.ged`, `obje-1.ged`, `warnings70.ged` | Altersangaben, Sprachen, Dateinamen, lange Zeilen, Medien, Grenzfälle | ohne Fehler; Mediendateien nur im Bericht; leere Familie in `warnings70.ged` übersprungen |
+| `age.ged`, `lang.ged`, `filename-1.ged`, `long-url.ged`, `obje-1.ged`, `warnings70.ged` | Altersangaben, Sprachen, Dateinamen, lange Zeilen, Medien, Grenzfälle | ohne Fehler; Mediendateien (ohne Archiv) mit Grund im Bericht; leere Familie in `warnings70.ged` übersprungen |
+| `maximal70.gdz` | GEDZIP: `maximal70` mit Mediendateien (Porträt, MP3, Text) | 6 Personen, **1 Foto** (`media/CharlotteBrontë.jpg`, in der Datei URI-kodiert); MP3, Text und Adressen im Netz als „Datei: …“ in den Anmerkungen; nichts „nicht übernommen“ |
+| `minimal70.gdz` | kleinstes GEDZIP | keine Personen → abgelehnt wie `minimal70.ged` |
+
+5. **Echter Fenster-Dialog** (vom Nutzer bestätigt, 2026-11-15): lose `.ged` aus „einem anderen
+   Programm“ mit Fotos daneben (`testdata/fenster-test/`, gitignored) – Windows-Pfad mit
+   Leerzeichen, absoluter Pfad mit `_PRIM Y` neben einer PDF-Urkunde, Verweis `..\geheim.jpg`
+   nach außen. Ergebnis: 2 Fotos richtig zugeordnet (das PNG per `_PRIM`, nicht die PDF), der
+   Verweis nach außen abgelehnt und nicht gelesen.
 
 ---
 

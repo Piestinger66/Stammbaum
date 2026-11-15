@@ -1,4 +1,4 @@
-# Plan 14: Fotos beim GEDCOM-Import + GEDZIP (2026-11-15, Entwurf)
+# Plan 14: Fotos beim GEDCOM-Import + GEDZIP (2026-11-15, fertig)
 
 > **Für ausführende Agenten:** Schritt für Schritt umsetzen (TDD), nach jedem Schritt Kontrollpunkt
 > mit dem Nutzer. **Commits und Pushes nur nach Freigabe** (CLAUDE.md).
@@ -118,7 +118,7 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
 | 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` – **erledigt 2026-11-15** | Tests grün |
 | 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) – **erledigt 2026-11-15** | Browser geprüft |
 | 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** – **erledigt 2026-11-15** | Nutzer bestätigt |
-| 7 | Doku: design.md (Abschnitt 2 Entscheidungen, Abschnitt 8 „getestet mit“), Anleitung „GEDCOM importieren“ (Fotos, ZIP/GEDZIP, warum über ‚Datei wählen‘), README, ROADMAP (GEDZIP-Import abhaken) | Nutzer liest gegen |
+| 7 | Doku: design.md (Abschnitt 2 Entscheidungen, Abschnitt 8 „getestet mit“), Anleitung „GEDCOM importieren“ (Fotos, ZIP/GEDZIP, warum über ‚Datei wählen‘), README, ROADMAP (GEDZIP-Import abhaken) – **erledigt 2026-11-15** | Nutzer liest gegen |
 
 ## Abweichungen
 
@@ -185,3 +185,9 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
   **Vom Nutzer am echten Programmfenster bestätigt (2026-11-15):** „Angelegt: 3 Personen und 1
   Familie, dazu 2 Fotos.“; Erna (JPEG mit Leerzeichen/Backslash) und Hans (PNG per `_PRIM`, nicht
   die PDF) mit Foto, Lisa ohne – „liegt außerhalb des Ordners der GEDCOM-Datei“. 660 pytest.
+- **Schritt 7:** design.md Abschnitt 2 (Fotos-Entscheidungen inkl. Sicherheit und NTLM-Befund,
+  `_SB_CROP` in der Rundreise) und Abschnitt 8 (Rundreise mit Fotos, beide `.gdz`, Fenster-Test).
+  Anleitung: Einleitung „GEDCOM importieren“ nennt ZIP/GEDZIP; neuer Unterabschnitt **„Fotos
+  beim Import“** (Archiv oder Ordner, Hauptbild, Formate, kein Ausweichen, Sicherheit) am Ende des
+  Abschnitts; Bericht-Beschreibung und „Dateien aus dieser App“ angepasst. README (Prüfdateien
+  `.gdz`, Funktionsliste), ROADMAP (Plan 14 abgehakt, „Offen: Fotos“ gestrichen).

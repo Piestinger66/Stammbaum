@@ -31,7 +31,7 @@ Optional für den GEDCOM-Import: öffentliche Prüfdateien ablegen – dann prü
 
 - `testdata/gedcom/`: Torture Test und `Queen.ged` aus
   [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples) (GEDCOM 5.5)
-- `testdata/gedcom70/`: alle `.ged` aus
+- `testdata/gedcom70/`: alle `.ged` und die beiden `.gdz` (GEDZIP mit Fotos) aus
   [FamilySearch/GEDCOM.io, testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)
   (offizielle Testdateien zu GEDCOM 7.0)
 
@@ -59,7 +59,7 @@ Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` (folgt beim
 Namen, die Kennung bleibt) mit `baum.json` (Name),
 `stammbaum.db` (Datenbank inkl. Darstellungs-Einstellungen), `photos/` und `backups/`. Über das
 Menü am Baumnamen oben in der Seitenleiste wechselst du zwischen Stammbäumen, legst neue an (leer, aus einer
-Sicherung oder aus einer GEDCOM-Datei eines anderen Ahnenprogramms), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann
+Sicherung oder aus einer GEDCOM-Datei eines anderen Ahnenprogramms – auch als ZIP/GEDZIP mit Fotos), benennst um oder löschst (vorher Sicherung nach `data/geloeschte-baeume/`, dann
 Papierkorb). Beim Start öffnet sich der zuletzt geöffnete Stammbaum (`data/programm.json`). Eine
 ältere Ablage direkt in `data/` zieht beim ersten Start einmalig in „Mein Stammbaum“ um.
 

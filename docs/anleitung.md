@@ -645,12 +645,13 @@ ist.
 Eine GEDCOM-Datei (`.ged`) aus einem anderen Ahnenprogramm oder Portal wird zu einem **neuen
 Stammbaum**. Bestehende Stammbäume bleiben unverändert – ein Zusammenführen mit einem
 vorhandenen Stammbaum gibt es (noch) nicht. Gelesen werden die Versionen **5.5 / 5.5.1** (die
-meisten Programme) und **7.0** (die aktuelle Version, z. B. von FamilySearch). Die ZIP-Variante
-von 7.0 mit Fotos (`.gdz`) geht noch nicht.
+meisten Programme) und **7.0** (die aktuelle Version, z. B. von FamilySearch) – auch als Archiv
+mit Fotos: **GEDZIP** (`.gdz`) oder ein normales **ZIP**, in dem die `.ged` und die Bilder
+liegen (siehe [Fotos beim Import](#fotos-beim-import)).
 
 1. Oben links auf den Namen des Stammbaums klicken, **„Aus GEDCOM-Datei anlegen …“** wählen.
-2. Die Datei wählen. Im **Programmfenster** öffnet „Datei wählen …“ den Windows-Dialog im
-   Download-Ordner, weil exportierte Dateien meist dort landen.
+2. Die Datei wählen (`.ged`, `.zip` oder `.gdz`). Im **Programmfenster** öffnet „Datei wählen …“
+   den Windows-Dialog im Download-Ordner, weil exportierte Dateien meist dort landen.
 3. Der **Name** wird aus dem Dateinamen vorgeschlagen und lässt sich ändern.
 4. **„Anlegen“** – danach zeigt das Panel den **Importbericht**.
 5. **„Stammbaum öffnen“** wechselt in den neuen Stammbaum; er wird dabei automatisch angeordnet.
@@ -673,22 +674,22 @@ kommen z. B. auch „Nicht stattgefunden: Hochzeit“, „Externe Kennung: KWCB-
 Daten vor Christus („560 BC“) und Daten anderer Kalender (jüdisch, französisch-republikanisch)
 kann das Datumsfeld nicht aufnehmen – sie stehen im Originaltext in den Anmerkungen.
 
-**Der Importbericht** nennt, wie viele Personen und Familien angelegt wurden, aus welchem Programm
-die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
+**Der Importbericht** nennt, wie viele Personen, Familien und Fotos angelegt wurden, aus welchem
+Programm die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
 
-- **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle …).
+- **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle, Datei …).
 - **Unlesbare Datumsangaben** – z. B. „(im Krieg)“; der Originaltext steht in den Anmerkungen.
-- **Nicht übernommen** – verknüpfte **Dateien**: vor allem Fotos, aber auch Dokumente, Ton oder
-  Web-Links (mit Person und Dateiname). Fotos lassen sich danach von Hand bei der Person
-  hinzufügen.
+- **Nicht übernommen** – Fotos, die nicht gingen, mit Person, Dateiname und Grund, z. B. „Lisa
+  Fenster: Foto „..\geheim.jpg“ – liegt außerhalb des Ordners der GEDCOM-Datei“.
 - **Hinweise und Fehler in der Datei** – z. B. ein Verweis auf eine Person, die in der Datei
   fehlt. Solche Stellen werden übersprungen, der Rest wird trotzdem übernommen. Hier steht auch,
   wenn der Import etwas umgebaut hat: Hat ein Paar nach einer Scheidung erneut geheiratet und die
   Datei führt das als eine Familie, werden daraus zwei Familien desselben Paares (wie in dieser
   App üblich); die Kinder stehen dann bei der ersten Ehe.
 
-Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur Fotos,
-Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Wurden beim Export Lebende
+Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur
+Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Fotos kommen nur mit, wenn die
+`.ged` zusammen mit dem Ordner `photos` des Stammbaums in einem ZIP liegt. Wurden beim Export Lebende
 [anonymisiert](#datenschutz-lebende-personen-anonymisieren), kommen sie auch nur als „Lebend“
 zurück. Zum Sichern und Zurückholen eines Stammbaums ist daher die Sicherung der richtige Weg.
 
@@ -698,11 +699,43 @@ die GEDCOM kennt, Zeichensatz ANSEL) und mit `Queen.ged`, einem MyHeritage-Expor
 Königshäuser (4683 Personen). Beide stammen aus der öffentlichen Sammlung
 [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples). Für GEDCOM 7.0 mit
 allen 23 offiziellen Testdateien von FamilySearch
-([GEDCOM.io/testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)).
-Dateien anderer
+([GEDCOM.io/testfiles/gedcom70](https://github.com/FamilySearch/GEDCOM.io/tree/main/testfiles/gedcom70)),
+dazu deren beiden GEDZIP-Archive mit Fotos. Dateien anderer
 Programme (Ancestry, Gramps, Ahnenblatt …) sollten ebenso funktionieren, sind aber nicht eigens
 geprüft – der Importbericht zeigt, wenn etwas nicht passte. Einzelheiten:
 [design.md](design.md#gedcom-import-getestet-mit).
+
+### Fotos beim Import
+
+In einer GEDCOM-Datei stehen nur **Verweise** auf Bilder („Bilder\Oma.jpg“) – die Bilder selbst
+müssen mitkommen. Das geht auf zwei Wegen:
+
+- **Als Archiv:** viele Programme exportieren auf Wunsch ein ZIP mit der `.ged` und den Bildern,
+  GEDCOM 7.0 dafür das Format GEDZIP (`.gdz`). Dieses Archiv einfach als Datei wählen – das geht
+  im Programmfenster und im Browser. Im Archiv darf nur **eine** `.ged` liegen.
+- **Als Ordner (nur im Programmfenster):** Liegt die `.ged` noch im Ordner, den das andere
+  Programm angelegt hat, mit den Bildern daneben (z. B. in einem Unterordner), über **„Datei
+  wählen …“** die `.ged` öffnen – die App findet die Bilder dann selbst. Im Browser geht das
+  nicht: Dort sieht die App nur die Datei, nicht ihren Ordner. Dann die `.ged` samt Bildern in
+  ein ZIP packen (im Explorer: markieren → Rechtsklick → „Komprimieren in ZIP-Datei“).
+
+Was dabei passiert:
+
+- Jede Person bekommt **ein Foto**: das Bild, das im anderen Programm als **Hauptbild** markiert
+  ist (Ancestry, MyHeritage u. a.), sonst das **erste** Bild. Einen Bildausschnitt aus GEDCOM 7.0
+  übernimmt die App; sonst gilt der übliche Startausschnitt, den du danach im Formular ändern
+  kannst.
+- Als Foto kommen nur **JPEG, PNG und WebP** in Frage (wie beim Hochladen). Alle **weiteren
+  Dateien** – zweite Bilder, Urkunden als PDF, TIFF-Scans, Ton, Web-Links – stehen als Zeile
+  „Datei: …“ in den **Anmerkungen**, damit du sie wiederfindest.
+- Lässt sich das Hauptbild nicht übernehmen (nicht gefunden, beschädigt, zu groß), bekommt die
+  Person **kein** Foto – die App nimmt bewusst nicht einfach das nächste Bild, das wäre oft eine
+  Urkunde statt eines Porträts. In den Anmerkungen steht „(Foto nicht übernommen)“, im Bericht
+  der Grund. Das Foto lässt sich danach von Hand hinzufügen.
+- **Sicherheit:** Die App liest nur Bilder, die im Archiv bzw. im Ordner der `.ged` (oder
+  darunter) liegen – nie Dateien anderswo auf dem Rechner oder im Netz, auch wenn die
+  GEDCOM-Datei darauf verweist. Jedes Bild wird geprüft wie beim Hochladen und ohne Metadaten
+  (z. B. GPS-Ort) gespeichert.
 
 ## Sicherung und Wiederherstellung
 
