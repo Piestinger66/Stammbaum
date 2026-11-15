@@ -217,6 +217,33 @@ def test_folder_rejects_absolute_path_outside(folder):
     assert "außerhalb" in reason(FolderMedia(folder / "familie.ged"), outside)
 
 
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "\\\\angreifer\\freigabe\\opa.jpg",
+        "//angreifer/freigabe/opa.jpg",
+        "file://angreifer/freigabe/opa.jpg",
+        "file:////angreifer/freigabe/opa.jpg",
+        "D:opa.jpg",  # Laufwerk ohne Wurzel = Arbeitsordner des Laufwerks
+    ],
+)
+def test_folder_never_touches_paths_outside(folder, ref, monkeypatch):
+    # Netzwerkpfade (UNC) dürfen das Dateisystem gar nicht erst erreichen: Schon ein resolve()
+    # oder is_file() auf \\server\… öffnet unter Windows eine Verbindung und kann den
+    # Anmelde-Hash (NTLM) an einen fremden Server schicken.
+    touched = []
+    original_resolve = gedcom_media.Path.resolve
+
+    def spy(self, *args, **kwargs):
+        touched.append(str(self))
+        return original_resolve(self, *args, **kwargs)
+
+    media = FolderMedia(folder / "familie.ged")
+    monkeypatch.setattr(gedcom_media.Path, "resolve", spy)
+    assert reason(media, ref)
+    assert not any("angreifer" in path or path.startswith("D:") for path in touched)
+
+
 def test_folder_missing_file_and_folder(folder):
     media = FolderMedia(folder / "familie.ged")
     assert "nicht gefunden" in reason(media, "fotos/fehlt.jpg")

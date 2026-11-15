@@ -26,7 +26,7 @@ from stammbaum.db.models import Family, Person
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.living import is_living
 from stammbaum.services.gedcom_dates import format_gedcom_date
-from stammbaum.services.photos import is_valid_photo_name
+from stammbaum.services.photos import crop_of, is_valid_photo_name
 
 SEX = {"M": "M", "F": "F", "X": "U", "U": "U"}
 # "birth" ist der Standard und wird nicht geschrieben.
@@ -115,6 +115,9 @@ def _person(
         # offiziell als FORM; gängige Programme lesen sie trotzdem.
         lines += ["1 OBJE", f"2 FILE photos/{person.photo_path}"]
         lines.append(f"3 FORM {person.photo_path.rsplit('.', 1)[1]}")
+        if (crop := crop_of(person)) is not None:
+            # Bildausschnitt fürs Vorschaubild – eigene Angabe, 5.5.1 kennt keinen (Plan 14)
+            lines.append(f"2 _SB_CROP {crop.left} {crop.top} {crop.size}")
     _links(lines, person.id, spouse_in, child_in)
 
 

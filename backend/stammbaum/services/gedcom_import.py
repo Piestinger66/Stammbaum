@@ -16,15 +16,26 @@ Abbildung im Einzelnen: siehe docs/plans/2026-11-14-plan12-gedcom-import.md.
 import html
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
 
 from sqlalchemy.orm import Session
 
 from stammbaum.db.models import Family, FamilyChild, Person
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.rules import would_create_cycle
+from stammbaum.errors import DomainError
 from stammbaum.services.gedcom_dates import format_german_date, parse_gedcom_date
+from stammbaum.services.gedcom_media import MediaSource, MediaUnavailable, NoMedia
 from stammbaum.services.gedcom_read import GedcomFile, Node
+from stammbaum.services.photos import (
+    Crop,
+    crop_fits,
+    crop_from_gedcom,
+    default_crop,
+    store_photo,
+)
 
 LABELS = {
     "BIRT": "Geburt", "DEAT": "Tod", "CHR": "Taufe", "BAPM": "Taufe", "CHRA": "Erwachsenentaufe",
@@ -75,7 +86,16 @@ LINK_NOTES = {"FAMC": "Anmerkung zu den Eltern", "FAMS": "Anmerkung zur Partners
 KIND_TAG = "_SB_KIND"  # wie gedcom_export
 SEX_TAG = "_SB_SEX"
 FIELD_TAG = "_SB_FIELD"
+CROP_TAG = "_SB_CROP"  # Bildausschnitt aus dem eigenen Export
 _POINTER = re.compile(r"^@[^@\s]+@$")
+
+# Fotos (Plan 14): FORM als Kürzel (5.5/5.5.1) oder Medientyp (7.0)
+IMAGE_FORMS = {"jpg", "jpeg", "png", "webp", "image/jpeg", "image/png", "image/webp"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+PHOTO_ERRORS = {
+    "invalid_image": "kein gültiges Bild (JPEG, PNG oder WebP)",
+    "image_too_large": "zu groß (höchstens 20 MB und 50 Megapixel)",
+}
 
 
 @dataclass
@@ -86,8 +106,60 @@ class ImportReport:
     families: int = 0
     in_notes: Counter[str] = field(default_factory=Counter)  # Art → Anzahl Zeilen
     dates: list[str] = field(default_factory=list)  # unlesbare Daten (stehen in Anmerkungen)
-    not_imported: list[str] = field(default_factory=list)  # z. B. Fotos
+    not_imported: list[str] = field(default_factory=list)  # z. B. Fotos, die nicht gingen
     problems: list[str] = field(default_factory=list)  # Fehler in der Datei
+    photos: int = 0  # übernommene Fotos (Plan 14)
+
+
+CropMaker = Callable[[int, int], Crop]  # (Breite, Höhe des gespeicherten Bildes) → Ausschnitt
+
+
+@dataclass
+class _MediaRef:
+    """Ein Dateiverweis (OBJE/FILE) einer Person – Foto oder Zeile in den Anmerkungen."""
+
+    file: str | None
+    form: str = ""
+    title: str = ""
+    primary: bool = False  # _PRIM Y: vom Ersteller als Hauptbild markiert
+    crop: CropMaker | None = None
+
+    @property
+    def label(self) -> str:
+        name = self.file or "(ohne Namen)"
+        return f"{name} ({self.title})" if self.title else name
+
+    @property
+    def is_image(self) -> bool:
+        """Kommt als Foto in Frage? FORM entscheidet, sonst die Endung (wie beim Hochladen nur
+        JPEG, PNG, WebP – Entscheidung des Nutzers 2026-11-15)."""
+        if self.file is None:
+            return False
+        if self.form:
+            return self.form.casefold() in IMAGE_FORMS
+        return PurePosixPath(self.file.replace("\\", "/")).suffix.casefold() in IMAGE_SUFFIXES
+
+
+def _number(node: Node, tag: str) -> int | None:
+    try:
+        return int((node.value_of(tag) or "").strip())
+    except ValueError:
+        return None
+
+
+def _crop_maker(node: Node) -> CropMaker | None:
+    """Ausschnitt am Verweis: eigener Export (_SB_CROP „links oben Größe“) oder 7.0-CROP."""
+    own = (node.value_of(CROP_TAG) or "").split()
+    if len(own) == 3 and all(part.isdigit() for part in own):
+        crop = Crop(*(int(part) for part in own))
+        return lambda width, height: (
+            crop if crop_fits(crop, width, height) else default_crop(width, height)
+        )
+    rect = node.first("CROP")
+    if rect is None:
+        return None
+    values = {tag.lower(): _number(rect, tag) for tag in ("TOP", "LEFT", "HEIGHT", "WIDTH")}
+    return lambda width, height: crop_from_gedcom(width, height, **values)
 
 
 @dataclass
@@ -97,6 +169,7 @@ class _Draft:
     person: Person
     texts: list[str] = field(default_factory=list)  # NOTE-Einträge
     lines: list[str] = field(default_factory=list)  # übernommene Angaben ohne eigenes Feld
+    media: list[_MediaRef] = field(default_factory=list)  # Dateiverweise der Person
 
 
 @dataclass
@@ -149,9 +222,13 @@ def _full_name(given: str, surname: str) -> str:
 
 
 class _Importer:
-    def __init__(self, session: Session, file: GedcomFile) -> None:
+    def __init__(
+        self, session: Session, file: GedcomFile, media: MediaSource, photo_dir: Path | None
+    ) -> None:
         self.session = session
         self.file = file
+        self.media = media
+        self.photo_dir = photo_dir
         self.report = ImportReport(encoding=file.encoding, problems=list(file.problems))
         self.drafts: dict[str, _Draft] = {}
         self.families: list[_FamilyDraft] = []
@@ -184,14 +261,29 @@ class _Importer:
         parts = [_clean(title or ""), _clean(node.value_of("PAGE") or "")]
         return ", ".join(part for part in parts if part)
 
-    def _photo(self, node: Node, owner: str) -> None:
+    def _media(self, node: Node) -> list[_MediaRef]:
+        """Verweise eines OBJE (Link auf Datensatz oder eingebettet), je FILE einer.
+
+        Wo die Angaben stehen, hängt von der Version ab: FORM unter FILE (5.5.1, 7.0) oder unter
+        OBJE (5.5); TITL ebenso; _PRIM am Link oder am Datensatz; CROP (7.0) am Link."""
         if node.value == VOID:
-            return
+            return []
         record = self.file.by_xref.get(node.value) if _is_pointer(node.value) else node
-        file_name = record.value_of("FILE") if record is not None else None
-        self.report.not_imported.append(
-            f"{owner}: Datei „{file_name}“" if file_name else f"{owner}: Datei (ohne Namen)"
-        )
+        if record is None:
+            return [_MediaRef(file=None)]  # Verweis ins Leere – bleibt als Hinweis stehen
+        primary = any((n.value_of("_PRIM") or "").strip().upper() == "Y" for n in (node, record))
+        crop = _crop_maker(node) or _crop_maker(record)
+        refs = [
+            _MediaRef(
+                file=_clean(file.value) or None,
+                form=_clean(file.value_of("FORM") or record.value_of("FORM") or ""),
+                title=_clean(file.value_of("TITL") or record.value_of("TITL") or ""),
+                primary=primary,
+                crop=crop,
+            )
+            for file in record.all("FILE")
+        ]
+        return refs or [_MediaRef(file=None)]
 
     @staticmethod
     def _date_parts(node: Node) -> tuple[FuzzyDate | None, str, str, str]:
@@ -257,7 +349,7 @@ class _Importer:
                 text = self._source_text(child, owner)
                 out.append(f"Quelle: {text}" if text else "")
             elif child.tag == "OBJE":
-                self._photo(child, owner)
+                out += [f"Datei: {ref.label}" for ref in self._media(child)]
             elif child.tag in DETAILS and child.value.strip():
                 out.append(f"{DETAILS[child.tag]}: {_clean(child.value.replace(chr(10), ', '))}")
         return [part for part in out if part]
@@ -503,7 +595,7 @@ class _Importer:
                 if text:
                     self._line(draft, "Quelle", f"Quelle: {text}")
             elif tag == "OBJE":
-                self._photo(node, owner)
+                draft.media += self._media(node)  # Foto oder Anmerkung: entscheidet _photos
             elif tag.startswith("_"):
                 value = _plain(node.value)
                 if value:
@@ -685,7 +777,8 @@ class _Importer:
                 if text:
                     lines.append(("Quelle", text))
             elif tag == "OBJE":
-                self._photo(node, f"Familie {self._couple(fam)}")
+                # Familien haben kein Foto – die Dateien stehen bei beiden Partnern
+                lines += [("Datei", ref.label) for ref in self._media(node)]
             elif tag.startswith("_"):
                 value = _plain(node.value)
                 if value:
@@ -717,6 +810,40 @@ class _Importer:
         names = [self._owner(self.drafts[p]) for p in fam.partners if p is not None]
         return " & ".join(names) or f"Familie {fam.xref}"
 
+    # --- Fotos (Plan 14) ---------------------------------------------------------------------
+
+    def _photos(self, draft: _Draft) -> None:
+        """Hauptbild als Foto speichern; alle übrigen Dateien als Zeile in die Anmerkungen.
+
+        Hauptbild = erstes Bild mit _PRIM Y, sonst das erste Bild. Scheitert es, gibt es kein
+        Foto – bewusst kein Ausweichen auf das nächste Bild, das wäre oft ein Urkunden-Scan."""
+        images = [ref for ref in draft.media if ref.is_image]
+        main = next((ref for ref in images if ref.primary), images[0] if images else None)
+        for ref in draft.media:
+            if ref is not main:
+                self._line(draft, "Datei", f"Datei: {ref.label}")
+                continue
+            reason = self._store(draft.person, ref)
+            if reason is None:
+                self.report.photos += 1
+            else:
+                self._line(draft, "Datei", f"Datei: {ref.label} (Foto nicht übernommen)")
+                self.report.not_imported.append(
+                    f"{self._owner(draft)}: Foto „{ref.file}“ – {reason}"
+                )
+
+    def _store(self, person: Person, ref: _MediaRef) -> str | None:
+        """Speichert das Foto; liefert None oder den Grund, warum es nicht ging."""
+        try:
+            data = self.media.read(ref.file or "")
+            assert self.photo_dir is not None  # import_gedcom: ohne Fotoordner nur NoMedia
+            store_photo(person, data, self.photo_dir, crop=ref.crop or default_crop)
+        except MediaUnavailable as exc:
+            return exc.reason
+        except DomainError as exc:
+            return PHOTO_ERRORS.get(exc.code, exc.message)
+        return None
+
     # --- Ablauf ------------------------------------------------------------------------------
 
     def run(self) -> ImportReport:
@@ -747,10 +874,13 @@ class _Importer:
             families += [(fam, again, False) for again in remarriages]
 
         for draft in self.drafts.values():
+            self.session.add(draft.person)
+        self.session.flush()  # Ids – der Dateiname eines Fotos beginnt mit der Id
+
+        for draft in self.drafts.values():
+            self._photos(draft)
             parts = ["\n".join(draft.texts), "\n".join(draft.lines)]
             draft.person.notes = "\n\n".join(part for part in parts if part) or None
-            self.session.add(draft.person)
-        self.session.flush()
 
         for fam, family, with_children in families:
             ids = [None if p is None else self.drafts[p].person.id for p in fam.partners]
@@ -771,6 +901,17 @@ class _Importer:
         return self.report
 
 
-def import_gedcom(session: Session, file: GedcomFile) -> ImportReport:
-    """Legt alle Personen und Familien der Datei in `session` an (flush, kein commit)."""
-    return _Importer(session, file).run()
+def import_gedcom(
+    session: Session,
+    file: GedcomFile,
+    *,
+    media: MediaSource | None = None,
+    photo_dir: Path | None = None,
+) -> ImportReport:
+    """Legt alle Personen und Familien der Datei in `session` an (flush, kein commit).
+
+    Fotos (Plan 14) kommen aus `media` (Archiv oder Ordner der Datei) und landen in `photo_dir`.
+    Ohne Quelle gilt die Datei als hochgeladen: Fotos stehen dann nur im Bericht."""
+    if media is None or photo_dir is None:
+        media = NoMedia()
+    return _Importer(session, file, media, photo_dir).run()

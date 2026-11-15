@@ -54,6 +54,17 @@ def default_crop(width: int, height: int) -> Crop:
     return Crop(left=(width - size) // 2, top=min(round(height * 0.1), height - size), size=size)
 
 
+def crop_fits(crop: Crop, width: int, height: int) -> bool:
+    """Liegt der Ausschnitt ganz im Bild und ist groß genug?"""
+    return (
+        crop.size >= MIN_CROP
+        and crop.left >= 0
+        and crop.top >= 0
+        and crop.left + crop.size <= width
+        and crop.top + crop.size <= height
+    )
+
+
 def crop_of(person: Person) -> Crop | None:
     if None in (person.photo_crop_left, person.photo_crop_top, person.photo_crop_size):
         return None
@@ -270,14 +281,7 @@ def set_crop(session: Session, person: Person, crop: Crop, photo_dir: Path) -> N
         raise DomainError("no_photo", "Für diese Person ist kein Foto gespeichert.")
     with Image.open(original) as image:
         width, height = image.size
-        valid = (
-            crop.size >= MIN_CROP
-            and crop.left >= 0
-            and crop.top >= 0
-            and crop.left + crop.size <= width
-            and crop.top + crop.size <= height
-        )
-        if not valid:
+        if not crop_fits(crop, width, height):
             raise DomainError(
                 "invalid_crop",
                 f"Der Ausschnitt muss im Bild ({width} × {height} px) liegen und mindestens "

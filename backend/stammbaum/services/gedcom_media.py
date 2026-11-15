@@ -18,6 +18,7 @@ Kein Foto bricht den Import ab: `read` meldet Probleme als `MediaUnavailable` mi
 für Anmerkung und Bericht. Fehler am Archiv selbst (kaputt, keine `.ged`) sind `DomainError`.
 """
 
+import os
 import posixpath
 import re
 import zipfile
@@ -222,8 +223,15 @@ class FolderMedia(MediaSource):
         candidates = [local] if local is not None else _candidates(ref)
         outside = False
         for candidate in candidates:
-            # resolve() löst „..“ und Verknüpfungen auf – erst danach wird geprüft.
-            path = (self._base / candidate.replace("\\", "/")).resolve()
+            # Erst rein am Text prüfen (normpath löst „..“ ohne Dateisystem auf): Netzwerkpfade
+            # (\\server\…) und alles außerhalb des Ordners dürfen das Dateisystem nie erreichen –
+            # schon ein Zugriff auf \\server\… schickt unter Windows ggf. den Anmelde-Hash (NTLM)
+            # an diesen Server. Danach resolve() für Verknüpfungen und ein zweites Mal prüfen.
+            lexical = Path(os.path.normpath(self._base / candidate.replace("\\", "/")))
+            if not lexical.is_relative_to(self._base):
+                outside = True
+                continue
+            path = lexical.resolve()
             if not path.is_relative_to(self._base):
                 outside = True
                 continue

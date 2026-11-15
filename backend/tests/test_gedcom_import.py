@@ -378,22 +378,7 @@ def test_notes_on_family_links_alias_and_associates(session):
     ]
 
 
-def test_photos_are_only_reported(session):
-    report, (p,), _ = run(
-        session,
-        "0 @I1@ INDI",
-        "1 NAME Karl /Berger/",
-        "1 OBJE",
-        "2 FILE photos/karl.jpg",
-        "1 OBJE @O1@",
-        "0 @O1@ OBJE",
-        "1 FILE C:\\Bilder\\karl2.png",
-    )
-    assert p.notes is None and p.photo_path is None
-    assert report.not_imported == [
-        "Karl Berger: Datei „photos/karl.jpg“",
-        "Karl Berger: Datei „C:\\Bilder\\karl2.png“",
-    ]
+# Fotos (Plan 14): siehe test_gedcom_import_photos.py
 
 
 # --- Familien --------------------------------------------------------------------------------
@@ -790,6 +775,10 @@ def test_round_trip_of_test_family_is_lossless(tmp_path):
     engine = make_engine(source.db_url)
     with Session(engine) as session:
         persons = list(session.scalars(select(Person).order_by(Person.id)))
+        for person in persons:
+            person.photo_path = (
+                None  # Fotos: siehe test_gedcom_import_photos.py (Rundreise mit ZIP)
+            )
         text = export_gedcom(persons, list_families(session))
         expected = _snapshot(session)
     engine.dispose()

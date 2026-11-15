@@ -114,7 +114,7 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
 |---|---|---|
 | 1 | `photos.store_photo` (ohne commit) herausziehen, `save_photo` nutzt sie; `crop_from_gedcom(image_width, image_height, *, top, left, height, width)` – **erledigt 2026-11-15** | bestehende Foto-Tests grün + neue Crop-Tests |
 | 2 | `gedcom_media.py`: `ZipMedia`, `FolderMedia`, `NoMedia`, `open_import_source` – Tests: Pfadauflösung, `%20`, `\`, `..`, absolute Pfade, Symlink nach außen (falls unter Windows möglich, sonst überspringen), URLs, ZIP-Bombe mit gefälschter Größe, Eintragszahl, `gedcom.ged` vor anderen, keine/mehrere `.ged`, verschlüsselter Eintrag – **erledigt 2026-11-15** | Tests grün |
-| 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück | Tests grün |
+| 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück – **erledigt 2026-11-15** | Tests grün |
 | 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` | Tests grün |
 | 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) | Browser geprüft |
 | 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** | Nutzer bestätigt |
@@ -136,3 +136,22 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
   „%“ wörtlich sein); im Archiv Groß-/Kleinschreibung egal (Windows-Programme); macOS-Begleit-
   dateien (`__MACOSX/`, `._name`) zählen nicht als `.ged`. 631 pytest (Symlink-Test wird unter
   Windows ohne Rechte übersprungen).
+- **Sicherheitsbefund zu Schritt 2 (automatische Prüfung nach dem Push, behoben in Schritt 3):**
+  `FolderMedia` rief `resolve()` vor der Ordnerprüfung auf – ein Verweis `\\server\freigabe\x.jpg`
+  hätte unter Windows eine Verbindung geöffnet und ggf. den Anmelde-Hash (NTLM) an einen fremden
+  Server geschickt. Jetzt erst rein textlich (`os.path.normpath`) prüfen, ob der Pfad im Ordner
+  liegt; erst dann `resolve()` (Verknüpfungen) und nochmals prüfen. Test mit Spion auf `resolve`
+  für UNC, `//…`, `file://server/…`, `D:datei`.
+- **Schritt 3:**
+  - Anmerkung kurz, Bericht ausführlich: gescheitertes Hauptbild → Anmerkung „Datei: x (Foto
+    nicht übernommen)“, Grund nur im Bericht („Foto „x“ – nicht gefunden“). Der lange Grund für
+    hochgeladene Dateien gehörte nicht in jede Personen-Anmerkung.
+  - Weitere Dateien: Personen → „Datei: name (Titel)“ in die Anmerkungen (zählt als Art „Datei“,
+    nicht mehr unter „nicht übernommen“); Ereignisse → „Geburt: Datei: …“; Familien → bei beiden
+    Partnern „Datei (mit …): …“. OBJE ohne FILE (5.5-BLOB) → „Datei: (ohne Namen)“.
+  - Mehrere FILE in einem OBJE-Datensatz = mehrere Verweise. FORM entscheidet vor der Endung.
+  - **Export ergänzt:** `2 _SB_CROP links oben Größe` unter dem OBJE der Person, damit die
+    Rundreise den Ausschnitt behält (Import: `_SB_CROP` vor 7.0-`CROP`; passt er nicht ins Bild →
+    Standardausschnitt). `photos.crop_fits` aus `set_crop` herausgezogen.
+  - `import_gedcom(session, file, *, media=None, photo_dir=None)` – ohne beides wie hochgeladen.
+  - 647 pytest.

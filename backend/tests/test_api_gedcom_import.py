@@ -3,6 +3,7 @@
 import pytest
 
 from stammbaum.config import TreePaths
+from stammbaum.services.gedcom_media import UPLOADED
 from stammbaum.trees import get_tree
 
 GEDCOM = "\n".join(
@@ -58,9 +59,9 @@ def test_create_from_gedcom(client, settings):
         "families": 1,
         "encoding": "UTF-8",
         "source": "Testprogramm",
-        "in_notes": {"Geburt": 1, "Taufe": 1},
+        "in_notes": {"Geburt": 1, "Taufe": 1, "Datei": 1},
         "dates": ["Karl Berger: Geburt „(im Krieg)“"],
-        "not_imported": ["Lena Berger: Datei „lena.jpg“"],
+        "not_imported": [f"Lena Berger: Foto „lena.jpg“ – {UPLOADED}"],
         "problems": ["Familie @F1@: Verweis @I9@ führt ins Leere."],
     }
 
