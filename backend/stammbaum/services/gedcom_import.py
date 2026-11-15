@@ -19,6 +19,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 from sqlalchemy.orm import Session
 
@@ -261,6 +262,13 @@ class _Importer:
         parts = [_clean(title or ""), _clean(node.value_of("PAGE") or "")]
         return ", ".join(part for part in parts if part)
 
+    def _file_name(self, value: str) -> str | None:
+        """Dateiname, wie Menschen ihn lesen: 7.0 schreibt FILE als URI („Bront%C3%AB.jpg“) →
+        dekodiert. In 5.5 bleibt er, wie er dasteht – ein „%“ kann dort wörtlich gemeint sein.
+        Lesen klappt mit beiden Formen (gedcom_media versucht auch die dekodierte)."""
+        name = _clean(value)
+        return (unquote(name) if self.file.is_v7 else name) or None
+
     def _media(self, node: Node) -> list[_MediaRef]:
         """Verweise eines OBJE (Link auf Datensatz oder eingebettet), je FILE einer.
 
@@ -275,7 +283,7 @@ class _Importer:
         crop = _crop_maker(node) or _crop_maker(record)
         refs = [
             _MediaRef(
-                file=_clean(file.value) or None,
+                file=self._file_name(file.value),
                 form=_clean(file.value_of("FORM") or record.value_of("FORM") or ""),
                 title=_clean(file.value_of("TITL") or record.value_of("TITL") or ""),
                 primary=primary,

@@ -6,7 +6,8 @@ diese Tests übersprungen. Quellen:
 - testdata/gedcom70/: github.com/FamilySearch/GEDCOM.io, testfiles/gedcom70 (offizielle
   Testdateien zu GEDCOM 7.0)
 Geprüft wird, was für jede Datei gelten muss: kein Absturz, jede Person und jede nicht leere
-Familie kommt an; bei 7.0 zusätzlich keine 7.0-typischen Fehlmeldungen.
+Familie kommt an; bei 7.0 zusätzlich keine 7.0-typischen Fehlmeldungen; bei GEDZIP (.gdz,
+Plan 14) kommen die Fotos aus dem Archiv.
 """
 
 import re
@@ -18,6 +19,7 @@ from stammbaum.config import PROJECT_ROOT
 from stammbaum.db.migrate import upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.services.gedcom_import import ImportReport, import_gedcom
+from stammbaum.services.gedcom_media import open_import_source
 from stammbaum.services.gedcom_read import GedcomFile, read_gedcom
 
 TESTDATA = PROJECT_ROOT / "testdata"
@@ -79,3 +81,33 @@ def test_gedcom7_sample_imports_completely(path, tmp_path):
     # Jede Standard-Angabe hat eine deutsche Bezeichnung – kein rohes Kürzel in den Anmerkungen
     raw_tags = [label for label in report.in_notes if re.fullmatch(r"[A-Z]{3,5}", label)]
     assert raw_tags == []
+
+
+# --- GEDZIP (Plan 14): offizielle .gdz von FamilySearch, ebenfalls nur lokal --------------------
+
+GEDZIPS_70 = sorted((TESTDATA / "gedcom70").glob("*.gdz")) if SAMPLES_70 else []
+
+
+@pytest.mark.skipif(not GEDZIPS_70, reason="keine GEDZIP-Dateien in testdata/gedcom70/")
+@pytest.mark.parametrize("path", GEDZIPS_70, ids=[p.name for p in GEDZIPS_70])
+def test_gedzip_sample_imports_with_photos(path, tmp_path):
+    photo_dir = tmp_path / "photos"
+    photo_dir.mkdir()
+    url = f"sqlite:///{(tmp_path / 'probe.db').as_posix()}"
+    upgrade_to_head(url)
+    engine = make_engine(url)
+    try:
+        with open_import_source(path, folder=False) as (data, media), Session(engine) as session:
+            file = read_gedcom(data)
+            report = import_gedcom(session, file, media=media, photo_dir=photo_dir)
+            session.commit()
+    finally:
+        engine.dispose()
+    _everything_arrived(file, report)
+    assert file.is_v7
+    assert report.not_imported == []  # jedes Hauptbild lag im Archiv und war ein gültiges Bild
+    if path.name == "maximal70.gdz":
+        # Ein Porträt (media/CharlotteBrontë.jpg, als URI kodiert) – die übrigen Medien (MP3,
+        # Text, Adressen im Netz) stehen in den Anmerkungen.
+        assert report.photos == 1
+        assert len(list(photo_dir.glob("*.thumb.jpg"))) == 1

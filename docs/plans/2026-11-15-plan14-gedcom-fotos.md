@@ -117,7 +117,7 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
 | 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück – **erledigt 2026-11-15** | Tests grün |
 | 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` – **erledigt 2026-11-15** | Tests grün |
 | 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) – **erledigt 2026-11-15** | Browser geprüft |
-| 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** | Nutzer bestätigt |
+| 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** – **erledigt 2026-11-15** | Nutzer bestätigt |
 | 7 | Doku: design.md (Abschnitt 2 Entscheidungen, Abschnitt 8 „getestet mit“), Anleitung „GEDCOM importieren“ (Fotos, ZIP/GEDZIP, warum über ‚Datei wählen‘), README, ROADMAP (GEDZIP-Import abhaken) | Nutzer liest gegen |
 
 ## Abweichungen
@@ -173,3 +173,15 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
   fehlendem Foto → „Angelegt: 2 Personen und 0 Familien, dazu 1 Foto.“, Karte zeigt das Foto,
   Anmerkungen „Datei: fotos/urkunde.pdf“ bzw. „… (Foto nicht übernommen)“, Bericht nennt
   „nicht gefunden“. Nicht geprüft: echter Fenster-Dialog (Schritt 6, Nutzer).
+- **Schritt 6:** Offizielle GEDZIP-Dateien von FamilySearch (GEDCOM.io, testfiles/gedcom70:
+  `maximal70.gdz` 83 064 Bytes, `minimal70.gdz` 157 Bytes) nach Zustimmung des Nutzers
+  (2026-11-15) lokal in `testdata/gedcom70/`. `test_gedcom_samples.py` prüft sie mit Fotos:
+  maximal70 → 6 Personen, 1 Foto (`media/CharlotteBront%C3%AB.jpg`), nichts „nicht übernommen“,
+  MP3/Text/Netzadressen in den Anmerkungen; minimal70 enthält keine Person (die App lehnt das wie
+  jede leere Datei ab). **Dabei gefunden:** 7.0-Dateinamen standen URI-kodiert in den
+  Anmerkungen („Bront%C3%AB“) → bei 7.0 jetzt dekodiert angezeigt („Brontë“), bei 5.5 wörtlich.
+  Fenster-Test: Ordner `testdata/fenster-test/Familie Fenster/` (lose .ged mit Windows-Pfaden,
+  Leerzeichen, absolutem Pfad + `_PRIM`, PDF, Verweis `..\geheim.jpg` nach außen).
+  **Vom Nutzer am echten Programmfenster bestätigt (2026-11-15):** „Angelegt: 3 Personen und 1
+  Familie, dazu 2 Fotos.“; Erna (JPEG mit Leerzeichen/Backslash) und Hans (PNG per `_PRIM`, nicht
+  die PDF) mit Foto, Lisa ohne – „liegt außerhalb des Ordners der GEDCOM-Datei“. 660 pytest.

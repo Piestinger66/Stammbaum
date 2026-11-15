@@ -231,3 +231,22 @@ def test_round_trip_keeps_photos_and_crop(tmp_path):
     assert got == {key: crop for key, (crop, _) in expected.items()}
     assert report.photos == len(expected)
     assert report.not_imported == [] and report.in_notes["Datei"] == 0
+
+
+def test_gedcom7_file_names_are_shown_decoded(session, tree_paths, folder):
+    # 7.0 schreibt FILE als URI („Bront%C3%AB“) – in Anmerkung und Bericht lesbar, also „Brontë“.
+    # In 5.5 bleibt der Name, wie er dasteht (ein „%“ kann dort wörtlich gemeint sein).
+    (folder / "fotos" / "Brontë.jpg").write_bytes(image())
+    report, (p,) = run(
+        session, tree_paths, folder, "1 GEDC", "2 VERS 7.0", *KARL,
+        "1 OBJE", "2 FILE fotos/Bront%C3%AB.jpg", "3 FORM image/jpeg",
+        "1 OBJE", "2 FILE fotos/Urkunde%20Karl.pdf", "3 FORM application/pdf",
+    )  # fmt: skip
+    assert p.photo_path is not None
+    assert p.notes == "Datei: fotos/Urkunde Karl.pdf"
+
+    _, (_, q) = run(
+        session, tree_paths, folder, "0 @I2@ INDI", "1 NAME Lena /Berger/",
+        "1 OBJE", "2 FILE fotos/100%25.pdf",
+    )  # fmt: skip
+    assert q.notes == "Datei: fotos/100%25.pdf"
