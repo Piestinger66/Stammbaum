@@ -11,7 +11,7 @@
     openTree,
     renameTree,
   } from '../lib/api/trees';
-  import { nativeOpenDialog, pickGedcom, pickZip } from '../lib/api/files';
+  import { nativeOpenDialog, pickGedcom, pickZip, type PickedGedcom } from '../lib/api/files';
   import { L } from '../lib/labels.de';
   import {
     checkTreeName,
@@ -41,7 +41,9 @@
   let name = $state(
     untrack(() => (mode === 'rename' ? (currentTree(trees)?.name ?? '') : '')),
   );
-  let file = $state<File | null>(null);
+  // Datei aus dem Browser – oder bei GEDCOM im Programmfenster nur die Kennung aus dem Dialog
+  // (Plan 14: der Server liest die Datei an ihrem Ort und findet Fotos daneben).
+  let file = $state<File | PickedGedcom | null>(null);
   // Im Programmfenster: nativer Öffnen-Dialog, startet im Datenordner (Wunschliste 7).
   let nativeOpen = $state(false);
   nativeOpenDialog().then((v) => (nativeOpen = v), () => {});
@@ -57,7 +59,7 @@
   }
 
   /** GEDCOM: Name aus dem Dateinamen vorschlagen, solange der Nutzer keinen eingetippt hat. */
-  function setFile(chosen: File | null) {
+  function setFile(chosen: File | PickedGedcom | null) {
     file = chosen;
     if (mode === 'gedcom' && chosen && !nameTyped) name = nameFromFile(chosen.name);
   }
@@ -117,7 +119,7 @@
         location.reload();
       });
     } else if (mode === 'backup') {
-      if (!file) {
+      if (!(file instanceof File)) {
         error = L.treeBackupNoFile;
         return;
       }
@@ -229,7 +231,7 @@
             {mode === 'gedcom' ? L.treeGedcomFile : L.treeBackupFile}
             <input
               type="file"
-              accept={mode === 'gedcom' ? '.ged,.gedcom' : '.zip,application/zip'}
+              accept={mode === 'gedcom' ? '.ged,.gedcom,.gdz,.zip' : '.zip,application/zip'}
               onchange={(e) => setFile(e.currentTarget.files?.[0] ?? null)}
             />
           </label>

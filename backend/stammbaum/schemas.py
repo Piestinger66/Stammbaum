@@ -258,8 +258,9 @@ class GedcomReportOut(BaseModel):
     source: str | None
     in_notes: dict[str, int]  # Art → Anzahl Zeilen in den Anmerkungen
     dates: list[str]  # unlesbare Daten (stehen in den Anmerkungen)
-    not_imported: list[str]  # z. B. Fotos
+    not_imported: list[str]  # z. B. Fotos, die nicht gingen (mit Grund)
     problems: list[str]  # Fehler in der Datei
+    photos: int  # übernommene Fotos (Plan 14)
 
 
 class GedcomImportOut(BaseModel):

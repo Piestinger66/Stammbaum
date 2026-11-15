@@ -12,6 +12,7 @@ from stammbaum.api import settings as settings_api
 from stammbaum.api.files import OpenDialog, SaveDialog
 from stammbaum.config import ICON_PATH, Settings, load_settings
 from stammbaum.errors import DomainError, NotFoundError
+from stammbaum.picks import PickStore
 from stammbaum.security import LOCAL_HOSTS, LocalOriginMiddleware
 from stammbaum.trees import TreeInfo
 from stammbaum.workspace import TreeManager
@@ -37,6 +38,7 @@ def create_app(
     app.state.trees = TreeManager(settings, on_open=on_open)
     app.state.save_dialog = save_dialog
     app.state.open_dialog = open_dialog
+    app.state.picks = PickStore()  # im Dialog gewählte Dateien (Plan 14)
 
     # Schutz gegen fremde Webseiten (siehe security.py). Die zuletzt hinzugefügte
     # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF).

@@ -76,6 +76,9 @@ describe('Name aus dem Dateinamen (GEDCOM-Import)', () => {
     expect(nameFromFile('Familie Müller.ged')).toBe('Familie Müller');
     expect(nameFromFile('  ahnen_2024 .GEDCOM')).toBe('ahnen_2024');
     expect(nameFromFile('ohne-endung')).toBe('ohne-endung');
+    // Plan 14: Archive mit Fotos
+    expect(nameFromFile('Ahnen Huber.gdz')).toBe('Ahnen Huber');
+    expect(nameFromFile('export.ZIP')).toBe('export');
   });
 
   it('höchstens 60 Zeichen', () => {
@@ -93,6 +96,7 @@ describe('Importbericht zusammenfassen', () => {
     dates: ['Karl Berger: Geburt „(im Krieg)“'],
     not_imported: ['Lena Berger: Foto „lena.jpg“'],
     problems: [],
+    photos: 0,
   };
 
   it('Überschrift, Herkunft und nur nicht-leere Abschnitte', () => {
@@ -117,6 +121,30 @@ describe('Importbericht zusammenfassen', () => {
   it('ohne Herkunftsprogramm nur der Zeichensatz', () => {
     expect(reportSummary({ ...report, source: null }).origin).toBe(
       L.gedcomOrigin(null, 'ANSEL'),
+    );
+  });
+});
+
+describe('Importbericht mit Fotos (Plan 14)', () => {
+  const report: GedcomReport = {
+    persons: 3,
+    families: 1,
+    encoding: 'UTF-8',
+    source: null,
+    in_notes: {},
+    dates: [],
+    not_imported: [],
+    problems: [],
+    photos: 0,
+  };
+
+  it('Fotos stehen in der Überschrift, nur wenn welche übernommen wurden', () => {
+    expect(reportSummary(report).headline).toBe('Angelegt: 3 Personen und 1 Familie.');
+    expect(reportSummary({ ...report, photos: 2 }).headline).toBe(
+      'Angelegt: 3 Personen und 1 Familie, dazu 2 Fotos.',
+    );
+    expect(reportSummary({ ...report, photos: 1 }).headline).toBe(
+      'Angelegt: 3 Personen und 1 Familie, dazu 1 Foto.',
     );
   });
 });

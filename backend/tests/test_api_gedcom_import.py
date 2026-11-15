@@ -1,8 +1,15 @@
 """Neuer Stammbaum aus einer GEDCOM-Datei (Plan 12, Schritt 5)."""
 
+import io
+import zipfile
+from pathlib import Path
+
 import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
 
 from stammbaum.config import TreePaths
+from stammbaum.main import create_app
 from stammbaum.services.gedcom_media import UPLOADED
 from stammbaum.trees import get_tree
 
@@ -63,6 +70,7 @@ def test_create_from_gedcom(client, settings):
         "dates": ["Karl Berger: Geburt „(im Krieg)“"],
         "not_imported": [f"Lena Berger: Foto „lena.jpg“ – {UPLOADED}"],
         "problems": ["Familie @F1@: Verweis @I9@ führt ins Leere."],
+        "photos": 0,
     }
 
     paths = TreePaths(get_tree(settings, tree["id"]).path)
@@ -118,3 +126,111 @@ def test_name_is_checked_before_upload(client, settings):
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "name_taken"
     assert _tree_folders(settings) == before
+
+
+# --- Fotos (Plan 14): Einmal-Kennung aus dem Dialog, ZIP-Upload ---------------------------------
+
+
+def _image() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (120, 90), "green").save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+PHOTO_GEDCOM = b"".join(
+    line + b"\n"
+    for line in (
+        b"0 HEAD",
+        b"1 CHAR UTF-8",
+        b"0 @I1@ INDI",
+        b"1 NAME Lena /Berger/",
+        b"1 OBJE",
+        b"2 FILE fotos/lena.jpg",
+        b"0 TRLR",
+    )
+)
+
+
+def _photo_of_first_person(client, tree_id):
+    client.post(f"/api/trees/{tree_id}/open")
+    (person,) = client.get("/api/persons").json()
+    return person["photo_url"]
+
+
+@pytest.fixture
+def window_client(settings):
+    """Client wie im Programmfenster: mit (unechtem) Öffnen-Dialog."""
+    chosen: list[Path | None] = [None]
+    app = create_app(settings, open_dialog=lambda _start, _types: chosen[0])
+    client = TestClient(app, base_url="http://127.0.0.1:8000")
+    client.choose = lambda path: chosen.__setitem__(0, path)
+    yield client
+    app.state.trees.close()
+
+
+@pytest.fixture
+def loose_ged(tmp_path):
+    folder = tmp_path / "ahnen"
+    (folder / "fotos").mkdir(parents=True)
+    (folder / "fotos" / "lena.jpg").write_bytes(_image())
+    (folder / "familie.ged").write_bytes(PHOTO_GEDCOM)
+    return folder / "familie.ged"
+
+
+def test_picked_ged_finds_photos_next_to_it(window_client, settings, loose_ged):
+    window_client.choose(loose_ged)
+    token = window_client.post("/api/files/pick-gedcom").json()["token"]
+    response = window_client.post(
+        "/api/trees/from-gedcom", params={"name": "Mit Fotos", "pick": token}
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["report"]["photos"] == 1 and body["report"]["not_imported"] == []
+    assert _photo_of_first_person(window_client, body["tree"]["id"]) is not None
+    assert loose_ged.read_bytes() == PHOTO_GEDCOM  # Quelle bleibt unberührt
+    _no_leftovers(settings)
+
+
+def test_pick_token_is_single_use(window_client, loose_ged):
+    window_client.choose(loose_ged)
+    token = window_client.post("/api/files/pick-gedcom").json()["token"]
+    params = {"name": "Erster", "pick": token}
+    assert window_client.post("/api/trees/from-gedcom", params=params).status_code == 201
+    params = {"name": "Zweiter", "pick": token}
+    response = window_client.post("/api/trees/from-gedcom", params=params)
+    assert response.status_code == 410
+    assert response.json()["detail"]["code"] == "pick_expired"
+
+
+def test_taken_name_keeps_token(window_client, loose_ged):
+    # Erst den Namen prüfen – sonst wäre die Auswahl verbraucht, nur weil der Name vergeben ist.
+    window_client.choose(loose_ged)
+    token = window_client.post("/api/files/pick-gedcom").json()["token"]
+    params = {"name": "MEIN STAMMBAUM", "pick": token}
+    assert window_client.post("/api/trees/from-gedcom", params=params).status_code == 422
+    params = {"name": "Frei", "pick": token}
+    assert window_client.post("/api/trees/from-gedcom", params=params).status_code == 201
+
+
+def test_uploaded_zip_brings_photos(client, settings):
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("gedcom.ged", PHOTO_GEDCOM)
+        zf.writestr("fotos/lena.jpg", _image())
+    response = _post(client, archive.getvalue(), name="Aus ZIP")
+    assert response.status_code == 201, response.text
+    assert response.json()["report"]["photos"] == 1
+    assert _photo_of_first_person(client, response.json()["tree"]["id"]) is not None
+    _no_leftovers(settings)
+
+
+def test_bad_zip_leaves_nothing(client, settings):
+    before = _tree_folders(settings)
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("bild.jpg", _image())
+    response = _post(client, archive.getvalue())
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "gedcom_zip_no_ged"
+    assert _tree_folders(settings) == before
+    _no_leftovers(settings)

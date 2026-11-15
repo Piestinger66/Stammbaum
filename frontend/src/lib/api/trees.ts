@@ -1,6 +1,7 @@
 // Mehrere Stammbäume (Plan 10): auflisten, anlegen, umbenennen, öffnen, löschen.
 import type { GedcomReport, TreeInfo } from '../trees';
 import { errorFromResponse, request } from './client';
+import type { PickedGedcom } from './files';
 
 export const listTrees = (): Promise<TreeInfo[]> => request('GET', '/trees');
 
@@ -27,19 +28,32 @@ export const loadTestfamily = (): Promise<TreeInfo> => request('POST', '/trees/t
 export const createTreeFromFile = (name: string, file: Blob): Promise<TreeInfo> =>
   upload(`/trees/from-backup?name=${encodeURIComponent(name)}`, file, 'application/zip');
 
-/** Neuer Baum aus einer GEDCOM-Datei (Plan 12) – öffnet ihn nicht, liefert den Importbericht. */
-export const createTreeFromGedcom = (
+/** Neuer Baum aus einer GEDCOM-Datei, ZIP oder GEDZIP (Plan 12, 14) – öffnet ihn nicht,
+ *  liefert den Importbericht. Quelle: im Programmfenster die Kennung aus dem Dialog (der Server
+ *  liest die Datei an ihrem Ort, Fotos daneben inklusive), im Browser die Datei selbst. */
+export function createTreeFromGedcom(
   name: string,
-  file: Blob,
-): Promise<{ tree: TreeInfo; report: GedcomReport }> =>
-  upload(`/trees/from-gedcom?name=${encodeURIComponent(name)}`, file, 'application/octet-stream');
+  source: Blob | PickedGedcom,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ tree: TreeInfo; report: GedcomReport }> {
+  const query = new URLSearchParams({ name });
+  if (source instanceof Blob) {
+    return upload(`/trees/from-gedcom?${query}`, source, 'application/octet-stream', fetchFn);
+  }
+  query.set('pick', source.token);
+  return send(`/trees/from-gedcom?${query}`, { method: 'POST' }, fetchFn);
+}
 
-async function upload<T>(path: string, file: Blob, type: string): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': type },
-    body: file,
-  });
+function upload<T>(path: string, file: Blob, type: string, fetchFn: typeof fetch = fetch) {
+  return send<T>(
+    path,
+    { method: 'POST', headers: { 'Content-Type': type }, body: file },
+    fetchFn,
+  );
+}
+
+async function send<T>(path: string, init: RequestInit, fetchFn: typeof fetch): Promise<T> {
+  const response = await fetchFn(`/api${path}`, init);
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }

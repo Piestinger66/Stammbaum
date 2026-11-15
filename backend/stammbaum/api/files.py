@@ -27,7 +27,8 @@ SaveDialog = Callable[[str], Path | None]
 # Leerzeichen), liefert den gewählten Pfad oder None bei Abbruch.
 OpenDialog = Callable[[Path, tuple[str, ...]], Path | None]
 ZIP_TYPES = ("Sicherung (*.zip)", "Alle Dateien (*.*)")
-GEDCOM_TYPES = ("GEDCOM Datei (*.ged;*.gedcom)", "Alle Dateien (*.*)")
+# .gdz = GEDZIP (GEDCOM 7.0 + Medien), .zip = GEDCOM mit Fotos (Plan 14)
+GEDCOM_TYPES = ("GEDCOM Datei (*.ged;*.gedcom;*.gdz;*.zip)", "Alle Dateien (*.*)")
 
 GEDCOM_NAME = "stammbaum.ged"
 
@@ -104,18 +105,26 @@ def _open_dialog(request: Request) -> OpenDialog:
     return dialog
 
 
+class PickedFile(BaseModel):
+    token: str  # Einmal-Kennung für POST /api/trees/from-gedcom?pick=…
+    name: str  # nur der Dateiname (Vorschlag für den Baumnamen), nie der Pfad
+
+
 @router.post("/files/pick-gedcom", response_model=None)
-async def pick_gedcom(request: Request) -> Response:
-    """Nativer Öffnen-Dialog für eine GEDCOM-Datei (Plan 12). Sie kommt aus einem anderen
-    Programm, daher Start im Download-Ordner (sonst im Benutzerordner). Geprüft wird die Datei
-    erst beim Anlegen des Baums (POST /api/trees/from-gedcom)."""
+async def pick_gedcom(request: Request) -> PickedFile | Response:
+    """Nativer Öffnen-Dialog für eine GEDCOM-Datei (Plan 12), auch ZIP/GEDZIP (Plan 14). Sie
+    kommt aus einem anderen Programm, daher Start im Download-Ordner (sonst im Benutzerordner).
+
+    Antwort ist nicht die Datei, sondern eine Einmal-Kennung: Der Server merkt sich den Pfad,
+    damit der Import Fotos neben einer losen .ged findet (siehe picks.py). Geprüft wird die
+    Datei erst beim Anlegen des Baums (POST /api/trees/from-gedcom)."""
     dialog = _open_dialog(request)
     downloads = Path.home() / "Downloads"
     start_dir = downloads if downloads.is_dir() else Path.home()
     chosen = await run_in_threadpool(dialog, start_dir, GEDCOM_TYPES)
     if chosen is None:
         return Response(status_code=204)
-    return FileResponse(chosen, filename=chosen.name, media_type="application/octet-stream")
+    return PickedFile(token=request.app.state.picks.put(chosen), name=chosen.name)
 
 
 @router.post("/files/pick-zip", response_model=None)

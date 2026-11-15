@@ -115,8 +115,8 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
 | 1 | `photos.store_photo` (ohne commit) herausziehen, `save_photo` nutzt sie; `crop_from_gedcom(image_width, image_height, *, top, left, height, width)` – **erledigt 2026-11-15** | bestehende Foto-Tests grün + neue Crop-Tests |
 | 2 | `gedcom_media.py`: `ZipMedia`, `FolderMedia`, `NoMedia`, `open_import_source` – Tests: Pfadauflösung, `%20`, `\`, `..`, absolute Pfade, Symlink nach außen (falls unter Windows möglich, sonst überspringen), URLs, ZIP-Bombe mit gefälschter Größe, Eintragszahl, `gedcom.ged` vor anderen, keine/mehrere `.ged`, verschlüsselter Eintrag – **erledigt 2026-11-15** | Tests grün |
 | 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück – **erledigt 2026-11-15** | Tests grün |
-| 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` | Tests grün |
-| 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) | Browser geprüft |
+| 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` – **erledigt 2026-11-15** | Tests grün |
+| 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) – **erledigt 2026-11-15** | Browser geprüft |
 | 6 | Prüfdateien: die beiden offiziellen 7.0-`.gdz` von FamilySearch GEDCOM.io laden (**nur nach Zustimmung**, lokal `testdata/gedcom70/`), Prüfdateien-Test um `.gdz` erweitern; echter Fenster-Dialog mit loser `.ged` + Nachbarordner **durch den Nutzer** | Nutzer bestätigt |
 | 7 | Doku: design.md (Abschnitt 2 Entscheidungen, Abschnitt 8 „getestet mit“), Anleitung „GEDCOM importieren“ (Fotos, ZIP/GEDZIP, warum über ‚Datei wählen‘), README, ROADMAP (GEDZIP-Import abhaken) | Nutzer liest gegen |
 
@@ -155,3 +155,21 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
     Standardausschnitt). `photos.crop_fits` aus `set_crop` herausgezogen.
   - `import_gedcom(session, file, *, media=None, photo_dir=None)` – ohne beides wie hochgeladen.
   - 647 pytest.
+- **Schritt 4:** `PickStore` in eigener Datei `backend/stammbaum/picks.py` (`app.state.picks`).
+  `pick-gedcom` → `{token, name}` (nur Dateiname, nie Pfad). `from-gedcom`: **erst Name prüfen,
+  dann Kennung verbrauchen** – sonst wäre die Auswahl weg, nur weil der Name vergeben ist;
+  Kennung unbekannt/abgelaufen oder Datei inzwischen weg → 410 `pick_expired`; zu groß → 413.
+  `TreeManager.create_from_gedcom(name, path, *, folder=False)`; `_build_from_gedcom` öffnet die
+  Quelle (ZIP-Fehler kommen als eigene Meldung, nicht als „Import fehlgeschlagen“). Bis Schritt 5
+  erwartet die Oberfläche noch die Datei von `pick-gedcom` – „Datei wählen“ im Fenster geht
+  dazwischen nicht. 657 pytest.
+- **Schritt 5:** `pickGedcom` → `PickedGedcom {token, name}`; TreePanel hält `File | PickedGedcom`
+  (Sicherung nimmt weiter nur `File`). `createTreeFromGedcom(name, source, fetchFn)` – Kennung
+  als `pick`-Parameter ohne Body, sonst Datei als Body (neuer Test `lib/api/trees.test.ts`).
+  Fotos stehen in der Überschrift des Berichts („…, dazu 2 Fotos.“) statt in einem eigenen
+  Abschnitt. Hinweistext und Dateifeld nennen ZIP/GEDZIP und den Nachbarordner im Fenster.
+  Namensvorschlag schneidet auch `.gdz`/`.zip` ab. 221 vitest, svelte-check 0 Fehler.
+  Browser (leerer Testordner): GEDZIP mit Porträt („lena%20portrait.jpg“), Urkunde (PDF) und
+  fehlendem Foto → „Angelegt: 2 Personen und 0 Familien, dazu 1 Foto.“, Karte zeigt das Foto,
+  Anmerkungen „Datei: fotos/urkunde.pdf“ bzw. „… (Foto nicht übernommen)“, Bericht nennt
+  „nicht gefunden“. Nicht geprüft: echter Fenster-Dialog (Schritt 6, Nutzer).

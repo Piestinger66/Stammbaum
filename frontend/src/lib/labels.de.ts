@@ -298,13 +298,14 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   treeFromGedcom: 'Aus GEDCOM-Datei anlegen …',
   treeGedcomTitle: 'Stammbaum aus GEDCOM-Datei anlegen',
   treeGedcomHint:
-    'Übernimmt eine GEDCOM-Datei aus einem anderen Ahnenprogramm (z. B. Ancestry, MyHeritage, Gramps) als neuen Stammbaum. Was nicht in die Felder passt – Taufe, Wohnorte, Quellen … –, steht danach in den Anmerkungen der Personen. Fotos werden nicht übernommen. Kein bestehender Stammbaum wird verändert.',
-  treeGedcomFile: 'GEDCOM-Datei (.ged)',
+    'Übernimmt eine GEDCOM-Datei aus einem anderen Ahnenprogramm (z. B. Ancestry, MyHeritage, Gramps) als neuen Stammbaum. Was nicht in die Felder passt – Taufe, Wohnorte, Quellen … –, steht danach in den Anmerkungen der Personen. Fotos kommen mit, wenn sie im selben ZIP- oder GEDZIP-Archiv liegen oder – im Programmfenster über „Datei wählen“ – neben der .ged-Datei (je Person das Hauptbild, weitere Dateien stehen in den Anmerkungen). Kein bestehender Stammbaum wird verändert.',
+  treeGedcomFile: 'GEDCOM-Datei (.ged) oder Archiv mit Fotos (.zip, .gdz)',
   treeGedcomButton: 'Anlegen',
   treeGedcomNoFile: 'Bitte eine GEDCOM-Datei wählen.',
   treeGedcomOpen: 'Stammbaum öffnen',
-  gedcomImported: (persons: number, families: number) =>
-    `Angelegt: ${persons} ${persons === 1 ? 'Person' : 'Personen'} und ${families} ${families === 1 ? 'Familie' : 'Familien'}.`,
+  gedcomImported: (persons: number, families: number, photos = 0) =>
+    `Angelegt: ${persons} ${persons === 1 ? 'Person' : 'Personen'} und ${families} ${families === 1 ? 'Familie' : 'Familien'}` +
+    (photos > 0 ? `, dazu ${photos} ${photos === 1 ? 'Foto' : 'Fotos'}.` : '.'),
   gedcomOrigin: (source: string | null, encoding: string) =>
     source ? `Aus „${source}“, Zeichensatz ${encoding}.` : `Zeichensatz ${encoding}.`,
   gedcomInNotes: 'In die Anmerkungen übernommen',

@@ -113,15 +113,21 @@ def test_pick_gedcom_only_in_window(client):
     assert response.json()["detail"]["code"] == "no_open_dialog"
 
 
-def test_pick_gedcom_returns_chosen_file(make_client, home):
+def test_pick_gedcom_returns_token_not_path(make_client, home):
+    # Plan 14: Der Server merkt sich den Pfad (für Fotos daneben); die Oberfläche bekommt nur
+    # eine Einmal-Kennung und den Dateinamen für den Namensvorschlag – nie den Pfad.
     chosen = home / "Familie Müller.ged"
     chosen.write_bytes(GED_BYTES)
     client = make_client(chosen)
     response = client.post("/api/files/pick-gedcom")
     assert response.status_code == 200
-    assert response.content == GED_BYTES
-    assert "filename*=utf-8''Familie%20M%C3%BCller.ged" in response.headers["content-disposition"]
-    assert client.dialog.file_types == [("GEDCOM Datei (*.ged;*.gedcom)", "Alle Dateien (*.*)")]
+    body = response.json()
+    assert body["name"] == "Familie Müller.ged"
+    assert set(body) == {"token", "name"}
+    assert str(home) not in response.text
+    assert client.app.state.picks.take(body["token"]) == chosen
+    assert client.dialog.file_types == [GEDCOM_TYPES]
+    assert GEDCOM_TYPES == ("GEDCOM Datei (*.ged;*.gedcom;*.gdz;*.zip)", "Alle Dateien (*.*)")
 
 
 def test_pick_gedcom_starts_in_downloads_or_home(make_client, home):

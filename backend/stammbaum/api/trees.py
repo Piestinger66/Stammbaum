@@ -2,11 +2,13 @@
 umbenennen, öffnen, löschen (Plan 10, Schritte 4–5; Plan 12, Schritt 5)."""
 
 import secrets
+from functools import partial
+from pathlib import Path
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from stammbaum.api.backups import receive_upload
+from stammbaum.api.backups import MAX_UPLOAD_BYTES, receive_upload
 from stammbaum.schemas import GedcomImportOut, GedcomReportOut, TreeInfoOut, TreeNameIn
 from stammbaum.trees import TreeInfo, create_tree, list_trees, validate_name
 from stammbaum.workspace import TreeManager
@@ -64,22 +66,48 @@ async def post_tree_from_backup(request: Request, name: str) -> TreeInfoOut:
 
 
 @router.post("/from-gedcom", status_code=201)
-async def post_tree_from_gedcom(request: Request, name: str) -> GedcomImportOut:
-    """Neuer Baum aus einer GEDCOM-Datei (Plan 12). Roher Body, Name als Query-Parameter – wie
-    „Aus Sicherung“. Antwort mit Importbericht. Der Baum wird nicht geöffnet."""
+async def post_tree_from_gedcom(
+    request: Request, name: str, pick: str | None = None
+) -> GedcomImportOut:
+    """Neuer Baum aus einer GEDCOM-Datei (Plan 12) – `.ged`, ZIP oder GEDZIP (Plan 14).
+
+    Zwei Wege: `pick` = Einmal-Kennung aus POST /api/files/pick-gedcom (Programmfenster) – der
+    Server liest die Datei an ihrem Ort und findet Fotos daneben. Ohne `pick`: roher Body, wie
+    „Aus Sicherung“ (Fotos dann nur aus einem ZIP). Name als Query-Parameter. Antwort mit
+    Importbericht. Der Baum wird nicht geöffnet."""
     root = request.app.state.settings
     manager = _manager(request)
-    validate_name(name, [tree.name for tree in list_trees(root)])
+    validate_name(name, [tree.name for tree in list_trees(root)])  # vor dem Verbrauch von pick
+    if pick is not None:
+        path = request.app.state.picks.take(pick)
+        if path is None or not path.is_file():
+            raise HTTPException(
+                status_code=410,
+                detail={"code": "pick_expired", "message": "Bitte die Datei erneut auswählen."},
+            )
+        if path.stat().st_size > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail={"code": "gedcom_too_large", "message": "Die Datei ist zu groß."},
+            )
+        return await _create(manager, name, path, folder=True)
+
     upload = root.data_dir / f"upload-{secrets.token_hex(4)}.ged"
     try:
         await receive_upload(request, upload)
-        tree, report = await run_in_threadpool(manager.create_from_gedcom, name, upload)
-        return GedcomImportOut(
-            tree=_out(tree, manager),
-            report=GedcomReportOut.model_validate(report, from_attributes=True),
-        )
+        return await _create(manager, name, upload, folder=False)
     finally:
         upload.unlink(missing_ok=True)
+
+
+async def _create(manager: TreeManager, name: str, path: Path, *, folder: bool) -> GedcomImportOut:
+    tree, report = await run_in_threadpool(
+        partial(manager.create_from_gedcom, name, path, folder=folder)
+    )
+    return GedcomImportOut(
+        tree=_out(tree, manager),
+        report=GedcomReportOut.model_validate(report, from_attributes=True),
+    )
 
 
 @router.post("/{tree_id}/delete", status_code=204)

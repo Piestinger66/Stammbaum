@@ -25,7 +25,8 @@ from stammbaum.errors import DomainError
 from stammbaum.services import testfamily
 from stammbaum.services.backup import create_backup
 from stammbaum.services.gedcom_import import ImportReport, import_gedcom
-from stammbaum.services.gedcom_read import read_gedcom
+from stammbaum.services.gedcom_media import MediaSource, open_import_source
+from stammbaum.services.gedcom_read import GedcomFile, read_gedcom
 from stammbaum.services.restore import prepare_checked_copy, replace_tree_data
 from stammbaum.trees import (
     TEST_TREE_NAME,
@@ -59,22 +60,32 @@ def open_workspace(tree: TreeInfo) -> Workspace:
     return Workspace(tree=tree, paths=paths, engine=engine, sessionmaker=sessionmaker(engine))
 
 
-def _build_from_gedcom(work_dir: Path, data: bytes) -> tuple[TreePaths, ImportReport]:
-    """Datenbank (aktuelles Schema) + leerer Fotoordner in work_dir, gefüllt aus der Datei."""
-    try:
-        file = read_gedcom(data)
-    except ValueError as exc:
-        raise DomainError("invalid_gedcom", str(exc)) from exc
-    if not file.records_of("INDI"):
-        raise DomainError("gedcom_empty", "Die GEDCOM-Datei enthält keine Personen.")
-    work_dir.mkdir(parents=True)
-    paths = TreePaths(work_dir)
-    paths.photo_dir.mkdir()
+def _build_from_gedcom(
+    work_dir: Path, source: Path, *, folder: bool
+) -> tuple[TreePaths, ImportReport]:
+    """Datenbank (aktuelles Schema) + Fotoordner in work_dir, gefüllt aus der Datei.
+
+    `source`: .ged, ZIP oder GEDZIP (am Inhalt erkannt). `folder`: Liegt eine lose .ged an ihrem
+    echten Ort (Dialog) – dann kommen Fotos aus ihrem Ordner (Plan 14)."""
+    with open_import_source(source, folder=folder) as (data, media):
+        try:
+            file = read_gedcom(data)
+        except ValueError as exc:
+            raise DomainError("invalid_gedcom", str(exc)) from exc
+        if not file.records_of("INDI"):
+            raise DomainError("gedcom_empty", "Die GEDCOM-Datei enthält keine Personen.")
+        work_dir.mkdir(parents=True)
+        paths = TreePaths(work_dir)
+        paths.photo_dir.mkdir()
+        return paths, _import_into(paths, file, media)
+
+
+def _import_into(paths: TreePaths, file: GedcomFile, media: MediaSource) -> ImportReport:
     upgrade_to_head(paths.db_url)
     engine = make_engine(paths.db_url)
     try:
         with Session(engine) as session:
-            report = import_gedcom(session, file)
+            report = import_gedcom(session, file, media=media, photo_dir=paths.photo_dir)
             session.commit()
     except Exception as exc:
         log.exception("GEDCOM-Import fehlgeschlagen")
@@ -84,7 +95,7 @@ def _build_from_gedcom(work_dir: Path, data: bytes) -> tuple[TreePaths, ImportRe
         ) from exc
     finally:
         engine.dispose()  # Windows: Datei muss für das Verschieben frei sein
-    return paths, report
+    return report
 
 
 class TreeManager:
@@ -181,14 +192,18 @@ class TreeManager:
                 raise
             return tree
 
-    def create_from_gedcom(self, name: str, gedcom_path: Path) -> tuple[TreeInfo, ImportReport]:
+    def create_from_gedcom(
+        self, name: str, gedcom_path: Path, *, folder: bool = False
+    ) -> tuple[TreeInfo, ImportReport]:
         """Neuer Baum aus einer GEDCOM-Datei (Plan 12). Gebaut wird in einem Arbeitsordner im
-        neuen Baumordner; scheitert etwas, bleibt kein Baumordner zurück. Öffnet den Baum nicht."""
+        neuen Baumordner; scheitert etwas, bleibt kein Baumordner zurück. Öffnet den Baum nicht.
+        `folder`: Fotos aus dem Ordner einer losen .ged (Plan 14) – nur für Dateien aus dem
+        Dialog, nie für Hochgeladenes."""
         with self._lock:
             tree = create_tree(self._root, name)
             work_dir = tree.path / f"gedcom-{secrets.token_hex(4)}"
             try:
-                built, report = _build_from_gedcom(work_dir, gedcom_path.read_bytes())
+                built, report = _build_from_gedcom(work_dir, gedcom_path, folder=folder)
                 paths = TreePaths(tree.path)
                 built.db_path.rename(paths.db_path)
                 built.photo_dir.rename(paths.photo_dir)

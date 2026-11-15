@@ -139,17 +139,14 @@ describe('pickZip', () => {
 });
 
 describe('pickGedcom', () => {
-  it('liefert die gewählte GEDCOM-Datei mit Namen', async () => {
+  it('liefert Einmal-Kennung und Dateinamen, nicht die Datei (Plan 14)', async () => {
     const calls: string[] = [];
     const fn = (async (url: string, init?: RequestInit) => {
       calls.push(`${init?.method} ${url}`);
-      return new Response('0 HEAD', {
-        headers: { 'Content-Disposition': "attachment; filename*=utf-8''M%C3%BCller.ged" },
-      });
+      return Response.json({ token: 'abc123', name: 'Müller.gdz' });
     }) as typeof fetch;
-    const file = await pickGedcom(fn);
+    expect(await pickGedcom(fn)).toEqual({ token: 'abc123', name: 'Müller.gdz' });
     expect(calls).toEqual(['POST /api/files/pick-gedcom']);
-    expect(file?.name).toBe('Müller.ged');
   });
 
   it('liefert null bei Abbruch', async () => {

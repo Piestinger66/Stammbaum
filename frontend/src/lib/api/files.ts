@@ -136,9 +136,23 @@ export type PickStart = 'backups' | 'deleted';
 export const pickZip = (start: PickStart, fetchFn: typeof fetch = fetch): Promise<File | null> =>
   pickFile(`/files/pick-zip?start=${start}`, 'sicherung.zip', 'application/zip', fetchFn);
 
-/** Nativer Öffnen-Dialog für eine GEDCOM-Datei (Plan 12), startet im Download-Ordner. */
-export const pickGedcom = (fetchFn: typeof fetch = fetch): Promise<File | null> =>
-  pickFile('/files/pick-gedcom', 'stammbaum.ged', 'application/octet-stream', fetchFn);
+/** Im Dialog gewählte GEDCOM-Datei (Plan 14): Der Server kennt den Pfad, die Oberfläche nur
+ *  eine Einmal-Kennung – so findet der Import Fotos neben einer losen .ged. */
+export interface PickedGedcom {
+  token: string;
+  name: string;
+}
+
+/** Nativer Öffnen-Dialog für eine GEDCOM-Datei, auch ZIP/GEDZIP (Plan 12, 14), startet im
+ *  Download-Ordner. null = im Dialog abgebrochen. */
+export async function pickGedcom(fetchFn: typeof fetch = fetch): Promise<PickedGedcom | null> {
+  const response = await fetchFn('/api/files/pick-gedcom', { method: 'POST' });
+  if (response.status === 204) return null;
+  if (!response.ok) {
+    throw errorFromResponse(response.status, await response.json().catch(() => null));
+  }
+  return (await response.json()) as PickedGedcom;
+}
 
 async function pickFile(
   path: string,

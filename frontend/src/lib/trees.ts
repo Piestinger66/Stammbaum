@@ -59,11 +59,13 @@ export interface GedcomReport {
   dates: string[];
   not_imported: string[];
   problems: string[];
+  /** übernommene Fotos (Plan 14) */
+  photos: number;
 }
 
 /** Vorschlag für den Baumnamen: Dateiname ohne Endung, gekürzt auf die erlaubte Länge. */
 export function nameFromFile(fileName: string): string {
-  const base = fileName.trim().replace(/\.(ged|gedcom)$/i, '');
+  const base = fileName.trim().replace(/\.(ged|gedcom|gdz|zip)$/i, '');
   return base.trim().slice(0, MAX_TREE_NAME).trim();
 }
 
@@ -88,7 +90,7 @@ export function reportSummary(report: GedcomReport): {
     { title: L.gedcomProblems, items: report.problems },
   ];
   return {
-    headline: L.gedcomImported(report.persons, report.families),
+    headline: L.gedcomImported(report.persons, report.families, report.photos),
     origin: L.gedcomOrigin(report.source, report.encoding),
     sections: sections.filter((s) => s.items.length > 0),
   };
