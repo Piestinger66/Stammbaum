@@ -113,7 +113,7 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
 | # | Inhalt | Kontrollpunkt |
 |---|---|---|
 | 1 | `photos.store_photo` (ohne commit) herausziehen, `save_photo` nutzt sie; `crop_from_gedcom(image_width, image_height, *, top, left, height, width)` – **erledigt 2026-11-15** | bestehende Foto-Tests grün + neue Crop-Tests |
-| 2 | `gedcom_media.py`: `ZipMedia`, `FolderMedia`, `NoMedia`, `open_import_source` – Tests: Pfadauflösung, `%20`, `\`, `..`, absolute Pfade, Symlink nach außen (falls unter Windows möglich, sonst überspringen), URLs, ZIP-Bombe mit gefälschter Größe, Eintragszahl, `gedcom.ged` vor anderen, keine/mehrere `.ged`, verschlüsselter Eintrag | Tests grün |
+| 2 | `gedcom_media.py`: `ZipMedia`, `FolderMedia`, `NoMedia`, `open_import_source` – Tests: Pfadauflösung, `%20`, `\`, `..`, absolute Pfade, Symlink nach außen (falls unter Windows möglich, sonst überspringen), URLs, ZIP-Bombe mit gefälschter Größe, Eintragszahl, `gedcom.ged` vor anderen, keine/mehrere `.ged`, verschlüsselter Eintrag – **erledigt 2026-11-15** | Tests grün |
 | 3 | Import: Verweise sammeln, Hauptbild wählen (`_PRIM`, Reihenfolge, Formate), `attach_photos`, Anmerkungen, `report.photos` – Rundreise: eigener Export + `photos/` als ZIP → Fotos mit Ausschnitt zurück | Tests grün |
 | 4 | Endpunkte: `PickStore`, `pick-gedcom` → `{token, name}`, `from-gedcom` mit `pick` und ZIP-Upload, `create_from_gedcom` mit Quelle, Schema `GedcomReportOut.photos` | Tests grün |
 | 5 | Oberfläche: `pickGedcom`, TreePanel (Kennung oder Datei, `.gdz/.zip`), `reportSummary` – vitest; Browser auf leerem Testordner (ZIP-Upload) | Browser geprüft |
@@ -127,3 +127,12 @@ Außerdem dort: `open_import_source(path) -> (gedcom_bytes, MediaSource)` erkenn
   (EXIF-Drehung!). `save_photo` = `store_photo` + commit. `crop_from_gedcom`: negative Werte,
   Rechteck außerhalb oder kleiner als `MIN_CROP` → Standardausschnitt statt Fehler.
   593 pytest.
+- **Schritt 2:** Schnittstelle etwas anders als im Entwurf: `read(ref)` liefert Bytes oder wirft
+  `MediaUnavailable(reason)` (statt `None` + `describe_missing`) – so kommt der genaue Grund
+  („nicht gefunden“, „zu groß“, „außerhalb des Ordners“, „im Archiv verschlüsselt“, „Adresse im
+  Netz“) direkt in Anmerkung und Bericht. `open_import_source(path, folder=…)` ist ein
+  Kontextmanager `(gedcom_bytes, media)` (das Archiv bleibt bis zum Ende des Imports offen).
+  Zusätzlich: Verweise werden wie geschrieben **und** %-dekodiert versucht (7.0 = URI, in 5.5 kann
+  „%“ wörtlich sein); im Archiv Groß-/Kleinschreibung egal (Windows-Programme); macOS-Begleit-
+  dateien (`__MACOSX/`, `._name`) zählen nicht als `.ged`. 631 pytest (Symlink-Test wird unter
+  Windows ohne Rechte übersprungen).
