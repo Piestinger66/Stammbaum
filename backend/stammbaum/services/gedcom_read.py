@@ -202,6 +202,14 @@ def read_gedcom(data: bytes) -> GedcomFile:
     records: list[Node] = []
     stack: list[Node] = []
     loose: list[int] = []  # Zeilen ohne GEDCOM-Aufbau, die an die Angabe davor angehängt wurden
+    # Fortsetzungen je Knoten erst sammeln und nach dem Lesen einmal zusammenfügen: „node.value +=“
+    # kopiert bei jedem Anhängen den ganzen bisherigen Wert – bei Millionen Folgezeilen einer
+    # präparierten Datei quadratisch viel Arbeit. Schlüssel ist id(node) (Node ist nicht hashbar).
+    pieces: dict[int, tuple[Node, list[str]]] = {}
+
+    def append(node: Node, piece: str) -> None:
+        pieces.setdefault(id(node), (node, [node.value]))[1].append(piece)
+
     for number, raw in enumerate(lines, start=1):
         if not raw.strip():
             continue
@@ -210,7 +218,7 @@ def read_gedcom(data: bytes) -> GedcomFile:
             # Manche Programme (MyHeritage) brechen lange Texte ohne CONT um – solche Zeilen
             # gehören zum Wert davor. Nichts verwerfen.
             if stack:
-                stack[-1].value += "\n" + raw.rstrip()
+                append(stack[-1], "\n" + raw.rstrip())
                 loose.append(number)
             else:
                 problems.append(f"Zeile {number} ist unlesbar und wurde übersprungen: „{raw[:60]}“")
@@ -222,7 +230,7 @@ def read_gedcom(data: bytes) -> GedcomFile:
         if tag in ("CONC", "CONT") and stack and level >= 1:
             # Fortsetzung gehört zum Knoten eine Ebene darüber
             owner = stack[min(level - 1, len(stack) - 1)]
-            owner.value += ("\n" if tag == "CONT" else "") + value
+            append(owner, ("\n" if tag == "CONT" else "") + value)
             continue
 
         node = Node(level=level, tag=tag, value=value, xref=match.group(2), line=number)
@@ -242,6 +250,8 @@ def read_gedcom(data: bytes) -> GedcomFile:
         stack[-1].children.append(node)
         stack.append(node)
 
+    for node, parts in pieces.values():
+        node.value = "".join(parts)
     if loose:
         problems.append(
             f"{len(loose)} Zeilen ohne GEDCOM-Aufbau wurden an die Angabe davor angehängt "

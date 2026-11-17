@@ -1,5 +1,7 @@
 """GEDCOM lesen, Schicht 1 (Plan 12, Schritt 2): Datei → Datensätze. Weiß nichts von Personen."""
 
+import time
+
 import pytest
 
 from stammbaum.services.gedcom_read import decode, decode_ansel, read_gedcom
@@ -238,3 +240,17 @@ def test_reads_own_export_including_wrapped_lines():
     assert indi.value_of("NOTE") == note
     assert indi.first("SEX").value_of("_SB_SEX") == "X"
     assert file.problems == []
+
+
+@pytest.mark.parametrize("line", ["2 CONC " + "a" * 100, "x" * 100], ids=["CONC", "lose Zeilen"])
+def test_many_continuation_lines_are_read_in_linear_time(line):
+    # Jede Fortsetzung kopierte früher den ganzen bisherigen Wert (quadratisch): diese 4 MB
+    # brauchten rund 18 s, eine präparierte 100-MB-Datei hätte den Import tagelang blockiert.
+    lines = 40_000
+    text = "0 HEAD\n0 @I1@ INDI\n1 NOTE x\n" + (line + "\n") * lines + "0 TRLR\n"
+    start = time.perf_counter()
+    note = read_gedcom(text.encode("utf-8")).by_xref["@I1@"].value_of("NOTE")
+    assert time.perf_counter() - start < 3
+    piece = line.removeprefix("2 CONC ")
+    expected = "x" + ("" if line.startswith("2 CONC") else "\n").join([""] + [piece] * lines)
+    assert note == expected
