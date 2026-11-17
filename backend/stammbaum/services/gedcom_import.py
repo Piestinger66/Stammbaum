@@ -508,7 +508,9 @@ class _Importer:
     def _split_name(node: Node) -> tuple[str, str, str]:
         """(Vornamen, Nachname, Zusatz). Text („Karl /Berger/“) und Teile (GIVN, SPFX + SURN)
         können sich widersprechen – es gewinnt, was mehr Wörter hat, bei Gleichstand die Teile."""
-        match = re.match(r"^([^/]*)/([^/]*)/?(.*)$", node.value)
+        # Possessiv (*+, ?+): kein Zurückgehen – sonst kostet ein langer Name mit Folgezeile
+        # (CONT) quadratisch viel Zeit (ReDoS). Das Ergebnis bleibt dasselbe.
+        match = re.match(r"^([^/]*+)/([^/]*+)/?+(.*+)$", node.value)
         if match:
             given, surname, suffix = (_clean(g) for g in match.groups())
         else:

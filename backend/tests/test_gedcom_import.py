@@ -122,6 +122,14 @@ def test_name_without_slashes_is_given_name(session):
     assert (p.given_names, p.surname) == ("Karl", "")
 
 
+def test_long_name_with_continuation_line_does_not_hang(session):
+    # ReDoS: Zerlegen dieses Namens dauerte früher quadratisch lange (hier Minuten).
+    start = time.perf_counter()
+    _, persons, _ = run(session, "0 @I1@ INDI", "1 NAME a/" + "x" * 200_000 + "/y", "2 CONT z")
+    assert len(persons) == 1
+    assert time.perf_counter() - start < 5
+
+
 def test_birth_name_from_second_name_with_type(session):
     _, (p,), _ = run(
         session, "0 @I1@ INDI", "1 NAME Maria /Berger/", "1 NAME Maria /Huber/", "2 TYPE maiden"
