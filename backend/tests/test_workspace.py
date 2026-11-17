@@ -58,7 +58,7 @@ def test_switch_writes_only_into_the_open_tree(settings):
     app = create_app(settings)
     from fastapi.testclient import TestClient
 
-    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+    with TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}) as client:
         first = app.state.trees.current
         second = create_tree(settings, "Zweiter")
 
@@ -125,7 +125,9 @@ def test_photos_land_in_open_tree(settings):
     from fastapi.testclient import TestClient
 
     try:
-        with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        with TestClient(
+            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
+        ) as client:
             second = create_tree(settings, "Zweiter")
             app.state.trees.switch(second.id)
             assert app.state.trees.current.paths.photo_dir == TreePaths(second.path).photo_dir
@@ -149,7 +151,9 @@ def test_rename_open_tree_moves_folder_and_keeps_data(settings):
     titles = []
     app = create_app(settings, set_window_title=titles.append)
     try:
-        with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        with TestClient(
+            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
+        ) as client:
             old = app.state.trees.current
             client.post("/api/persons", json={"given_names": "Erster", "surname": "A"})
 

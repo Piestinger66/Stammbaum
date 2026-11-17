@@ -31,10 +31,15 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError(status, null, L.serverError(status));
 }
 
+/** Pflicht-Header für ändernde Anfragen (Security F2, backend/stammbaum/security.py): Fremde
+ *  Seiten – auch andere localhost-Adressen – können ihn ohne CORS-Freigabe nicht setzen. */
+export const APP_HEADERS = { 'X-Stammbaum': '1' } as const;
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers:
+      body === undefined ? APP_HEADERS : { ...APP_HEADERS, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
@@ -59,7 +64,7 @@ export async function uploadPhoto(personId: number, file: Blob): Promise<Person>
   }
   const response = await fetch(`/api/persons/${personId}/photo`, {
     method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    headers: { ...APP_HEADERS, 'Content-Type': file.type || 'application/octet-stream' },
     body: file,
   });
   if (!response.ok) {

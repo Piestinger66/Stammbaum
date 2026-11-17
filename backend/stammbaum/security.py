@@ -9,6 +9,10 @@ auslösen.
   (TrustedHostMiddleware, siehe main.py).
 - CSRF: Eine fremde Seite schickt z. B. per Formular einen POST. Abwehr: ändernde
   Anfragen mit fremdem Origin-Header ablehnen (diese Middleware).
+- CSRF von einer anderen localhost-Adresse (Dev-Server, Jupyter … auf anderem Port –
+  Security F2): Deren Origin ist „lokal“. Abwehr: Ändernde Anfragen müssen den Header
+  X-Stammbaum: 1 tragen. Einen eigenen Header darf eine fremde Origin nur nach einem
+  CORS-Preflight setzen, und den erlaubt dieser Server nie (keine CORS-Middleware).
 """
 
 from urllib.parse import urlsplit
@@ -18,6 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+APP_HEADER = "X-Stammbaum"
 
 
 def is_local_origin(origin: str) -> bool:
@@ -26,11 +31,16 @@ def is_local_origin(origin: str) -> bool:
     return parts.scheme in ("http", "https") and parts.hostname in LOCAL_HOSTS
 
 
-class LocalOriginMiddleware:
-    """Lehnt ändernde Anfragen ab, deren Origin-Header nicht lokal ist.
+def _forbidden(code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=403, content={"detail": {"code": code, "message": message}})
 
-    Anfragen ganz ohne Origin-Header (curl, Tests, Same-Origin-GETs) bleiben erlaubt –
-    Browser setzen den Header bei fremden POST/PUT/DELETE-Anfragen immer.
+
+class LocalOriginMiddleware:
+    """Lehnt ändernde Anfragen ab, deren Origin-Header nicht lokal ist oder denen der
+    Header X-Stammbaum: 1 fehlt.
+
+    Anfragen ganz ohne Origin-Header (curl, Tests, Same-Origin-GETs) bestehen die
+    Origin-Prüfung – Browser setzen den Header bei fremden POST/PUT/DELETE-Anfragen immer.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -40,16 +50,16 @@ class LocalOriginMiddleware:
         if scope["type"] == "http" and scope["method"] not in SAFE_METHODS:
             headers = dict(scope["headers"])
             origin = headers.get(b"origin")
+            response = None
             if origin is not None and not is_local_origin(origin.decode("latin-1")):
-                response = JSONResponse(
-                    status_code=403,
-                    content={
-                        "detail": {
-                            "code": "foreign_origin",
-                            "message": "Anfragen von fremden Webseiten sind nicht erlaubt.",
-                        }
-                    },
+                response = _forbidden(
+                    "foreign_origin", "Anfragen von fremden Webseiten sind nicht erlaubt."
                 )
+            elif headers.get(APP_HEADER.lower().encode()) != b"1":
+                response = _forbidden(
+                    "missing_app_header", "Ändernde Anfragen sind nur aus Stammbaum erlaubt."
+                )
+            if response is not None:
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)

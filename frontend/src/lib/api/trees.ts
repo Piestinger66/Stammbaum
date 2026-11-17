@@ -1,6 +1,6 @@
 // Mehrere Stammbäume (Plan 10): auflisten, anlegen, umbenennen, öffnen, löschen.
 import type { GedcomReport, TreeInfo } from '../trees';
-import { errorFromResponse, request } from './client';
+import { APP_HEADERS, errorFromResponse, request } from './client';
 import type { PickedGedcom } from './files';
 
 export const listTrees = (): Promise<TreeInfo[]> => request('GET', '/trees');
@@ -53,7 +53,10 @@ function upload<T>(path: string, file: Blob, type: string, fetchFn: typeof fetch
 }
 
 async function send<T>(path: string, init: RequestInit, fetchFn: typeof fetch): Promise<T> {
-  const response = await fetchFn(`/api${path}`, init);
+  const response = await fetchFn(`/api${path}`, {
+    ...init,
+    headers: { ...APP_HEADERS, ...(init.headers as Record<string, string> | undefined) },
+  });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }

@@ -88,7 +88,9 @@ def test_rename_open_tree_updates_window_title(tmp_path):
     titles = []
     app = create_app(Settings(data_dir=tmp_path), set_window_title=titles.append)
     try:
-        with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        with TestClient(
+            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
+        ) as client:
             tree = client.get("/api/trees").json()[0]
             client.put(f"/api/trees/{tree['id']}", json={"name": "Meine Familie"})
             other = client.post("/api/trees", json={"name": "Anderer"}).json()

@@ -162,7 +162,7 @@ def window_client(settings):
     """Client wie im Programmfenster: mit (unechtem) Öffnen-Dialog."""
     chosen: list[Path | None] = [None]
     app = create_app(settings, open_dialog=lambda _start, _types: chosen[0])
-    client = TestClient(app, base_url="http://127.0.0.1:8000")
+    client = TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"})
     client.choose = lambda path: chosen.__setitem__(0, path)
     yield client
     app.state.trees.close()

@@ -2,7 +2,7 @@
 import type { StyleId } from '../theme/styles';
 import type { CollapseState } from '../tree/collapse';
 import type { TextInput, View, ViewDetail, ViewPosition, ViewText } from '../types';
-import { ApiError, errorFromResponse, MAX_PHOTO_BYTES, request } from './client';
+import { APP_HEADERS, ApiError, errorFromResponse, MAX_PHOTO_BYTES, request } from './client';
 import { L } from '../labels.de';
 
 export const listViews = (): Promise<View[]> => request('GET', '/views');
@@ -35,7 +35,7 @@ export async function uploadBackground(id: number, file: Blob): Promise<View> {
   if (file.size > MAX_PHOTO_BYTES) throw new ApiError(413, 'image_too_large', L.photoTooLarge);
   const response = await fetch(`/api/views/${id}/background`, {
     method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    headers: { ...APP_HEADERS, 'Content-Type': file.type || 'application/octet-stream' },
     body: file,
   });
   if (!response.ok) throw errorFromResponse(response.status, await response.json().catch(() => null));

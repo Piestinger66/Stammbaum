@@ -18,6 +18,7 @@ describe('createTreeFromGedcom (Plan 14)', () => {
     expect(calls[0].url).toBe('/api/trees/from-gedcom?name=Familie+%26+Co&pick=a%2Fb');
     expect(calls[0].init?.method).toBe('POST');
     expect(calls[0].init?.body).toBeUndefined();
+    expect(calls[0].init?.headers).toEqual({ 'X-Stammbaum': '1' }); // Security F2
   });
 
   it('mit Datei aus dem Browser: Datei als Body', async () => {
@@ -30,6 +31,10 @@ describe('createTreeFromGedcom (Plan 14)', () => {
     await createTreeFromGedcom('Ahnen', file, fn);
     expect(calls[0].url).toBe('/api/trees/from-gedcom?name=Ahnen');
     expect(calls[0].init?.body).toBe(file);
+    expect(calls[0].init?.headers).toEqual({
+      'X-Stammbaum': '1',
+      'Content-Type': 'application/octet-stream',
+    });
   });
 
   it('Fehler des Backends kommen als Meldung an', async () => {

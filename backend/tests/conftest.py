@@ -26,7 +26,9 @@ def tree_paths(settings):
 def client(settings):
     app = create_app(settings)
     # base_url mit 127.0.0.1: Der Server akzeptiert nur lokale Host-Angaben.
-    with TestClient(app, base_url="http://127.0.0.1:8000") as test_client:
+    with TestClient(
+        app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
+    ) as test_client:
         yield test_client
     app.state.trees.close()
 

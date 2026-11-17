@@ -1,6 +1,6 @@
 // Sicherungen auflisten, wiederherstellen und löschen (Plan 8).
 import type { BackupInfo } from '../backups';
-import { errorFromResponse, request } from './client';
+import { APP_HEADERS, errorFromResponse, request } from './client';
 
 interface RestoreResult {
   /** Name der Sicherheitskopie des Stands vor dem Wiederherstellen. */
@@ -20,7 +20,7 @@ export const deleteBackup = (name: string): Promise<void> =>
 export async function restoreFromFile(file: Blob): Promise<RestoreResult> {
   const response = await fetch('/api/backups/restore', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/zip' },
+    headers: { ...APP_HEADERS, 'Content-Type': 'application/zip' },
     body: file,
   });
   if (!response.ok) {

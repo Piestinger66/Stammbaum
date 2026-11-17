@@ -2,7 +2,7 @@
 // im pywebview-Fenster ein nativer „Speichern unter“-Dialog (POST /api/files/save).
 // Auch im Fenster läuft alles über die HTTP-API – das Backend öffnet den Dialog.
 import { L } from '../labels.de';
-import { errorFromResponse, request } from './client';
+import { APP_HEADERS, errorFromResponse, request } from './client';
 import { imageFileName, type ImageFormat } from '../export/image';
 
 export type FileKind = 'gedcom' | 'backup';
@@ -37,7 +37,10 @@ const DOWNLOADS: Record<FileKind, { path: string; method: 'GET' | 'POST'; fallba
 
 async function download(kind: FileKind, options?: SaveOptions) {
   const { path, method, fallback } = DOWNLOADS[kind];
-  const response = await fetch(`/api${path}${gedcomQuery(options)}`, { method });
+  const response = await fetch(`/api${path}${gedcomQuery(options)}`, {
+    method,
+    headers: APP_HEADERS,
+  });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
@@ -115,7 +118,11 @@ export async function saveImage(
     return null;
   }
   const query = new URLSearchParams({ format, name: viewName });
-  const response = await fetch(`/api/files/save-image?${query}`, { method: 'POST', body: blob });
+  const response = await fetch(`/api/files/save-image?${query}`, {
+    method: 'POST',
+    headers: APP_HEADERS,
+    body: blob,
+  });
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }

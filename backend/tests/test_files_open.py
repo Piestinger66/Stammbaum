@@ -32,7 +32,7 @@ def make_client(settings):
         dialog = FakeOpenDialog(chosen)
         app = create_app(settings, open_dialog=dialog)
         apps.append(app)
-        client = TestClient(app, base_url="http://127.0.0.1:8000")
+        client = TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"})
         client.dialog = dialog
         return client
 

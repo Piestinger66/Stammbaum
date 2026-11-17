@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { errorFromResponse, MAX_PHOTO_BYTES, thumbUrl, uploadPhoto } from './client';
+import { errorFromResponse, MAX_PHOTO_BYTES, request, thumbUrl, uploadPhoto } from './client';
 
 describe('Fotos', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -23,6 +23,19 @@ describe('Fotos', () => {
     expect(url).toBe('/api/persons/3/photo');
     expect(init).toMatchObject({ method: 'PUT', body: file });
     expect(init.headers['Content-Type']).toBe('image/png');
+    expect(init.headers['X-Stammbaum']).toBe('1');
+  });
+
+  it('schickt bei jeder Anfrage den Pflicht-Header (Security F2)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await request('DELETE', '/persons/3');
+    await request('POST', '/persons', { given_names: 'A' });
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ 'X-Stammbaum': '1' });
+    expect(fetchMock.mock.calls[1][1].headers).toEqual({
+      'X-Stammbaum': '1',
+      'Content-Type': 'application/json',
+    });
   });
 
   it('lehnt zu große Dateien schon im Browser ab', async () => {
