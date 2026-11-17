@@ -60,6 +60,13 @@ Baum-Symbol.
   schließen sich gegenseitig aus. Nach einem Absturz ist die Sperre automatisch wieder frei.
 - **Fehlermeldung beim Start?** Ein Meldungsfenster nennt den Grund. Die Einzelheiten des letzten
   Starts stehen in `data/logs/start.log`.
+- **„Keine gültige Sitzung – bitte Stammbaum neu starten“?** Das Programm erzeugt bei jedem Start
+  ein geheimes Kennwort, mit dem sich nur das eigene Fenster bei den Daten anmeldet – so können
+  andere Programme oder andere Benutzer dieses PCs nicht auf deinen Stammbaum zugreifen. Die
+  Meldung erscheint, wenn die Anmeldung fehlt, etwa wenn die Oberfläche direkt im Browser
+  aufgerufen wurde. Deine Daten sind unverändert: Fenster schließen und Stammbaum neu starten.
+  Im Browser-Betrieb (`uv run python -m stammbaum`) öffnest du stattdessen einmal die Adresse aus
+  der Datei `data/sitzung.url`.
 
 ---
 

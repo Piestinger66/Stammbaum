@@ -43,6 +43,14 @@ auf `data/stammbaum.lock` verhindert den Doppelstart und wird auch nach einem Ab
 Für die Entwicklung heißt das: Server (`python -m stammbaum`) und Programmfenster nicht
 gleichzeitig auf denselben Daten starten.
 
+**Anmelden im Browser:** Die API verlangt ein Sitzungs-Cookie (neues Geheimnis bei jedem Start,
+[Plan 15](docs/plans/2026-11-17-plan15-sitzungsgeheimnis.md)). Das Programmfenster meldet sich
+selbst an. Beim Browser-Betrieb schreibt `python -m stammbaum` die Anmelde-Adresse nach
+`<Datenordner>/sitzung.url` (Standard `data/sitzung.url`) – einmal im Browser öffnen, danach
+gelten Oberfläche, `/docs` und Fotos. Für den Vite-Server dieselbe Adresse mit
+`http://localhost:5173` statt `http://127.0.0.1:8000`. Ändernde Anfragen brauchen zusätzlich den
+Header `X-Stammbaum: 1` (setzt das Frontend selbst; für `curl` von Hand angeben).
+
     # Frontend (zweites Terminal)
     cd frontend
     npm install
@@ -73,8 +81,10 @@ geprüft, ganz oder gar nicht, mit Sicherheitskopie des vorherigen Stands. Detai
 
 ## Bekannte Grenzen
 
-Die App hat **keine Anmeldung** und lauscht nur auf `127.0.0.1`. Sie darf in dieser Form
-nicht auf einem öffentlich erreichbaren Server betrieben werden.
+Die App hat **keine Benutzeranmeldung** und lauscht nur auf `127.0.0.1`. Ein Geheimnis je
+Programmstart schützt die Daten vor anderen Programmen und Windows-Konten auf demselben PC, ersetzt
+aber keine Benutzerverwaltung. Sie darf in dieser Form nicht auf einem öffentlich erreichbaren
+Server betrieben werden.
 
 ## Lizenz
 

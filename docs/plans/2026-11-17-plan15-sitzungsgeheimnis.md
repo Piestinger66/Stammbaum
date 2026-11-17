@@ -1,6 +1,6 @@
 # Plan 15: Sitzungsgeheimnis für die lokale API (Security F1/F7)
 
-Stand: 2026-11-17 · Entwurf mit Nutzer abgestimmt (Tranche B)
+Stand: 2026-11-17 · **FERTIG** (Tranchen A–E; echtes Fenster vom Nutzer bestätigt)
 
 ## Problem
 
