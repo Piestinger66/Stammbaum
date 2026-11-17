@@ -314,3 +314,72 @@ def test_unexpected_schema_objects_are_refused(
     assert names(client) == ["Karl", "Hedwig"]
     assert sorted(p.name for p in tree_paths.backup_dir.iterdir()) == backups_before
     assert leftovers(tree_paths) == []
+
+
+def test_triggers_are_refused_before_the_migration_runs(
+    client, tree_paths, karl_backup, tmp_path, monkeypatch
+):
+    # F6: Die Migration einer älteren Sicherung löscht z. B. leere Familien – ein präparierter
+    # Trigger liefe dabei mit (etwa regexp() mit katastrophalem Muster → Server hängt).
+    # Trigger und Views müssen also schon VOR der Migration abgelehnt werden.
+    old_db = tmp_path / "alt.db"
+    with zipfile.ZipFile(karl_backup) as archive:
+        old_db.write_bytes(archive.read("stammbaum.db"))
+    command.downgrade(alembic_config(f"sqlite:///{old_db.as_posix()}"), "-1")
+    connection = sqlite3.connect(old_db)
+    connection.execute("CREATE TRIGGER boese BEFORE DELETE ON family BEGIN SELECT 1; END")
+    connection.commit()
+    connection.close()
+    bad_zip = make_zip(tmp_path / "alt.zip", {"stammbaum.db": old_db.read_bytes()})
+
+    def no_migration(_url):
+        raise AssertionError("Migration lief auf einer Sicherung mit Trigger")
+
+    monkeypatch.setattr(restore, "upgrade_to_head", no_migration)
+
+    with pytest.raises(DomainError, match="unerwartete") as excinfo:
+        restore_now(client, tree_paths, bad_zip)
+
+    assert code_of(excinfo) == "invalid_backup"
+    assert names(client) == ["Karl", "Hedwig"]
+    assert leftovers(tree_paths) == []
+
+
+@pytest.mark.parametrize(
+    "value_column",
+    [
+        "value TEXT NOT NULL",  # anderer Typ
+        "value JSON NOT NULL DEFAULT (regexp('a', 'a'))",  # Schema-Code im Default
+    ],
+    ids=["Typ", "Default"],
+)
+def test_same_column_names_with_other_definition_are_refused(
+    client, tree_paths, karl_backup, tmp_path, value_column
+):
+    # Gleiche Spaltennamen reichen nicht: Typ und Default müssen auch stimmen.
+    bad_db = tmp_path / "boese.db"
+    with zipfile.ZipFile(karl_backup) as archive:
+        bad_db.write_bytes(archive.read("stammbaum.db"))
+    connection = sqlite3.connect(bad_db)
+    connection.execute("DROP TABLE setting")
+    connection.execute(
+        f'CREATE TABLE setting ("key" VARCHAR(100) NOT NULL, {value_column}, PRIMARY KEY ("key"))'
+    )
+    connection.commit()
+    connection.close()
+    bad_zip = make_zip(tmp_path / "boese.zip", {"stammbaum.db": bad_db.read_bytes()})
+
+    with pytest.raises(DomainError, match="unerwartete") as excinfo:
+        restore_now(client, tree_paths, bad_zip)
+
+    assert code_of(excinfo) == "invalid_backup"
+    assert names(client) == ["Karl", "Hedwig"]
+    assert leftovers(tree_paths) == []
+
+
+def test_engine_does_not_trust_the_schema(tmp_path):
+    # Schema-Code (Trigger, Views, Defaults) darf keine Python-Funktionen wie regexp() aufrufen.
+    engine = make_engine(f"sqlite:///{(tmp_path / 'x.db').as_posix()}")
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("PRAGMA trusted_schema").scalar() == 0
+    engine.dispose()

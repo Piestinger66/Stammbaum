@@ -32,6 +32,9 @@ MEDIA_NAME = re.compile(
     r"^(?:\d+-[0-9a-f]{8}(?:\.thumb\.jpg|\.(?:jpg|png|webp))|bg\d+-[0-9a-f]{8}\.(?:jpg|png|webp))$"
 )
 REQUIRED_TABLES = {"person", "family", "alembic_version"}
+UNEXPECTED_STRUCTURE = (
+    "Die Sicherung enthält eine unerwartete Datenbank-Struktur und wird nicht verwendet."
+)
 
 
 def _is_unsafe(name: str) -> bool:
@@ -69,6 +72,11 @@ def _check_database(db_path: Path) -> None:
                 row[0]
                 for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
+            # Das eigene Schema hat weder Trigger noch Views. Ablehnen schon HIER, vor der
+            # Migration: Deren DELETE/UPDATE würde präparierte Trigger sonst auslösen (F6).
+            foreign_code = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view') LIMIT 1"
+            ).fetchone()
         finally:
             connection.close()
     except sqlite3.Error as exc:
@@ -77,6 +85,8 @@ def _check_database(db_path: Path) -> None:
         ) from exc
     if not REQUIRED_TABLES <= tables:
         raise DomainError("invalid_backup", "Die Sicherung enthält keine Stammbaum-Datenbank.")
+    if foreign_code:
+        raise DomainError("invalid_backup", UNEXPECTED_STRUCTURE)
 
 
 def prepare_restore(zip_path: Path, work_dir: Path) -> Path:
@@ -125,14 +135,16 @@ def _check_revision(db_path: Path) -> None:
 
 
 def _schema(connection: sqlite3.Connection) -> tuple[set[tuple[str, str, str]], dict[str, set]]:
-    """Alle Schema-Objekte (Art, Name, Tabelle) und die Spaltennamen jeder Tabelle."""
+    """Alle Schema-Objekte (Art, Name, Tabelle) und die Spalten jeder Tabelle mit Name, Typ,
+    NOT NULL, Default, Primärschlüssel und „hidden“ (berechnete Spalten) – gleiche Namen allein
+    reichen nicht, ein Default könnte sonst eigenen Code mitbringen."""
     objects = set(
         connection.execute(
             "SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
         ).fetchall()
     )
     columns = {
-        name: {row[1] for row in connection.execute(f'PRAGMA table_info("{name}")')}
+        name: {row[1:] for row in connection.execute(f'PRAGMA table_xinfo("{name}")')}
         for kind, name, _ in objects
         if kind == "table"
     }
@@ -154,10 +166,7 @@ def _check_schema(db_path: Path, engine: Engine) -> None:
         backup.close()
         live.close()
     if actual != expected:
-        raise DomainError(
-            "invalid_backup",
-            "Die Sicherung enthält eine unerwartete Datenbank-Struktur und wird nicht verwendet.",
-        )
+        raise DomainError("invalid_backup", UNEXPECTED_STRUCTURE)
 
 
 def _copy_into_live_database(source: Path, engine: Engine) -> None:
