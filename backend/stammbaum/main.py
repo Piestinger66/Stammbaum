@@ -31,9 +31,11 @@ def create_app(
     save_dialog: SaveDialog | None = None,
     set_window_title: Callable[[str], None] | None = None,
     open_dialog: OpenDialog | None = None,
+    session_token: str | None = None,
 ) -> FastAPI:
     """settings: Wurzel-Datenordner. save_dialog/open_dialog: native Dialoge, set_window_title:
-    Fenstertitel setzen – beides nur im pywebview-Fenster (window.py)."""
+    Fenstertitel setzen – beides nur im pywebview-Fenster (window.py). session_token: Geheimnis
+    vorgeben (window.py braucht es schon beim Anlegen des Fensters), sonst ein neues."""
     settings = settings or load_settings()
 
     def on_open(tree: TreeInfo) -> None:
@@ -49,7 +51,7 @@ def create_app(
     app.state.picks = PickStore()  # im Dialog gewählte Dateien (Plan 14)
     # Geheimnis dieses Serverstarts (Plan 15). Wer es kennt, holt sich über /api/session das
     # Sitzungs-Cookie; Start-Code (window.py, __main__.py) reicht es weiter.
-    app.state.session_token = new_session_token()
+    app.state.session_token = session_token or new_session_token()
 
     # Schutz gegen fremde Webseiten und Prozesse (siehe security.py). Die zuletzt hinzugefügte
     # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF), zuletzt

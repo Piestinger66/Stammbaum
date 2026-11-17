@@ -90,12 +90,17 @@ def is_valid_token(candidate: str | None, token: str) -> bool:
     )
 
 
+def session_url(port: int, token: str) -> str:
+    """Anmelde-Adresse: öffnet das Programmfenster beim Start bzw. steht in sitzung.url."""
+    return f"http://127.0.0.1:{port}{SESSION_PATH}?token={token}"
+
+
 def write_session_url(data_dir: Path, port: int, token: str) -> Path:
     """Anmelde-Adresse für Entwicklung/Vorschau ohne Programmfenster (Plan 15). Liegt im
     Datenordner, den nur das eigene Windows-Konto lesen kann – genau die Schutzgrenze."""
     data_dir.mkdir(parents=True, exist_ok=True)
     path = data_dir / SESSION_FILE
-    path.write_text(f"http://127.0.0.1:{port}{SESSION_PATH}?token={token}\n", encoding="utf-8")
+    path.write_text(session_url(port, token) + "\n", encoding="utf-8")
     return path
 
 

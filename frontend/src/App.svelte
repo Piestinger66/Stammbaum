@@ -105,6 +105,9 @@
   }
 
   let loading = $state(true);
+  // Erst nach erfolgreichem Laden darf „Noch keine Personen“ erscheinen – sonst sähe z. B. eine
+  // fehlende Sitzung (Plan 15) wie ein leerer, verlorener Baum aus.
+  let treeLoaded = $state(false);
   let treeView = $state<ReturnType<typeof TreeView>>();
 
   // --- Farben (global je Darstellung, im Backend gespeichert) --------------------------
@@ -484,6 +487,7 @@
   async function reload(select?: number | null) {
     try {
       tree = await api.getTree();
+      treeLoaded = true;
       // Gelöschte Personen o. Ä. aus dem Klapp-Zustand entfernen.
       const pruned = prune(collapse, tree);
       if (JSON.stringify(pruned) !== JSON.stringify(collapse)) setCollapse(pruned);
@@ -681,7 +685,7 @@
       />
       {#if loading}
         <p class="hint">{L.loading}</p>
-      {:else if tree.persons.length === 0 && selection === null}
+      {:else if treeLoaded && tree.persons.length === 0 && selection === null}
         <p class="hint">{L.emptyTree}</p>
       {/if}
     </section>

@@ -3,7 +3,7 @@
 import pytest
 from apiclient import anonymous_client
 
-from stammbaum.security import APP_HEADER, SESSION_COOKIE, write_session_url
+from stammbaum.security import APP_HEADER, SESSION_COOKIE, session_url, write_session_url
 
 
 def test_foreign_host_is_rejected(client):
@@ -130,3 +130,19 @@ def test_session_url_is_written_to_the_data_dir(tmp_path):
     assert path.read_text(encoding="utf-8") == (
         "http://127.0.0.1:8123/api/session?token=abc_DEF-1\n"
     )
+
+
+def test_start_code_can_choose_the_secret(settings):
+    # Das Fenster wird VOR der App angelegt (Dialoge brauchen es) und braucht die Adresse samt
+    # Geheimnis schon dann – window.py erzeugt es deshalb selbst und reicht es durch.
+    from stammbaum.main import create_app
+
+    app = create_app(settings, session_token="vom-fenster")
+    try:
+        assert app.state.session_token == "vom-fenster"
+    finally:
+        app.state.trees.close()
+
+
+def test_session_url():
+    assert session_url(4711, "t0k") == "http://127.0.0.1:4711/api/session?token=t0k"

@@ -25,6 +25,7 @@ import uvicorn
 from stammbaum.config import HOST, ICON_PATH, load_settings
 from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
 from stammbaum.main import create_app
+from stammbaum.security import new_session_token, session_url
 
 
 def free_port() -> int:
@@ -146,13 +147,17 @@ def run_window() -> None:
         sys.exit("pywebview fehlt. Start mit: uv run --extra fenster stammbaum-fenster")
 
     port = free_port()
+    # Sitzungsgeheimnis (Plan 15): Das Fenster öffnet die Anmelde-Adresse, bekommt dort das
+    # Cookie und wird auf die Oberfläche umgeleitet. Nur dieses Fenster kennt das Geheimnis.
+    token = new_session_token()
     window = webview.create_window(
-        "Stammbaum", f"http://{HOST}:{port}/", width=1400, height=900, min_size=(800, 500)
+        "Stammbaum", session_url(port, token), width=1400, height=900, min_size=(800, 500)
     )
     app = create_app(
         save_dialog=make_save_dialog(window),
         open_dialog=make_open_dialog(window),
         set_window_title=title_setter(window),
+        session_token=token,
     )
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
