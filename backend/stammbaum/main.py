@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -13,7 +13,15 @@ from stammbaum.api.files import OpenDialog, SaveDialog
 from stammbaum.config import ICON_PATH, Settings, load_settings
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.picks import PickStore
-from stammbaum.security import LOCAL_HOSTS, LocalOriginMiddleware
+from stammbaum.security import (
+    LOCAL_HOSTS,
+    SESSION_COOKIE,
+    SESSION_PATH,
+    LocalOriginMiddleware,
+    SessionMiddleware,
+    is_valid_token,
+    new_session_token,
+)
 from stammbaum.trees import TreeInfo
 from stammbaum.workspace import TreeManager
 
@@ -39,9 +47,14 @@ def create_app(
     app.state.save_dialog = save_dialog
     app.state.open_dialog = open_dialog
     app.state.picks = PickStore()  # im Dialog gewählte Dateien (Plan 14)
+    # Geheimnis dieses Serverstarts (Plan 15). Wer es kennt, holt sich über /api/session das
+    # Sitzungs-Cookie; Start-Code (window.py, __main__.py) reicht es weiter.
+    app.state.session_token = new_session_token()
 
-    # Schutz gegen fremde Webseiten (siehe security.py). Die zuletzt hinzugefügte
-    # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF).
+    # Schutz gegen fremde Webseiten und Prozesse (siehe security.py). Die zuletzt hinzugefügte
+    # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF), zuletzt
+    # die Sitzung.
+    app.add_middleware(SessionMiddleware, token=app.state.session_token)
     app.add_middleware(LocalOriginMiddleware)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
@@ -64,6 +77,27 @@ def create_app(
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get(SESSION_PATH, include_in_schema=False)
+    def session(token: str = "") -> Response:
+        """Tauscht das Geheimnis gegen ein Sitzungs-Cookie und leitet auf die Oberfläche um –
+        danach steht das Geheimnis nicht mehr in der Adresszeile."""
+        if not is_valid_token(token, app.state.session_token):
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "detail": {
+                        "code": "invalid_session_token",
+                        "message": "Ungültige Anmelde-Adresse – bitte Stammbaum neu starten.",
+                    }
+                },
+            )
+        response = RedirectResponse("/", status_code=303)
+        # Ohne max_age/expires: Das Cookie gilt nur, solange Fenster bzw. Browser offen sind.
+        response.set_cookie(
+            SESSION_COOKIE, app.state.session_token, httponly=True, samesite="strict", path="/"
+        )
+        return response
 
     app.include_router(persons.router)
     app.include_router(photos.router)

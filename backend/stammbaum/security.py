@@ -13,12 +13,26 @@ auslösen.
   Security F2): Deren Origin ist „lokal“. Abwehr: Ändernde Anfragen müssen den Header
   X-Stammbaum: 1 tragen. Einen eigenen Header darf eine fremde Origin nur nach einem
   CORS-Preflight setzen, und den erlaubt dieser Server nie (keine CORS-Middleware).
+- Andere lokale Prozesse, auch unter einem anderen Windows-Konto (Security F1/F7, Plan 15):
+  Sie erreichen 127.0.0.1 direkt, ohne Browser. Abwehr: ein Geheimnis je Serverstart. Nur wer
+  es kennt (das Programmfenster bzw. wer den Datenordner lesen darf), bekommt über
+  /api/session ein Sitzungs-Cookie; jede andere /api-Anfrage ohne dieses Cookie → 401
+  (SessionMiddleware).
 """
 
+import secrets
+from http.cookies import CookieError, SimpleCookie
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+SESSION_COOKIE = "stammbaum_sitzung"
+SESSION_PATH = "/api/session"
+SESSION_FILE = "sitzung.url"
+# Ohne Sitzung erreichbar: die Anmeldung selbst und der Lebenszeichen-Check (keine Daten).
+OPEN_API_PATHS = {SESSION_PATH, "/api/health"}
 
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -62,4 +76,64 @@ class LocalOriginMiddleware:
             if response is not None:
                 await response(scope, receive, send)
                 return
+        await self.app(scope, receive, send)
+
+
+def new_session_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def is_valid_token(candidate: str | None, token: str) -> bool:
+    """Vergleich in konstanter Zeit – die Antwortzeit verrät nichts über das Geheimnis."""
+    return candidate is not None and secrets.compare_digest(
+        candidate.encode("utf-8", "replace"), token.encode("utf-8")
+    )
+
+
+def write_session_url(data_dir: Path, port: int, token: str) -> Path:
+    """Anmelde-Adresse für Entwicklung/Vorschau ohne Programmfenster (Plan 15). Liegt im
+    Datenordner, den nur das eigene Windows-Konto lesen kann – genau die Schutzgrenze."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path = data_dir / SESSION_FILE
+    path.write_text(f"http://127.0.0.1:{port}{SESSION_PATH}?token={token}\n", encoding="utf-8")
+    return path
+
+
+def _session_cookie(headers: dict[bytes, bytes]) -> str | None:
+    raw = headers.get(b"cookie")
+    if raw is None:
+        return None
+    try:
+        morsel = SimpleCookie(raw.decode("latin-1")).get(SESSION_COOKIE)
+    except CookieError:
+        return None
+    return None if morsel is None else morsel.value
+
+
+class SessionMiddleware:
+    """Verlangt für /api-Anfragen das Sitzungs-Cookie (außer OPEN_API_PATHS). Das statische
+    Frontend bleibt offen – es enthält keine Daten."""
+
+    def __init__(self, app: ASGIApp, token: str) -> None:
+        self.app = app
+        self.token = token
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        if (
+            (path == "/api" or path.startswith("/api/"))
+            and path not in OPEN_API_PATHS
+            and not is_valid_token(_session_cookie(dict(scope["headers"])), self.token)
+        ):
+            response = JSONResponse(
+                status_code=401,
+                content={
+                    "detail": {
+                        "code": "no_session",
+                        "message": "Keine gültige Sitzung – bitte Stammbaum neu starten.",
+                    }
+                },
+            )
+            await response(scope, receive, send)
+            return
         await self.app(scope, receive, send)

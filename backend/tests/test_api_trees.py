@@ -80,7 +80,7 @@ def test_rename_rejects_name_of_other_tree(client):
 
 
 def test_rename_open_tree_updates_window_title(tmp_path):
-    from fastapi.testclient import TestClient
+    from apiclient import api_client
 
     from stammbaum.config import Settings
     from stammbaum.main import create_app
@@ -88,9 +88,7 @@ def test_rename_open_tree_updates_window_title(tmp_path):
     titles = []
     app = create_app(Settings(data_dir=tmp_path), set_window_title=titles.append)
     try:
-        with TestClient(
-            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
-        ) as client:
+        with api_client(app) as client:
             tree = client.get("/api/trees").json()[0]
             client.put(f"/api/trees/{tree['id']}", json={"name": "Meine Familie"})
             other = client.post("/api/trees", json={"name": "Anderer"}).json()

@@ -1,8 +1,9 @@
 """Schutz der lokalen API gegen Zugriffe fremder Webseiten (DNS-Rebinding, CSRF)."""
 
 import pytest
+from apiclient import anonymous_client
 
-from stammbaum.security import APP_HEADER
+from stammbaum.security import APP_HEADER, SESSION_COOKIE, write_session_url
 
 
 def test_foreign_host_is_rejected(client):
@@ -67,3 +68,65 @@ def test_wrong_app_header_value_is_refused(client):
 def test_reading_needs_no_app_header(client):
     client.headers.pop(APP_HEADER)
     assert client.get("/api/persons").status_code == 200
+
+
+# --- F1/F7: Sitzungsgeheimnis (Plan 15) -----------------------------------------------
+# Ein fremder lokaler Prozess (auch unter anderem Windows-Konto) kennt Adresse und Header,
+# aber nicht das Geheimnis – das hat nur das Programmfenster bzw. wer den Datenordner lesen kann.
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_api_without_session_is_refused(client, method):
+    response = anonymous_client(client.app).request(method, "/api/persons", json={})
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "no_session"
+
+
+def test_wrong_session_cookie_is_refused(client):
+    stranger = anonymous_client(client.app)
+    stranger.cookies.set(SESSION_COOKIE, "geraten")
+    assert stranger.get("/api/persons").status_code == 401
+
+
+def test_health_needs_no_session(client):
+    assert anonymous_client(client.app).get("/api/health").status_code == 200
+
+
+def test_session_with_wrong_token_sets_no_cookie(client):
+    stranger = anonymous_client(client.app)
+    response = stranger.get("/api/session?token=geraten", follow_redirects=False)
+    assert response.status_code == 401
+    assert "set-cookie" not in response.headers
+    assert stranger.get("/api/persons").status_code == 401
+
+
+def test_session_sets_strict_cookie_and_redirects(client):
+    window = anonymous_client(client.app)
+    token = client.app.state.session_token
+    response = window.get(f"/api/session?token={token}", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    cookie = response.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie and "path=/" in cookie
+    assert "expires" not in cookie and "max-age" not in cookie  # nur für diese Sitzung
+    assert window.get("/api/persons").status_code == 200
+
+
+def test_every_app_gets_its_own_secret(settings):
+    from stammbaum.main import create_app
+
+    first, second = create_app(settings), create_app(settings)
+    try:
+        assert len(first.state.session_token) >= 40
+        assert first.state.session_token != second.state.session_token
+    finally:
+        first.state.trees.close()
+        second.state.trees.close()
+
+
+def test_session_url_is_written_to_the_data_dir(tmp_path):
+    path = write_session_url(tmp_path, 8123, "abc_DEF-1")
+    assert path == tmp_path / "sitzung.url"
+    assert path.read_text(encoding="utf-8") == (
+        "http://127.0.0.1:8123/api/session?token=abc_DEF-1\n"
+    )

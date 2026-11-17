@@ -1,7 +1,7 @@
 """Datei öffnen über einen nativen Dialog (Wunschliste 7, nur im pywebview-Fenster)."""
 
 import pytest
-from fastapi.testclient import TestClient
+from apiclient import api_client
 
 from stammbaum.api.files import GEDCOM_TYPES, ZIP_TYPES
 from stammbaum.main import create_app
@@ -32,7 +32,7 @@ def make_client(settings):
         dialog = FakeOpenDialog(chosen)
         app = create_app(settings, open_dialog=dialog)
         apps.append(app)
-        client = TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"})
+        client = api_client(app)
         client.dialog = dialog
         return client
 

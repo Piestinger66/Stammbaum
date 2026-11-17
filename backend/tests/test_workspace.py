@@ -56,9 +56,9 @@ def test_manager_moves_legacy_layout_first(settings):
 
 def test_switch_writes_only_into_the_open_tree(settings):
     app = create_app(settings)
-    from fastapi.testclient import TestClient
+    from apiclient import api_client
 
-    with TestClient(app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}) as client:
+    with api_client(app) as client:
         first = app.state.trees.current
         second = create_tree(settings, "Zweiter")
 
@@ -122,12 +122,10 @@ def test_create_app_sets_window_title(tmp_path):
 
 def test_photos_land_in_open_tree(settings):
     app = create_app(settings)
-    from fastapi.testclient import TestClient
+    from apiclient import api_client
 
     try:
-        with TestClient(
-            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
-        ) as client:
+        with api_client(app) as client:
             second = create_tree(settings, "Zweiter")
             app.state.trees.switch(second.id)
             assert app.state.trees.current.paths.photo_dir == TreePaths(second.path).photo_dir
@@ -146,14 +144,12 @@ def _locked(src, dst):
 
 
 def test_rename_open_tree_moves_folder_and_keeps_data(settings):
-    from fastapi.testclient import TestClient
+    from apiclient import api_client
 
     titles = []
     app = create_app(settings, set_window_title=titles.append)
     try:
-        with TestClient(
-            app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
-        ) as client:
+        with api_client(app) as client:
             old = app.state.trees.current
             client.post("/api/persons", json={"given_names": "Erster", "surname": "A"})
 

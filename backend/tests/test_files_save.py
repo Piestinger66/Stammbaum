@@ -3,7 +3,7 @@
 import zipfile
 
 import pytest
-from fastapi.testclient import TestClient
+from apiclient import api_client
 
 from stammbaum.main import create_app
 
@@ -26,9 +26,7 @@ def window_client(settings, tmp_path):
     dialog = FakeDialog(tmp_path / "ziel" / "datei")
     (tmp_path / "ziel").mkdir()
     app = create_app(settings, save_dialog=dialog)
-    with TestClient(
-        app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
-    ) as test_client:
+    with api_client(app) as test_client:
         test_client.dialog = dialog
         yield test_client
     app.state.trees.close()

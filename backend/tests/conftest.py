@@ -1,5 +1,5 @@
 import pytest
-from fastapi.testclient import TestClient
+from apiclient import api_client
 from sqlalchemy.orm import Session
 
 from stammbaum.config import Settings, TreePaths
@@ -26,9 +26,7 @@ def tree_paths(settings):
 def client(settings):
     app = create_app(settings)
     # base_url mit 127.0.0.1: Der Server akzeptiert nur lokale Host-Angaben.
-    with TestClient(
-        app, base_url="http://127.0.0.1:8000", headers={"X-Stammbaum": "1"}
-    ) as test_client:
+    with api_client(app) as test_client:
         yield test_client
     app.state.trees.close()
 
