@@ -205,15 +205,30 @@ _HTML_TAG = re.compile(
 )
 
 
+def _tags_end(text: str) -> int:
+    """Ende des Bereichs, in dem Tags stehen können: bis einschließlich zum letzten „>“.
+
+    Alle Tag-Muster enden auf „>“, dahinter passt also nichts. Würden sie trotzdem dort suchen,
+    liefe [^>]* von jedem „<“ bis ans Textende – bei „<b<b<b…“ ohne „>“ quadratische Laufzeit
+    (eine präparierte GEDCOM-Notiz könnte den Import so stundenlang blockieren)."""
+    return text.rfind(">") + 1
+
+
+def _sub_tags(pattern: str, repl: str, text: str, flags: int = 0) -> str:
+    """re.sub für Tag-Muster, nur bis _tags_end – gleiches Ergebnis, aber lineare Laufzeit."""
+    end = _tags_end(text)
+    return re.sub(pattern, repl, text[:end], flags=flags) + text[end:]
+
+
 def _html_to_text(text: str) -> str:
     """HTML-Notiz → lesbarer Text: Absätze und Zeilenumbrüche bleiben, Tags und &nbsp; nicht."""
-    if not _HTML_TAG.search(text):
+    if not _HTML_TAG.search(text, 0, _tags_end(text)):
         return text
     text = text.replace("\n", " ")  # Zeilenumbrüche im Quelltext bedeuten in HTML nichts
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</(?:p|div|li|h[1-6])>|<(?:p|div|h[1-6])\b[^>]*>", "\n\n", text, flags=re.I)
-    text = re.sub(r"<li\b[^>]*>", "\n- ", text, flags=re.IGNORECASE)
-    text = html.unescape(re.sub(r"<[^>]+>", "", text)).replace("\xa0", " ")
+    text = _sub_tags(r"</(?:p|div|li|h[1-6])>|<(?:p|div|h[1-6])\b[^>]*>", "\n\n", text, re.I)
+    text = _sub_tags(r"<li\b[^>]*>", "\n- ", text, re.IGNORECASE)
+    text = html.unescape(_sub_tags(r"<[^>]+>", "", text)).replace("\xa0", " ")
     lines = [" ".join(line.split()) for line in text.split("\n")]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 

@@ -1,5 +1,7 @@
 """GEDCOM lesen, Schicht 2 (Plan 12, Schritt 4): Datensätze → Personen, Familien, Bericht."""
 
+import time
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -342,6 +344,23 @@ def test_html_notes_become_plain_text(session):
 def test_plain_notes_with_angle_brackets_stay_untouched(session):
     _, (p,), _ = run(session, "0 @I1@ INDI", "1 NOTE Alter <5 Jahre & >2 Monate")
     assert p.notes == "Alter <5 Jahre & >2 Monate"
+
+
+def test_notes_full_of_unclosed_tags_do_not_stall_the_import(session):
+    # Präparierte Notiz „<b<b<b…“ ohne „>“: Die Tag-Suche lief von jedem „<“ bis ans Textende
+    # (quadratisch – bei 10 MB stundenlang). Hier dauerte das früher rund eine Minute.
+    unclosed = "<b" * 200_000
+    start = time.perf_counter()
+    _, (p, q), _ = run(
+        session,
+        "0 @I1@ INDI",
+        f"1 NOTE {unclosed}",
+        "0 @I2@ INDI",
+        f"1 NOTE <p>fett</p>{unclosed}",
+    )
+    assert time.perf_counter() - start < 5
+    assert p.notes == unclosed
+    assert q.notes == f"fett\n\n{unclosed}"
 
 
 def test_notes_on_family_links_alias_and_associates(session):
