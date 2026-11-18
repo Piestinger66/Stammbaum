@@ -18,6 +18,10 @@ auslösen.
   es kennt (das Programmfenster bzw. wer den Datenordner lesen darf), bekommt über
   /api/session ein Sitzungs-Cookie; jede andere /api-Anfrage ohne dieses Cookie → 401
   (SessionMiddleware).
+- Cookies auf localhost sind nicht port-isoliert: Ein anderer lokaler Server bekommt das
+  Cookie mitgeschickt. Darum steht im Cookie nicht das Geheimnis, sondern eine eigene
+  zufällige Sitzungs-ID je Anmeldung (SessionStore). Mit ihr allein kann man keine weiteren
+  Sitzungen anlegen, und sie gilt nur bis zum Programmende.
 """
 
 import secrets
@@ -90,6 +94,25 @@ def is_valid_token(candidate: str | None, token: str) -> bool:
     )
 
 
+class SessionStore:
+    """Sitzungs-IDs dieses Serverstarts – nur im Arbeitsspeicher, nach Programmende wertlos."""
+
+    def __init__(self) -> None:
+        self._ids: set[str] = set()
+
+    def create(self) -> str:
+        session_id = new_session_token()
+        self._ids.add(session_id)
+        return session_id
+
+    def is_valid(self, candidate: str | None) -> bool:
+        # Jede ID in konstanter Zeit vergleichen statt per Mengen-Nachschlagen (Hash-Vergleich
+        # wäre zwar praktisch unbedenklich, so bleibt aber nichts zu erklären).
+        if candidate is None:
+            return False
+        return any(is_valid_token(candidate, known) for known in tuple(self._ids))
+
+
 def session_url(port: int, token: str) -> str:
     """Anmelde-Adresse: öffnet das Programmfenster beim Start bzw. steht in sitzung.url."""
     return f"http://127.0.0.1:{port}{SESSION_PATH}?token={token}"
@@ -119,16 +142,16 @@ class SessionMiddleware:
     """Verlangt für /api-Anfragen das Sitzungs-Cookie (außer OPEN_API_PATHS). Das statische
     Frontend bleibt offen – es enthält keine Daten."""
 
-    def __init__(self, app: ASGIApp, token: str) -> None:
+    def __init__(self, app: ASGIApp, sessions: SessionStore) -> None:
         self.app = app
-        self.token = token
+        self.sessions = sessions
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "") if scope["type"] == "http" else ""
         if (
             (path == "/api" or path.startswith("/api/"))
             and path not in OPEN_API_PATHS
-            and not is_valid_token(_session_cookie(dict(scope["headers"])), self.token)
+            and not self.sessions.is_valid(_session_cookie(dict(scope["headers"])))
         ):
             response = JSONResponse(
                 status_code=401,

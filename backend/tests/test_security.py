@@ -112,6 +112,45 @@ def test_session_sets_strict_cookie_and_redirects(client):
     assert window.get("/api/persons").status_code == 200
 
 
+def test_cookie_holds_a_session_id_not_the_secret(client):
+    # Cookies auf localhost sind nicht port-isoliert: Ein anderer lokaler Server bekäme das
+    # Cookie mitgeschickt. Darin darf deshalb nicht das Anmelde-Geheimnis selbst stehen.
+    window = anonymous_client(client.app)
+    token = client.app.state.session_token
+    window.get(f"/api/session?token={token}", follow_redirects=False)
+    session_id = window.cookies.get(SESSION_COOKIE)
+    assert session_id and session_id != token and len(session_id) >= 40
+
+
+def test_secret_as_cookie_is_refused(client):
+    stranger = anonymous_client(client.app)
+    stranger.cookies.set(SESSION_COOKIE, client.app.state.session_token)
+    assert stranger.get("/api/persons").status_code == 401
+
+
+def test_every_login_gets_its_own_session_id(client):
+    token = client.app.state.session_token
+    first, second = anonymous_client(client.app), anonymous_client(client.app)
+    first.get(f"/api/session?token={token}", follow_redirects=False)
+    second.get(f"/api/session?token={token}", follow_redirects=False)
+    assert first.cookies.get(SESSION_COOKIE) != second.cookies.get(SESSION_COOKIE)
+    assert first.get("/api/persons").status_code == 200
+    assert second.get("/api/persons").status_code == 200
+
+
+def test_session_ids_do_not_carry_over_to_another_app(client, settings):
+    from stammbaum.main import create_app
+
+    session_id = client.cookies.get(SESSION_COOKIE)
+    other = create_app(settings)
+    try:
+        stranger = anonymous_client(other)
+        stranger.cookies.set(SESSION_COOKIE, session_id)
+        assert stranger.get("/api/persons").status_code == 401
+    finally:
+        other.state.trees.close()
+
+
 def test_every_app_gets_its_own_secret(settings):
     from stammbaum.main import create_app
 

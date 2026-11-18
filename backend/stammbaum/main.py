@@ -19,6 +19,7 @@ from stammbaum.security import (
     SESSION_PATH,
     LocalOriginMiddleware,
     SessionMiddleware,
+    SessionStore,
     is_valid_token,
     new_session_token,
 )
@@ -52,11 +53,13 @@ def create_app(
     # Geheimnis dieses Serverstarts (Plan 15). Wer es kennt, holt sich über /api/session das
     # Sitzungs-Cookie; Start-Code (window.py, __main__.py) reicht es weiter.
     app.state.session_token = session_token or new_session_token()
+    # Jede Anmeldung bekommt eine eigene Sitzungs-ID fürs Cookie – nicht das Geheimnis selbst.
+    app.state.sessions = SessionStore()
 
     # Schutz gegen fremde Webseiten und Prozesse (siehe security.py). Die zuletzt hinzugefügte
     # Middleware läuft zuerst: erst Host prüfen (DNS-Rebinding), dann Origin (CSRF), zuletzt
     # die Sitzung.
-    app.add_middleware(SessionMiddleware, token=app.state.session_token)
+    app.add_middleware(SessionMiddleware, sessions=app.state.sessions)
     app.add_middleware(LocalOriginMiddleware)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
@@ -97,7 +100,7 @@ def create_app(
         response = RedirectResponse("/", status_code=303)
         # Ohne max_age/expires: Das Cookie gilt nur, solange Fenster bzw. Browser offen sind.
         response.set_cookie(
-            SESSION_COOKIE, app.state.session_token, httponly=True, samesite="strict", path="/"
+            SESSION_COOKIE, app.state.sessions.create(), httponly=True, samesite="strict", path="/"
         )
         return response
 

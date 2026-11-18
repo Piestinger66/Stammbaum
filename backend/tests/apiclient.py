@@ -16,5 +16,5 @@ def anonymous_client(app: FastAPI) -> TestClient:
 def api_client(app: FastAPI) -> TestClient:
     """Angemeldeter Client – wie das Programmfenster nach /api/session."""
     client = anonymous_client(app)
-    client.cookies.set(SESSION_COOKIE, app.state.session_token)
+    client.cookies.set(SESSION_COOKIE, app.state.sessions.create())
     return client

@@ -16,7 +16,7 @@ Eine lokal laufende App zum Erfassen, Verwalten und Darstellen eines Familiensta
 |---|---|---|
 | Nutzer | Einzelnutzer, kein Login | Nur der Eigentümer arbeitet mit der App. Benutzerverwaltung wäre reiner Overhead. |
 | Netzwerk | Server bindet nur an `127.0.0.1` | Von anderen Geräten im Netz nicht erreichbar – Security by design ohne Zusatzaufwand. |
-| Lokaler Zugriff | Sitzungsgeheimnis je Programmstart (Cookie) + Pflicht-Header `X-Stammbaum` für Änderungen | Ohne Benutzer-Login: Andere lokale Prozesse und Windows-Konten bekommen ohne das Geheimnis nur 401; fremde Webseiten (auch andere localhost-Ports) scheitern an Origin-Prüfung und Header. Details: [Plan 15](plans/2026-11-17-plan15-sitzungsgeheimnis.md), `backend/stammbaum/security.py` (Security-Befunde F1, F2, F7). |
+| Lokaler Zugriff | Sitzungsgeheimnis je Programmstart, eingetauscht gegen eine eigene Sitzungs-ID im Cookie + Pflicht-Header `X-Stammbaum` für Änderungen | Ohne Benutzer-Login: Andere lokale Prozesse und Windows-Konten bekommen ohne das Geheimnis nur 401; fremde Webseiten (auch andere localhost-Ports) scheitern an Origin-Prüfung und Header. Details: [Plan 15](plans/2026-11-17-plan15-sitzungsgeheimnis.md), `backend/stammbaum/security.py` (Security-Befunde F1, F2, F7). |
 | Datenmenge | bis ca. 200 Personen | Erlaubt einfache SVG-Darstellung ohne Performance-Tricks. |
 | Bestandsdaten | keine (nur Notizen) | Eingabekomfort hat Vorrang vor Import. GEDCOM-Import erst in Phase 4. |
 | Lizenz | MIT | „Feel free to use it“ – auch für Forks, z. B. eine spätere VPS-Variante. |

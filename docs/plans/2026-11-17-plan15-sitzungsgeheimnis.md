@@ -31,6 +31,10 @@ erledigt (280bb38) und schützt nur gegen fremde Webseiten, nicht gegen lokale P
    (Proxy reicht `/api` durch, Cookie gilt dann für localhost).
    Bekanntes Restrisiko nur im Browser-Modus: Ein fremder Server auf einem anderen
    localhost-Port bekäme das Cookie mitgeschickt, wenn man ihn im selben Browser besucht.
+   **Härtung 2026-11-18:** Im Cookie steht nicht mehr das Geheimnis, sondern eine eigene
+   zufällige Sitzungs-ID je Anmeldung (`SessionStore` in security.py, nur im Arbeitsspeicher).
+   Ein mitgeschicktes Cookie erlaubt damit weiterhin API-Zugriff bis Programmende, aber keine
+   neuen Anmeldungen; das Geheimnis selbst wird nie als Cookie angenommen.
 5. **Tests:** gemeinsamer Helfer, der für einen `TestClient` einmal `/api/session` aufruft
    (TestClient behält Cookies); alle bisherigen `TestClient(...)`-Stellen nutzen ihn.
 
