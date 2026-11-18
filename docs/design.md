@@ -36,7 +36,13 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
 - Das interne Datenmodell orientiert sich an GEDCOM (Person + Familie), damit Import/Export
   später ohne Umbau möglich sind.
 - **Export im MVP** (Datensicherung, kein Lock-in): GEDCOM 5.5.1, weil am breitesten unterstützt.
-  7.0 folgt später.
+- **Export 7.0 und mit Fotos (Plan 16, 2026-11-18):** Wahl 5.5.1/7.0 und „Fotos mitgeben“ →
+  `.ged`, `.zip` (5.5.1 + `photos/`) oder `.gdz` (GEDZIP, `gedcom.ged` + `photos/`). Ein Exporter
+  mit Versions-Angabe (`services/gedcom_export.py`), Verpacken in `services/gedcom_package.py`.
+  7.0: `SEX X`, Fotos als OBJE-Datensätze mit Medientyp und offiziellem `CROP`, kein `CONC`,
+  `@` nur am Wertanfang verdoppelt. Ohne Fotos keine Foto-Verweise; Fotos anonymisierter Lebender
+  nie im Archiv; nur gültige Fotonamen aus dem Fotoordner. Standard im Panel bleibt 5.5.1 ohne
+  Fotos. Details: [Plan 16](plans/2026-11-18-plan16-gedcom7-export.md).
 - **Import (Plan 12, 2026-11-14):** GEDCOM 5.5/5.5.1 wird immer zu einem **neuen** Stammbaum
   (Zusammenführen mit einem bestehenden = Dubletten-Thema, später). Details und alle Abweichungen:
   [Plan 12](plans/2026-11-14-plan12-gedcom-import.md). Die Entscheidungen:
@@ -99,8 +105,8 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
     Anmerkungen), Rollen von Bezugspersonen, Umschriften (`TRAN`), Koordinaten, `PHRASE`,
     Uhrzeit, Gewissheit von Eltern-Verknüpfungen – landen als lesbare deutsche Zeilen in den
     Anmerkungen. **Wiederheirat** in *einer* GEDCOM-Familie wird in zwei Familien desselben
-    Paares geteilt (so führt die App sie selbst; Nutzerentscheidung). Export bleibt 5.5.1;
-    Export als 7.0 und GEDZIP (`.gdz`) später. Details: [Plan 13](plans/2026-11-14-plan13-gedcom7-import.md).
+    Paares geteilt (so führt die App sie selbst; Nutzerentscheidung). Export als 7.0 und GEDZIP
+    (`.gdz`) seit Plan 16. Details: [Plan 13](plans/2026-11-14-plan13-gedcom7-import.md).
   - **Getestet mit** (Stand 2026-11-15), siehe [Abschnitt 8](#gedcom-import-getestet-mit).
 - **Datenschutz-Filter (Plan 9, 2026-11-13):** Der GEDCOM-Export anonymisiert Lebende
   standardmäßig (auch die API ohne Parameter): Platzhalter „Lebend /Nachname/“ mit Geschlecht und
@@ -424,7 +430,8 @@ Stand 2026-11-15 (Plan 12, 13 und 14).
    Personendaten.
 2. **Rundreise:** Testfamilie (`seed/testfamilie.json`) → Export → Import → Vergleich aller Felder
    und Verknüpfungen – verlustfrei. Fotos eigens: Export + `photos/` als ZIP → Import → alle
-   Fotos mit demselben Bildausschnitt (`tests/test_gedcom_import_photos.py`).
+   Fotos mit demselben Bildausschnitt (`tests/test_gedcom_import_photos.py`). Seit Plan 16 beide
+   Rundreisen für 5.5.1 und 7.0, dazu über die API mit `.zip`/`.gdz` (`tests/test_gedcom_package.py`).
 3. **Öffentliche Prüfdateien** aus der Sammlung
    [findmypast/gedcom-samples](https://github.com/findmypast/gedcom-samples) auf GitHub. Die
    Sammlung nennt keine Lizenz, deshalb liegen die Dateien **nicht im Repo**, sondern nur lokal in

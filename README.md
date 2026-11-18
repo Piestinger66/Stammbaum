@@ -51,6 +51,11 @@ gelten Oberfläche, `/docs` und Fotos. Für den Vite-Server dieselbe Adresse mit
 `http://localhost:5173` statt `http://127.0.0.1:8000`. Ändernde Anfragen brauchen zusätzlich den
 Header `X-Stammbaum: 1` (setzt das Frontend selbst; für `curl` von Hand angeben).
 
+**GEDCOM-Export über die API** ([Plan 16](docs/plans/2026-11-18-plan16-gedcom7-export.md)):
+`GET /api/export/gedcom?version=5.5.1|7.0&photos=true|false&anonymize_living=true|false`. Ohne
+Angaben: 5.5.1, ohne Fotos, Lebende anonymisiert. Mit `photos=true` kommt ein Archiv (`.zip` bzw.
+`.gdz`); die Zahl der Fotos steht im Antwort-Header `X-Stammbaum-Fotos`.
+
     # Frontend (zweites Terminal)
     cd frontend
     npm install

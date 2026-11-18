@@ -31,7 +31,7 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 | **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild | [Darstellung und Farben](#darstellung-wechseln) |
 | ***Export und Sicherung*** | | |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
-| **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern, Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
+| **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern (5.5.1 oder 7.0, auf Wunsch mit Fotos), Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
 | **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
 | **Wiederherstellen …** | Sicherung zurückholen, alte Sicherungen löschen | [Wiederherstellen](#wiederherstellen-per-knopf) |
 
@@ -593,23 +593,53 @@ Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach 
 
 **GEDCOM** ist das gemeinsame Austauschformat fast aller Ahnenforschungs-Programme und -Portale
 (z. B. Ancestry, MyHeritage, FamilySearch, Gramps). **„GEDCOM exportieren …“** öffnet rechts ein
-Panel; **„Exportieren“** speichert alle Personen und Familien als Datei `stammbaum.ged` im Format
-GEDCOM 5.5.1. Im Browser landet sie im Download-Ordner, im Programmfenster fragt ein „Speichern
-unter“-Dialog nach dem Ort.
+Panel; **„Exportieren“** speichert alle Personen und Familien. Im Browser landet die Datei im
+Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
+
+### Format und Fotos
+
+Im Panel wählst du zwei Dinge:
+
+- **Format:** **5.5.1** lesen fast alle Programme und Portale – im Zweifel die richtige Wahl,
+  z. B. wenn du nicht weißt, womit Verwandte arbeiten. **7.0** ist der neue Standard (seit 2021)
+  und kennt mehr, wird aber noch nicht überall unterstützt.
+- **„Fotos mitgeben“:** Dann entsteht statt einer einzelnen Datei ein Archiv, das die
+  GEDCOM-Datei und die Fotos (je Person das Foto mit seinem Bildausschnitt) enthält.
+
+| Format | Fotos mitgeben | Ergebnis |
+|---|---|---|
+| 5.5.1 | aus | `stammbaum.ged` |
+| 5.5.1 | an | `stammbaum.zip` – darin `stammbaum.ged` und der Ordner `photos` |
+| 7.0 | aus | `stammbaum.ged` (im Format 7.0) |
+| 7.0 | an | `stammbaum.gdz` – ein **GEDZIP**, das Archivformat von GEDCOM 7.0 |
+
+Nach dem Export steht oben, wie viele Fotos mitgegeben wurden, z. B. „12 Fotos mitgegeben.“
+Personen ohne Foto und Fotos, deren Datei fehlt, werden einfach übergangen. Beim Öffnen des
+Panels ist immer 5.5.1 ohne Fotos eingestellt.
+
+**An Verwandte weitergeben:** 5.5.1 mit Fotos wählen und das ZIP schicken. Manche Programme lesen
+das ZIP direkt; sonst muss der Empfänger es erst entpacken und dann die `.ged` öffnen – die Fotos
+findet das Programm dann im Ordner `photos` daneben. Programme, die GEDCOM 7.0 können, öffnen das
+`.gdz` direkt.
+
+Ohne „Fotos mitgeben“ enthält die Datei **keine** Verweise auf Fotos – sie würden ohne die
+Bilddateien ins Leere zeigen.
+
+### Was im Export steht
 
 - Exportiert werden **immer alle** Personen und Familien, unabhängig von Ansicht und eingeklappten
   Zweigen.
-- **Nicht** enthalten sind alles, was nur diese App kennt: Ansichten, Kartenpositionen, Farben,
-  freie Texte, Hintergrundbilder und Fotos.
-- Grenzen des Formats: „divers“ kennt GEDCOM 5.5.1 nicht, es wird als „unbekannt“ exportiert.
+- **Nicht** enthalten ist alles, was nur diese App kennt: Ansichten, Kartenpositionen, Farben,
+  freie Texte und Hintergrundbilder.
+- „divers“ kennt nur GEDCOM 7.0. In 5.5.1 wird es als „unbekannt“ exportiert.
   Partnerschaften ohne Ehe haben dort kein Heirats- oder Scheidungsereignis; ihr **Ende** wird
   deshalb als allgemeines Ereignis „Trennung“ mit Datum geschrieben, das andere Programme
   anzeigen. Damit beim späteren Wiedereinlesen nichts verloren geht, schreibt die App für
   „divers“, für Partnerschaften, für deren Beginn und Ende und für „verstorben“ ohne Datum
   zusätzliche Kennzeichen in die Datei; andere Programme übergehen sie oder lesen „verstorben“
   richtig.
-- Sehr lange Anmerkungen werden – wie der Standard es verlangt – auf mehrere Zeilen verteilt;
-  andere Programme setzen sie wieder zusammen.
+- Sehr lange Anmerkungen werden bei 5.5.1 – wie der Standard es verlangt – auf mehrere Zeilen
+  verteilt; andere Programme setzen sie wieder zusammen. 7.0 kennt diese Grenze nicht mehr.
 - Den umgekehrten Weg beschreibt [GEDCOM importieren](#gedcom-importieren).
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
@@ -634,7 +664,8 @@ stimmen (Großeltern → Platzhalter → Enkel). Statt des Namens steht dort **�
 Nachnamen**. Vorname, Geburtsname, Titel, Geburt und Tod mit Orten, Beruf, Anmerkungen und Foto
 fallen weg; Geschlecht und Familienverbindungen (auch Adoption, Pflege) bleiben. Ist ein Partner
 einer Familie lebend, fehlen auch Heirats- und Scheidungsdatum und -ort – eine Ehe bleibt nur als
-„verheiratet“ erkennbar.
+„verheiratet“ erkennbar. Mit **„Fotos mitgeben“** kommt das Foto einer anonymisierten Person auch
+nicht ins Archiv.
 
 **Grenzen:** Nachname und Stellung im Baum können eine lebende Person trotzdem erkennbar machen
 („das einzige Kind von …“). Anonymisiert ist die Datei, nicht unauffindbar. Für Weitergabe an
@@ -695,8 +726,8 @@ Programm die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jewei
   App üblich); die Kinder stehen dann bei der ersten Ehe.
 
 Dateien aus dieser App selbst (über „GEDCOM exportieren“) kommen vollständig zurück – nur
-Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Fotos kommen nur mit, wenn die
-`.ged` zusammen mit dem Ordner `photos` des Stammbaums in einem ZIP liegt. Wurden beim Export Lebende
+Ansichten, Farben und Texte nicht, die stehen nicht in GEDCOM. Fotos kommen mit, wenn beim Export
+**„Fotos mitgeben“** angehakt war (`.zip` oder `.gdz`). Wurden beim Export Lebende
 [anonymisiert](#datenschutz-lebende-personen-anonymisieren), kommen sie auch nur als „Lebend“
 zurück. Zum Sichern und Zurückholen eines Stammbaums ist daher die Sicherung der richtige Weg.
 

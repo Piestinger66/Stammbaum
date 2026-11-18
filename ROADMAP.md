@@ -160,5 +160,5 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [ ] Quellenverwaltung (Herkunft jeder Angabe)
 - [ ] Orte als eigene Einträge (Koordinaten, Kirchengemeinde)
 - [ ] Rechercheaufgaben je Person
-- [ ] GEDCOM-7.0-Export (Wahlmöglichkeit neben 5.5.1; „divers“ ohne eigenes Kennzeichen), ggf. als GEDZIP mit Fotos
+- [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
 - [ ] KI-generierte Hintergrundbilder
