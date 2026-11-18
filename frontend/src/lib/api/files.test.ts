@@ -72,10 +72,11 @@ describe('exportGedcom (Datenschutz-Filter)', () => {
   }
 
   it('gibt die Wahl im Browser und im Fenster weiter', async () => {
+    const options = { anonymizeLiving: false, version: '7.0', photos: true } as const;
     for (const native of [false, true]) {
       const { deps, calls } = recordingDeps(native);
-      await exportGedcom(false, deps);
-      expect(calls).toEqual([{ kind: 'gedcom', options: { anonymizeLiving: false } }]);
+      await exportGedcom(options, deps);
+      expect(calls).toEqual([{ kind: 'gedcom', options }]);
     }
   });
 
@@ -88,7 +89,43 @@ describe('exportGedcom (Datenschutz-Filter)', () => {
   it('baut die Abfrage für den Download', () => {
     expect(gedcomQuery({ anonymizeLiving: false })).toBe('?anonymize_living=false');
     expect(gedcomQuery({ anonymizeLiving: true })).toBe('?anonymize_living=true');
+    expect(gedcomQuery({ anonymizeLiving: true, version: '7.0', photos: true })).toBe(
+      '?anonymize_living=true&version=7.0&photos=true',
+    );
     expect(gedcomQuery(undefined)).toBe('');
+  });
+});
+
+describe('Meldung mit Fotoanzahl (Plan 16)', () => {
+  function countingDeps(native: boolean, photos: number) {
+    const deps: FileDeps = {
+      nativeSaveDialog: async () => native,
+      nativeSave: async () => ({ saved: 'stammbaum.gdz', photos }),
+      download: async () => photos,
+    };
+    return deps;
+  }
+  const withPhotos = { anonymizeLiving: true, version: '7.0', photos: true } as const;
+
+  it('nennt im Browser die Zahl der Fotos', async () => {
+    expect(await exportGedcom(withPhotos, countingDeps(false, 12))).toBe(L.gedcomPhotoCount(12));
+  });
+
+  it('nennt im Fenster Dateiname und Fotos', async () => {
+    expect(await exportGedcom(withPhotos, countingDeps(true, 1))).toBe(
+      `${L.savedAs('stammbaum.gdz')} ${L.gedcomPhotoCount(1)}`,
+    );
+  });
+
+  it('schweigt über Fotos, wenn keine gewünscht waren', async () => {
+    const options = { anonymizeLiving: true, version: '7.0' } as const;
+    expect(await exportGedcom(options, countingDeps(false, 0))).toBeNull();
+    expect(await exportGedcom(options, countingDeps(true, 0))).toBe(L.savedAs('stammbaum.gdz'));
+  });
+
+  it('zählt richtig', () => {
+    expect(L.gedcomPhotoCount(1)).toBe('1 Foto mitgegeben.');
+    expect(L.gedcomPhotoCount(0)).toBe('0 Fotos mitgegeben.');
   });
 });
 

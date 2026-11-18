@@ -1,7 +1,7 @@
 # Plan 16: GEDCOM-7.0-Export und Export mit Fotos (ZIP/GEDZIP)
 
-Stand: 2026-11-18 · Tranchen A (Exporter 7.0) und B (Archive + API) fertig; C–D offen.
-API schon nutzbar (`version`, `photos`); die Oberfläche bietet die Schalter erst ab Tranche C.
+Stand: 2026-11-18 · Tranchen A, B und C (Oberfläche) fertig; Fenster-Test und D (Doku) offen.
+Oberfläche: Standard bleibt 5.5.1 ohne Fotos (wie bisher); Fotos nur auf Wunsch.
 Umsetzungsdetail B: GEDCOM-Antwort beim Speichern als eigene Klasse `GedcomSaveResult`
 (`photos` erscheint nicht bei Sicherung/Bild).
 

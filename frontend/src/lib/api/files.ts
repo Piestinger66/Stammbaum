@@ -7,13 +7,25 @@ import { imageFileName, type ImageFormat } from '../export/image';
 
 export type FileKind = 'gedcom' | 'backup';
 
-/** Nur für GEDCOM: Lebende anonymisieren (Plan 9). Fehlt die Angabe, anonymisiert das Backend. */
+export type GedcomVersion = '5.5.1' | '7.0';
+
+/** Nur für GEDCOM: Lebende anonymisieren (Plan 9). Fehlt die Angabe, anonymisiert das Backend.
+ *  Format und Fotos (Plan 16): mit Fotos wird daraus .zip (5.5.1) bzw. .gdz (7.0). */
 export interface SaveOptions {
   anonymizeLiving: boolean;
+  version?: GedcomVersion;
+  photos?: boolean;
 }
 
-export const gedcomQuery = (options: SaveOptions | undefined): string =>
-  options ? `?anonymize_living=${options.anonymizeLiving}` : '';
+export function gedcomQuery(options: SaveOptions | undefined): string {
+  if (!options) return '';
+  const query = new URLSearchParams({ anonymize_living: String(options.anonymizeLiving) });
+  if (options.version) query.set('version', options.version);
+  if (options.photos !== undefined) query.set('photos', String(options.photos));
+  return `?${query}`;
+}
+
+const PHOTO_COUNT_HEADER = 'X-Stammbaum-Fotos';
 
 export function filenameFromHeader(header: string | null): string | null {
   if (!header) return null;
@@ -35,7 +47,8 @@ const DOWNLOADS: Record<FileKind, { path: string; method: 'GET' | 'POST'; fallba
   backup: { path: '/backup', method: 'POST', fallback: 'stammbaum-sicherung.zip' },
 };
 
-async function download(kind: FileKind, options?: SaveOptions) {
+/** Lädt herunter; liefert beim GEDCOM-Export die Zahl der mitgegebenen Fotos (sonst null). */
+async function download(kind: FileKind, options?: SaveOptions): Promise<number | null> {
   const { path, method, fallback } = DOWNLOADS[kind];
   const response = await fetch(`/api${path}${gedcomQuery(options)}`, {
     method,
@@ -51,12 +64,17 @@ async function download(kind: FileKind, options?: SaveOptions) {
   link.download = name;
   link.click();
   URL.revokeObjectURL(url);
+  const photos = response.headers.get(PHOTO_COUNT_HEADER);
+  return photos === null ? null : Number(photos);
 }
 
 export interface FileDeps {
   nativeSaveDialog(): Promise<boolean>;
-  nativeSave(kind: FileKind, options?: SaveOptions): Promise<{ saved: string | null }>;
-  download(kind: FileKind, options?: SaveOptions): Promise<void>;
+  nativeSave(
+    kind: FileKind,
+    options?: SaveOptions,
+  ): Promise<{ saved: string | null; photos?: number }>;
+  download(kind: FileKind, options?: SaveOptions): Promise<number | null | void>;
 }
 
 // Die Umgebung ändert sich zur Laufzeit nicht → nur einmal fragen.
@@ -74,26 +92,45 @@ export const nativeOpenDialog = (): Promise<boolean> =>
 const browserDeps: FileDeps = {
   nativeSaveDialog: () => getCapabilities().then((c) => c.native_save_dialog),
   nativeSave: (kind, options) =>
-    request('POST', '/files/save', options ? { kind, anonymize_living: options.anonymizeLiving } : { kind }),
+    request(
+      'POST',
+      '/files/save',
+      // undefined-Felder lässt JSON weg – das Backend nimmt dann seine Standardwerte
+      options
+        ? {
+            kind,
+            anonymize_living: options.anonymizeLiving,
+            version: options.version,
+            photos: options.photos,
+          }
+        : { kind },
+    ),
   download,
 };
 
-/** Speichert Export/Sicherung. Liefert eine Meldung für den Nutzer oder null (nichts zu sagen). */
+/** Speichert Export/Sicherung. Liefert eine Meldung für den Nutzer oder null (nichts zu sagen).
+ *  Mit Fotos (Plan 16) nennt die Meldung, wie viele mitgegeben wurden. */
 export async function saveFile(
   kind: FileKind,
   deps: FileDeps = browserDeps,
   options?: SaveOptions,
 ): Promise<string | null> {
+  const photoNote = (count: number | null | void | undefined) =>
+    options?.photos && typeof count === 'number' ? L.gedcomPhotoCount(count) : null;
   if (!(await deps.nativeSaveDialog())) {
-    await deps.download(kind, options); // der Browser zeigt den Download selbst an
-    return null;
+    // Den Download zeigt der Browser selbst an – zu sagen bleibt nur die Fotoanzahl.
+    return photoNote(await deps.download(kind, options));
   }
-  const { saved } = await deps.nativeSave(kind, options);
-  return saved === null ? null : L.savedAs(saved); // null = im Dialog abgebrochen
+  const { saved, photos } = await deps.nativeSave(kind, options);
+  if (saved === null) return null; // im Dialog abgebrochen
+  const note = photoNote(photos);
+  return note ? `${L.savedAs(saved)} ${note}` : L.savedAs(saved);
 }
 
-export const exportGedcom = (anonymizeLiving = true, deps: FileDeps = browserDeps) =>
-  saveFile('gedcom', deps, { anonymizeLiving });
+export const exportGedcom = (
+  options: SaveOptions = { anonymizeLiving: true },
+  deps: FileDeps = browserDeps,
+) => saveFile('gedcom', deps, options);
 
 export const gedcomSummary = (): Promise<{ living: number; total: number }> =>
   request('GET', '/export/gedcom/summary');

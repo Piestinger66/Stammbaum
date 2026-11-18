@@ -55,7 +55,20 @@ export const L = {
   exportGedcom: 'GEDCOM exportieren …',
   gedcomTitle: 'GEDCOM exportieren',
   gedcomHint:
-    'Speichert den Stammbaum im Austauschformat GEDCOM 5.5.1 – für andere Ahnenprogramme oder Online-Plattformen.',
+    'Speichert den Stammbaum im Austauschformat GEDCOM – für andere Ahnenprogramme oder Online-Plattformen.',
+  // Plan 16: Format und Fotos
+  gedcomFormat: 'Format',
+  gedcomVersion551: '5.5.1 – von fast allen Programmen lesbar',
+  gedcomVersion70: '7.0 – aktueller Standard',
+  gedcomFormatHint:
+    '5.5.1 lesen fast alle Programme. 7.0 ist der neue Standard, aber noch nicht überall unterstützt.',
+  gedcomPhotos: 'Fotos mitgeben',
+  gedcomPhotosHint: (version: '5.5.1' | '7.0') =>
+    version === '7.0'
+      ? 'Ergibt eine GEDZIP-Datei (.gdz) mit GEDCOM-Datei und Fotos.'
+      : 'Ergibt ein ZIP-Archiv (.zip) mit GEDCOM-Datei und Ordner „photos“.',
+  gedcomPhotoCount: (count: number) =>
+    `${count} ${count === 1 ? 'Foto' : 'Fotos'} mitgegeben.`,
   gedcomAnonymize: 'Lebende Personen anonymisieren',
   gedcomLivingCount: (living: number, total: number) =>
     `${living} von ${total} ${total === 1 ? 'Person gilt' : 'Personen gelten'} als lebend.`,
