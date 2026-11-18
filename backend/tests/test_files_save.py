@@ -49,7 +49,7 @@ def test_save_gedcom_writes_to_chosen_path(window_client, make_person):
     response = window_client.post("/api/files/save", json={"kind": "gedcom"})
     assert response.status_code == 200
     target = window_client.dialog.target
-    assert response.json() == {"saved": target.name}
+    assert response.json() == {"saved": target.name, "photos": 0}
     assert window_client.dialog.suggested == ["stammbaum.ged"]
     content = target.read_text(encoding="utf-8")
     # Standard: Lebende anonymisiert (Karl hat keine Daten → gilt als lebend).
@@ -79,7 +79,7 @@ def test_save_backup_writes_zip_to_chosen_path(window_client, tree_paths):
 def test_save_cancelled_writes_nothing(window_client, tmp_path):
     window_client.dialog.target = None
     response = window_client.post("/api/files/save", json={"kind": "gedcom"})
-    assert response.json() == {"saved": None}
+    assert response.json() == {"saved": None, "photos": 0}
     assert list((tmp_path / "ziel").iterdir()) == []
 
 

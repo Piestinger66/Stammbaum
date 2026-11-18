@@ -1,6 +1,8 @@
 import re
 import shutil
+import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -8,13 +10,15 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.domain.living import is_living
 from stammbaum.services.backup import create_backup
 from stammbaum.services.families import list_families
-from stammbaum.services.gedcom_export import export_gedcom
+from stammbaum.services.gedcom_export import build_gedcom
+from stammbaum.services.gedcom_package import PackageKind, available_photos, write_package
 from stammbaum.services.persons import list_persons
 
 router = APIRouter(prefix="/api", tags=["Dateien"])
@@ -31,12 +35,50 @@ ZIP_TYPES = ("Sicherung (*.zip)", "Alle Dateien (*.*)")
 GEDCOM_TYPES = ("GEDCOM Datei (*.ged;*.gedcom;*.gdz;*.zip)", "Alle Dateien (*.*)")
 
 GEDCOM_NAME = "stammbaum.ged"
+# Plan 16: Mit Fotos wird ein Archiv daraus – ZIP für 5.5.1, GEDZIP für 7.0.
+PACKAGE_KIND: dict[str, PackageKind] = {"5.5.1": "zip", "7.0": "gdz"}
+PHOTO_COUNT_HEADER = "X-Stammbaum-Fotos"
+GedcomVersion = Literal["5.5.1", "7.0"]
 
 
-def _gedcom(session: SessionDep, anonymize_living: bool) -> str:
-    return export_gedcom(
-        list_persons(session), list_families(session), anonymize_living=anonymize_living
+@dataclass
+class _Export:
+    text: str
+    photos: list[str]
+    package: PackageKind | None  # None = reine .ged-Datei
+
+    @property
+    def filename(self) -> str:
+        return GEDCOM_NAME if self.package is None else f"stammbaum.{self.package}"
+
+
+def _gedcom(
+    request: Request,
+    session: SessionDep,
+    anonymize_living: bool,
+    version: GedcomVersion = "5.5.1",
+    photos: bool = False,
+) -> _Export:
+    persons = list_persons(session)
+    available = (
+        available_photos(persons, get_workspace(request).paths.photo_dir) if photos else None
     )
+    result = build_gedcom(
+        persons,
+        list_families(session),
+        version=version,
+        photos=available,
+        anonymize_living=anonymize_living,
+    )
+    return _Export(result.text, result.photos, PACKAGE_KIND[version] if photos else None)
+
+
+def _write(export: _Export, request: Request, target: Path) -> None:
+    if export.package is None:
+        target.write_bytes(export.text.encode("utf-8"))
+    else:
+        photo_dir = get_workspace(request).paths.photo_dir
+        write_package(target, export.text, export.photos, photo_dir, export.package)
 
 
 def _backup(request: Request) -> Path:
@@ -59,12 +101,36 @@ def gedcom_summary(session: SessionDep) -> GedcomSummary:
 
 
 @router.get("/export/gedcom")
-def export_gedcom_file(session: SessionDep, anonymize_living: bool = True) -> Response:
-    """GEDCOM-Datei. Sicherer Standard: Lebende werden anonymisiert, wenn nichts anderes gesagt."""
-    return Response(
-        content=_gedcom(session, anonymize_living),
-        media_type="text/plain; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{GEDCOM_NAME}"'},
+def export_gedcom_file(
+    request: Request,
+    session: SessionDep,
+    anonymize_living: bool = True,
+    version: GedcomVersion = "5.5.1",
+    photos: bool = False,
+) -> Response:
+    """GEDCOM-Datei, mit photos=true als Archiv samt Fotos (Plan 16). Sicherer Standard: Lebende
+    werden anonymisiert, wenn nichts anderes gesagt. Fotoanzahl im Header X-Stammbaum-Fotos."""
+    export = _gedcom(request, session, anonymize_living, version, photos)
+    headers = {PHOTO_COUNT_HEADER: str(len(export.photos))}
+    if export.package is None:
+        headers["Content-Disposition"] = f'attachment; filename="{export.filename}"'
+        return Response(
+            content=export.text, media_type="text/plain; charset=utf-8", headers=headers
+        )
+    # Archiv auf der Platte statt im Arbeitsspeicher (viele Fotos); nach dem Senden löschen.
+    with tempfile.NamedTemporaryFile(suffix=f".{export.package}", delete=False) as handle:
+        temp = Path(handle.name)
+    try:
+        _write(export, request, temp)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+    return FileResponse(
+        temp,
+        filename=export.filename,
+        media_type="application/zip",
+        headers=headers,
+        background=BackgroundTask(temp.unlink, missing_ok=True),
     )
 
 
@@ -162,15 +228,24 @@ class SaveRequest(BaseModel):
     # extra=forbid: Ein mitgeschickter Pfad o. Ä. wird abgelehnt, statt still ignoriert.
     model_config = ConfigDict(extra="forbid")
     kind: Literal["gedcom", "backup"]
-    anonymize_living: bool = True  # nur für GEDCOM; sicherer Standard wie beim Download
+    # Nur für GEDCOM: sicherer Standard wie beim Download; Format und Fotos (Plan 16).
+    anonymize_living: bool = True
+    version: GedcomVersion = "5.5.1"
+    photos: bool = False
 
 
 class SaveResult(BaseModel):
     saved: str | None  # Dateiname am gewählten Ort; None = im Dialog abgebrochen
 
 
+class GedcomSaveResult(SaveResult):
+    photos: int  # Anzahl mitgegebener Fotos (Plan 16)
+
+
 @router.post("/files/save")
-def save_file(body: SaveRequest, request: Request, session: SessionDep) -> SaveResult:
+def save_file(
+    body: SaveRequest, request: Request, session: SessionDep
+) -> GedcomSaveResult | SaveResult:
     """Speichert Export oder Sicherung an einen Ort, den der Nutzer im nativen Dialog wählt.
 
     Sicherheit: Der Zielpfad kommt ausschließlich aus dem Dialog, nie aus der Anfrage.
@@ -187,9 +262,13 @@ def save_file(body: SaveRequest, request: Request, session: SessionDep) -> SaveR
         )
 
     if body.kind == "gedcom":
-        target = dialog(GEDCOM_NAME)
+        export = _gedcom(request, session, body.anonymize_living, body.version, body.photos)
+        target = dialog(export.filename)
         if target is not None:
-            target.write_text(_gedcom(session, body.anonymize_living), encoding="utf-8")
+            _write(export, request, target)
+        return GedcomSaveResult(
+            saved=None if target is None else target.name, photos=len(export.photos)
+        )
     else:
         # Wie im Browser: Die Sicherung landet immer auch in data/backups.
         backup = _backup(request)
