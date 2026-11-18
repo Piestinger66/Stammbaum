@@ -2,6 +2,7 @@
 
 import time
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -797,16 +798,16 @@ def _snapshot(session: Session):
     return person_rows, family_rows
 
 
-def test_round_trip_of_test_family_is_lossless(tmp_path):
+@pytest.mark.parametrize("version", ["5.5.1", "7.0"])
+def test_round_trip_of_test_family_is_lossless(tmp_path, version):
     source = testfamily.build(tmp_path / "quelle")
     engine = make_engine(source.db_url)
     with Session(engine) as session:
         persons = list(session.scalars(select(Person).order_by(Person.id)))
+        # Ohne photos=… keine Foto-Verweise; Fotos: test_gedcom_import_photos.py (Rundreise mit ZIP)
+        text = export_gedcom(persons, list_families(session), version=version)
         for person in persons:
-            person.photo_path = (
-                None  # Fotos: siehe test_gedcom_import_photos.py (Rundreise mit ZIP)
-            )
-        text = export_gedcom(persons, list_families(session))
+            person.photo_path = None  # nur für den Vergleich – die Fotos fehlen ja im Ziel
         expected = _snapshot(session)
     engine.dispose()
 

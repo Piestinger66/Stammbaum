@@ -2,7 +2,7 @@ from datetime import date
 
 from stammbaum.db.models import Family, FamilyChild, Person
 from stammbaum.domain.fuzzy_date import FuzzyDate, PartialDate
-from stammbaum.services.gedcom_export import export_gedcom
+from stammbaum.services.gedcom_export import build_gedcom, export_gedcom
 
 
 def person(pid, given, surname, sex="U", **fields):
@@ -107,8 +107,12 @@ def test_long_continuation_line_is_wrapped_on_same_level():
     assert all(len(line) <= 255 for line in lines)
 
 
+PHOTO = "1-abcdef12.png"
+
+
 def test_photo_reference():
-    lines = export_gedcom([person(1, "A", "B", photo_path="1-abcdef12.png")], []).splitlines()
+    p = person(1, "A", "B", photo_path=PHOTO)
+    lines = export_gedcom([p], [], photos={PHOTO}).splitlines()
     assert block(lines, "0 @I1@ INDI")[-3:] == [
         "1 OBJE",
         "2 FILE photos/1-abcdef12.png",
@@ -116,9 +120,26 @@ def test_photo_reference():
     ]
 
 
+def test_without_photos_there_are_no_references():
+    # Plan 16, Entscheidung 2: Ohne mitgegebene Fotos zeigte ein Verweis ins Leere.
+    lines = export_gedcom([person(1, "A", "B", photo_path=PHOTO)], []).splitlines()
+    assert not any("OBJE" in line or "FILE" in line for line in lines)
+
+
+def test_missing_photo_file_is_skipped():
+    people = [
+        person(1, "A", "B", photo_path=PHOTO),
+        person(2, "C", "D", photo_path="2-00000000.jpg"),
+    ]
+    result = build_gedcom(people, [], photos={PHOTO})
+    assert result.photos == [PHOTO]
+    assert "photos/2-00000000.jpg" not in result.text
+
+
 def test_invalid_photo_path_is_not_exported():
-    lines = export_gedcom([person(1, "A", "B", photo_path="../x.jpg")], []).splitlines()
-    assert "1 OBJE" not in lines
+    bad = "../x.jpg"
+    result = build_gedcom([person(1, "A", "B", photo_path=bad)], [], photos={bad})
+    assert "OBJE" not in result.text and result.photos == []
 
 
 def test_multiline_note_and_at_sign():
@@ -241,7 +262,10 @@ YOUNG = FuzzyDate(date1=PartialDate(year=1990, month=5, day=4))
 
 
 def anonymized(persons, families=()):
-    return export_gedcom(persons, list(families), anonymize_living=True, today=TODAY).splitlines()
+    # Foto vorhanden – trotzdem darf es bei Lebenden nicht erscheinen (Plan 16, Entscheidung 3)
+    return export_gedcom(
+        persons, list(families), anonymize_living=True, today=TODAY, photos={PHOTO}
+    ).splitlines()
 
 
 def test_living_person_is_anonymized_but_keeps_links():
@@ -331,3 +355,112 @@ def test_family_of_deceased_keeps_details():
 def test_without_filter_living_persons_are_complete():
     lines = export_gedcom([person(1, "Lena", "Berger", birth_date=YOUNG)], []).splitlines()
     assert "1 NAME Lena /Berger/" in lines
+
+
+# --- GEDCOM 7.0 (Plan 16) ---------------------------------------------------------------------
+
+
+def export7(persons, families=(), **options):
+    return export_gedcom(persons, list(families), version="7.0", **options).splitlines()
+
+
+def test_header_7():
+    lines = export7([])
+    assert lines[:5] == ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 SOUR STAMMBAUM", "2 NAME Stammbaum"]
+    text = "\n".join(lines)
+    assert "CHAR" not in text and "FORM LINEAGE" not in text and "SUBM" not in text
+    assert lines[-1] == "0 TRLR"
+
+
+def test_person_record_7():
+    maria = person(1, "Maria", "Berger", "F", birth_name="Huber", title="Dr.")
+    assert block(export7([maria]), "0 @I1@ INDI") == [
+        "1 NAME Maria /Berger/",
+        "2 GIVN Maria",
+        "2 SURN Berger",
+        "2 NPFX Dr.",
+        "1 NAME Maria /Huber/",
+        "2 TYPE BIRTH",
+        "1 SEX F",
+    ]
+
+
+def test_diverse_is_official_in_7():
+    lines = block(export7([person(1, "Alex", "Berger", "X")]), "0 @I1@ INDI")
+    assert "1 SEX X" in lines
+    assert not any("_SB_SEX" in line for line in lines)
+
+
+def test_pedigree_is_upper_case_in_7():
+    family = Family(
+        id=1, partner1_id=None, partner2_id=None, kind="unknown",
+        children=[FamilyChild(child_id=1, relation="foster")],
+    )  # fmt: skip
+    lines = block(export7([person(1, "A", "B")], [family]), "0 @I1@ INDI")
+    assert lines[lines.index("1 FAMC @F1@") + 1] == "2 PEDI FOSTER"
+
+
+def test_long_lines_are_not_wrapped_in_7():
+    lines = export7([person(1, "A", "B", notes="x" * 600)])
+    assert "1 NOTE " + "x" * 600 in lines
+    assert not any(" CONC " in line for line in lines)
+
+
+def test_at_sign_is_doubled_only_at_the_start_in_7():
+    p = person(1, "A", "B", notes="Mail: a@b.de\n@Anfang")
+    lines = export7([p])
+    assert "1 NOTE Mail: a@b.de" in lines
+    assert "2 CONT @@Anfang" in lines
+
+
+def test_photo_is_a_media_record_with_crop_in_7():
+    p = person(
+        1, "A", "B", photo_path=PHOTO, photo_crop_left=10, photo_crop_top=20, photo_crop_size=30
+    )
+    result = build_gedcom([p], [], version="7.0", photos={PHOTO})
+    lines = result.text.splitlines()
+    assert block(lines, "0 @I1@ INDI")[-6:] == [
+        "1 OBJE @O1@",
+        "2 CROP",
+        "3 TOP 20",
+        "3 LEFT 10",
+        "3 HEIGHT 30",
+        "3 WIDTH 30",
+    ]
+    assert block(lines, "0 @O1@ OBJE") == ["1 FILE photos/1-abcdef12.png", "2 FORM image/png"]
+    assert result.photos == [PHOTO]
+    assert "_SB_CROP" not in result.text
+
+
+def test_photo_without_crop_in_7():
+    lines = export7([person(1, "A", "B", photo_path=PHOTO)], photos={PHOTO})
+    assert block(lines, "0 @I1@ INDI")[-1] == "1 OBJE @O1@"
+
+
+def test_living_person_has_no_photo_in_7():
+    young = person(1, "Lena", "Berger", "F", birth_date=YOUNG, photo_path=PHOTO)
+    result = build_gedcom(
+        [young], [], version="7.0", photos={PHOTO}, anonymize_living=True, today=TODAY
+    )
+    assert "OBJE" not in result.text and result.photos == []
+
+
+def test_partnership_keeps_own_markers_in_7():
+    family = Family(
+        id=1, partner1_id=None, partner2_id=None, kind="partnership", children=[],
+        marriage_date=FuzzyDate(date1=PartialDate(year=1990)),
+    )  # fmt: skip
+    assert block(export7([], [family]), "0 @F1@ FAM") == [
+        "1 _SB_KIND partnership",
+        "1 EVEN",
+        "2 TYPE Partnerschaft",
+        "2 DATE 1990",
+        "2 _SB_FIELD start",
+    ]
+
+
+def test_unknown_version_is_refused():
+    import pytest
+
+    with pytest.raises(ValueError):
+        export_gedcom([], [], version="6.0")

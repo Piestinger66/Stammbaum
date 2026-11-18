@@ -191,13 +191,15 @@ def test_family_and_event_files_go_to_notes(session, tree_paths, folder):
 # --- Rundreise mit Fotos -------------------------------------------------------------------------
 
 
-def test_round_trip_keeps_photos_and_crop(tmp_path):
+@pytest.mark.parametrize("version", ["5.5.1", "7.0"])
+def test_round_trip_keeps_photos_and_crop(tmp_path, version):
     """Eigener Export + Fotoordner als ZIP → dieselben Fotos mit demselben Ausschnitt."""
     source = testfamily.build(tmp_path / "quelle")
     engine = make_engine(source.db_url)
     with Session(engine) as session:
         persons = list(session.scalars(select(Person).order_by(Person.id)))
-        text = export_gedcom(persons, list_families(session))
+        photos = {p.photo_path for p in persons if p.photo_path}
+        text = export_gedcom(persons, list_families(session), version=version, photos=photos)
         expected = {
             (p.given_names, p.surname): (crop_of(p), photo_file(p, source.photo_dir, "full"))
             for p in persons
