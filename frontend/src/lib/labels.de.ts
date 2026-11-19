@@ -46,7 +46,7 @@ export const QUALIFIER_LABELS: Record<Qualifier, string> = {
 };
 
 export const L = {
-  appTitle: 'Stammbaum',
+  appTitle: 'Ahnengrün',
   loading: 'Lade Stammbaum …',
   emptyTree: 'Noch keine Personen erfasst. Lege mit „Neue Person“ die erste an.',
   newPerson: 'Neue Person',
@@ -208,6 +208,7 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   marriage: 'Heirat',
   marriagePlace: 'Heiratsort',
   end: 'Ende (z. B. Scheidung, Trennung)',
+  endShort: 'Ende',
   children: 'Kinder',
   noChildren: 'Keine Kinder eingetragen.',
   removeChild: 'Kind aus dieser Familie entfernen',

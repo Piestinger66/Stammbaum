@@ -50,8 +50,8 @@ def test_title_setter_does_not_block():
             done.set()
 
     window = FakeWindow()
-    title_setter(window)("Testfamilie – Stammbaum")  # kehrt sofort zurück
+    title_setter(window)("Testfamilie – Ahnengrün")  # kehrt sofort zurück
     assert not done.is_set()
     loaded.set()
     assert done.wait(5)
-    assert window.title == "Testfamilie – Stammbaum"
+    assert window.title == "Testfamilie – Ahnengrün"

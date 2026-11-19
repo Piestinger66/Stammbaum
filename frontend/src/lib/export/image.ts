@@ -52,10 +52,12 @@ export function imageFileName(viewName: string, format: ImageFormat): string {
 const STYLE_PROPS = [
   'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity',
   'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor',
+  // Hochzeitsdatum: Rand hinter der Schrift – ohne paint-order deckt er sie im Bild zu.
+  'paint-order', 'stroke-linejoin',
 ];
 const NEUTRAL: Record<string, string> = {
   opacity: '1', 'fill-opacity': '1', 'stroke-opacity': '1', 'stroke-dasharray': 'none',
-  'font-style': 'normal',
+  'font-style': 'normal', 'paint-order': 'normal', 'stroke-linejoin': 'miter',
 };
 
 /** style-Attribut aus berechneten Werten (get = getComputedStyle(el).getPropertyValue). */

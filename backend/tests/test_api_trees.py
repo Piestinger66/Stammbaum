@@ -94,7 +94,7 @@ def test_rename_open_tree_updates_window_title(tmp_path):
             other = client.post("/api/trees", json={"name": "Anderer"}).json()
             client.put(f"/api/trees/{other['id']}", json={"name": "Noch anderer"})
             # nur der geöffnete Baum ändert den Fenstertitel
-            assert titles == ["Mein Stammbaum – Stammbaum", "Meine Familie – Stammbaum"]
+            assert titles == ["Mein Stammbaum – Ahnengrün", "Meine Familie – Ahnengrün"]
             assert app.state.trees.current.tree.name == "Meine Familie"
     finally:
         app.state.trees.close()

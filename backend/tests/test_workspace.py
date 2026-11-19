@@ -114,7 +114,7 @@ def test_create_app_sets_window_title(tmp_path):
     titles = []
     app = create_app(Settings(data_dir=tmp_path), set_window_title=titles.append)
     try:
-        assert titles == ["Mein Stammbaum – Stammbaum"]
+        assert titles == ["Mein Stammbaum – Ahnengrün"]
         assert [t.name for t in list_trees(Settings(data_dir=tmp_path))] == ["Mein Stammbaum"]
     finally:
         app.state.trees.close()
@@ -161,7 +161,7 @@ def test_rename_open_tree_moves_folder_and_keeps_data(settings):
             ws = app.state.trees.current
             assert ws.tree == renamed and ws.paths == TreePaths(renamed.path)
             assert read_last(settings) == renamed.id
-            assert titles[-1] == "Familie Müller – Stammbaum"
+            assert titles[-1] == "Familie Müller – Ahnengrün"
             # Daten weiter da und weiter beschreibbar – jetzt im neuen Ordner
             client.post("/api/persons", json={"given_names": "Zweiter", "surname": "B"})
             assert _names(ws.paths.db_path) == ["Erster", "Zweiter"]

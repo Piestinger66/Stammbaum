@@ -10,7 +10,15 @@
   import { cardsInRect, moveGroup, type Rect } from '../lib/tree/group';
   import { alignLines, LINE_HEIGHT, textBox } from '../lib/tree/texts';
   import { snap } from '../lib/tree/positions';
-  import { familyMark, RING_OFFSET, RING_R } from '../lib/tree/marriage';
+  import {
+    familyMark,
+    labelRooms,
+    MARRIAGE_FONT,
+    marriageLabel,
+    marriageTooltip,
+    RING_OFFSET,
+    RING_R,
+  } from '../lib/tree/marriage';
   import type { ViewText } from '../lib/types';
   import type { Focus } from '../lib/tree/focus';
   import type { Tree } from '../lib/types';
@@ -108,6 +116,8 @@
 
   const personsById = $derived(new Map(tree.persons.map((p) => [p.id, p])));
   const marks = $derived(new Map(tree.families.map((f) => [f.id, familyMark(f)])));
+  const familiesById = $derived(new Map(tree.families.map((f) => [f.id, f])));
+  const labelRoom = $derived(labelRooms(layout.families));
   const paths = $derived(
     variant === 'branches' ? branchPaths(tree, layout) : familyPaths(tree, layout),
   );
@@ -299,6 +309,8 @@
     {/each}
     {#each layout.families as junction (junction.id)}
       {@const mark = marks.get(junction.id) ?? 'plain'}
+      {@const family = familiesById.get(junction.id)}
+      {@const label = family ? marriageLabel(family, labelRoom.get(junction.id)) : null}
       <g
         class="junction"
         class:selected={junction.id === selectedFamilyId}
@@ -318,6 +330,15 @@
           <circle class="ring" cx={junction.x - dx} cy={junction.y} r={RING_R} />
           <circle class="ring" cx={junction.x + dx} cy={junction.y} r={RING_R} />
         {/if}
+        {#if label}
+          <text
+            class="marriage-date"
+            x={junction.x}
+            y={junction.y + RING_R + 4 + MARRIAGE_FONT}
+            font-size={MARRIAGE_FONT}
+            text-anchor="middle">{label}</text>
+        {/if}
+        {#if family}<title>{marriageTooltip(family)}</title>{/if}
       </g>
     {/each}
     {#each layout.persons as node (node.id)}
@@ -418,6 +439,15 @@
   .junction:hover .ring, .junction.selected .ring, .junction:focus-visible .ring {
     stroke: var(--selected); stroke-width: 2.5;
   }
+  /* Hochzeitsdatum unter den Ringen; heller Rand hält es auf der Kinderlinie lesbar */
+  .marriage-date {
+    fill: var(--muted);
+    stroke: var(--bg);
+    stroke-width: 4;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+  .junction:hover .marriage-date, .junction.selected .marriage-date { fill: var(--selected); }
   /* Äste: runde Enden, Knotenpunkt als Astgabel in Linienfarbe */
   .branches .edge { stroke-linecap: round; }
   .branches .dot { fill: var(--edge); }

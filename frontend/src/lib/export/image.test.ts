@@ -33,4 +33,13 @@ describe('styleText', () => {
       'fill:rgb(1, 2, 3);stroke:none;font-size:14px',
     );
   });
+
+  it('übernimmt die Malreihenfolge (Rand hinter der Schrift), lässt Standardwerte weg', () => {
+    const halo = { 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+    expect(styleText((p) => halo[p as keyof typeof halo] ?? '')).toBe(
+      'paint-order:stroke;stroke-linejoin:round',
+    );
+    const plain = { 'paint-order': 'normal', 'stroke-linejoin': 'miter' };
+    expect(styleText((p) => plain[p as keyof typeof plain] ?? '')).toBe('');
+  });
 });

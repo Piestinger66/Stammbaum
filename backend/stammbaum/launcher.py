@@ -151,7 +151,7 @@ def message_box_flags(icon: int) -> int:
 def _message_box(message: str, icon: int) -> None:
     import ctypes
 
-    ctypes.windll.user32.MessageBoxW(None, message, "Stammbaum", message_box_flags(icon))
+    ctypes.windll.user32.MessageBoxW(None, message, "Ahnengrün", message_box_flags(icon))
 
 
 def show_error(message: str) -> None:
@@ -240,20 +240,20 @@ def find_uvw(env: Mapping[str, str]) -> Path:
 # Leerzeichen oder Anführungszeichen in Pfaden das Skript nicht verändern können.
 _SHORTCUT_SCRIPT = r"""
 $desktop = [Environment]::GetFolderPath('Desktop')
-$path = Join-Path $desktop 'Stammbaum.lnk'
+$path = Join-Path $desktop 'Ahnengrün.lnk'
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
 $link.TargetPath = $env:SB_TARGET
 $link.Arguments = $env:SB_ARGS
 $link.WorkingDirectory = $env:SB_WORKDIR
 $link.IconLocation = $env:SB_ICON
-$link.Description = 'Stammbaum starten'
+$link.Description = 'Ahnengrün starten'
 $link.Save()
 Write-Output $path
 """
 
 
 def create_shortcut() -> None:
-    """Befehl stammbaum-verknuepfung: Desktop-Verknüpfung „Stammbaum“ anlegen."""
+    """Befehl stammbaum-verknuepfung: Desktop-Verknüpfung „Ahnengrün“ anlegen."""
     if sys.platform != "win32":
         sys.exit("Die Verknüpfung gibt es nur unter Windows.")
     try:

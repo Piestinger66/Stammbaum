@@ -52,8 +52,8 @@ describe('geöffneter Baum und Seitentitel', () => {
   });
 
   it('Titel nennt den Baum zuerst (Taskleiste, Browser-Tab)', () => {
-    expect(pageTitle('Testfamilie')).toBe('Testfamilie – Stammbaum');
-    expect(pageTitle(undefined)).toBe('Stammbaum');
+    expect(pageTitle('Testfamilie')).toBe('Testfamilie – Ahnengrün');
+    expect(pageTitle(undefined)).toBe('Ahnengrün');
   });
 });
 

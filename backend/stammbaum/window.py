@@ -151,7 +151,7 @@ def run_window() -> None:
     # Cookie und wird auf die Oberfläche umgeleitet. Nur dieses Fenster kennt das Geheimnis.
     token = new_session_token()
     window = webview.create_window(
-        "Stammbaum", session_url(port, token), width=1400, height=900, min_size=(800, 500)
+        "Ahnengrün", session_url(port, token), width=1400, height=900, min_size=(800, 500)
     )
     app = create_app(
         save_dialog=make_save_dialog(window),

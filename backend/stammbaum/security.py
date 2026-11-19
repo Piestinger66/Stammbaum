@@ -75,7 +75,7 @@ class LocalOriginMiddleware:
                 )
             elif headers.get(APP_HEADER.lower().encode()) != b"1":
                 response = _forbidden(
-                    "missing_app_header", "Ändernde Anfragen sind nur aus Stammbaum erlaubt."
+                    "missing_app_header", "Ändernde Anfragen sind nur aus Ahnengrün erlaubt."
                 )
             if response is not None:
                 await response(scope, receive, send)
@@ -158,7 +158,7 @@ class SessionMiddleware:
                 content={
                     "detail": {
                         "code": "no_session",
-                        "message": "Keine gültige Sitzung – bitte Stammbaum neu starten.",
+                        "message": "Keine gültige Sitzung – bitte Ahnengrün neu starten.",
                     }
                 },
             )

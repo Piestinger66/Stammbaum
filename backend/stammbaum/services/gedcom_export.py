@@ -50,17 +50,17 @@ PEDIGREE = {"adopted": "adopted", "foster": "foster"}
 
 HEADER_551 = [
     "0 HEAD",
-    "1 SOUR STAMMBAUM",
-    "2 NAME Stammbaum",
+    "1 SOUR AHNENGRUEN",
+    "2 NAME Ahnengrün",
     "1 SUBM @U1@",
     "1 GEDC",
     "2 VERS 5.5.1",
     "2 FORM LINEAGE-LINKED",
     "1 CHAR UTF-8",
 ]
-FOOTER_551 = ["0 @U1@ SUBM", "1 NAME Stammbaum", "0 TRLR"]
+FOOTER_551 = ["0 @U1@ SUBM", "1 NAME Ahnengrün", "0 TRLR"]
 # 7.0: UTF-8 ist Pflicht (kein CHAR), FORM entfällt, SUBM ist freiwillig.
-HEADER_7 = ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 SOUR STAMMBAUM", "2 NAME Stammbaum"]
+HEADER_7 = ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 SOUR AHNENGRUEN", "2 NAME Ahnengrün"]
 FOOTER_7 = ["0 TRLR"]
 LIVING_NAME = "Lebend"
 PHOTO_DIR = "photos"  # Ordner der Fotos im Archiv (Plan 16) und in der Sicherung

@@ -17,13 +17,13 @@ from typing import IO
 
 LOCK_NAME = "stammbaum.lock"
 ALREADY_RUNNING_MESSAGE = (
-    "Der Stammbaum ist bereits geöffnet (siehe Taskleiste).\n"
-    "Es kann immer nur ein Stammbaum-Programm gleichzeitig laufen."
+    "Ahnengrün ist bereits geöffnet (siehe Taskleiste).\n"
+    "Das Programm kann immer nur einmal gleichzeitig laufen."
 )
 
 
 class AlreadyRunning(Exception):
-    """Für diesen Datenordner läuft bereits ein Stammbaum."""
+    """Für diesen Datenordner läuft bereits Ahnengrün."""
 
 
 def _lock(handle: IO) -> None:

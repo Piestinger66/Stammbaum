@@ -366,7 +366,7 @@ def export7(persons, families=(), **options):
 
 def test_header_7():
     lines = export7([])
-    assert lines[:5] == ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 SOUR STAMMBAUM", "2 NAME Stammbaum"]
+    assert lines[:5] == ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 SOUR AHNENGRUEN", "2 NAME Ahnengrün"]
     text = "\n".join(lines)
     assert "CHAR" not in text and "FORM LINEAGE" not in text and "SUBM" not in text
     assert lines[-1] == "0 TRLR"

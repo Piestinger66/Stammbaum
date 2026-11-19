@@ -1,4 +1,4 @@
-# Stammbaum – Design-Dokument
+# Ahnengrün – Design-Dokument
 
 Stand: 2026-11-09 · Status: freigegeben (Planungssession 1)
 

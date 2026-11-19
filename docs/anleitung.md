@@ -1,4 +1,4 @@
-# Stammbaum – Anleitung
+# Ahnengrün – Anleitung
 
 Diese Anleitung erklärt, was die Knöpfe und Aktionen der App bewirken. Sie wächst mit: Jede
 Verständnisfrage, die beim Ausprobieren auftaucht, wird hier beantwortet.
@@ -39,7 +39,7 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 
 ## Programm starten
 
-Doppelklick auf **Stammbaum** (das Baum-Symbol) auf dem Desktop. Das Programmfenster öffnet
+Doppelklick auf **Ahnengrün** (das Baum-Symbol) auf dem Desktop. Das Programmfenster öffnet
 sich ohne schwarzes Konsolenfenster. Fenster, Taskleiste und Browser-Tab zeigen dasselbe
 Baum-Symbol.
 
@@ -52,7 +52,7 @@ Baum-Symbol.
   Update oder wenn sie noch nie erzeugt wurde –, übersetzt das Programm sie beim Start neu. In
   dieser Zeit ist noch nichts zu sehen – bitte nicht ein zweites Mal klicken. Wer nur mit der App
   arbeitet und keinen Code ändert, bemerkt davon nichts.
-- **„Der Stammbaum ist bereits geöffnet“?** Das Programm kann immer nur einmal gleichzeitig
+- **„Ahnengrün ist bereits geöffnet“?** Das Programm kann immer nur einmal gleichzeitig
   laufen, denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht
   sehen und sich gegenseitig überschreiben. Zwischen mehreren Stammbäumen wechselst du im
   laufenden Programm (siehe [Mehrere Stammbäume](#mehrere-stammbäume)). Das offene Fenster findest du in der Taskleiste. Das gilt
@@ -60,11 +60,11 @@ Baum-Symbol.
   schließen sich gegenseitig aus. Nach einem Absturz ist die Sperre automatisch wieder frei.
 - **Fehlermeldung beim Start?** Ein Meldungsfenster nennt den Grund. Die Einzelheiten des letzten
   Starts stehen in `data/logs/start.log`.
-- **„Keine gültige Sitzung – bitte Stammbaum neu starten“?** Das Programm erzeugt bei jedem Start
+- **„Keine gültige Sitzung – bitte Ahnengrün neu starten“?** Das Programm erzeugt bei jedem Start
   ein geheimes Kennwort, mit dem sich nur das eigene Fenster bei den Daten anmeldet – so können
   andere Programme oder andere Benutzer dieses PCs nicht auf deinen Stammbaum zugreifen. Die
   Meldung erscheint, wenn die Anmeldung fehlt, etwa wenn die Oberfläche direkt im Browser
-  aufgerufen wurde. Deine Daten sind unverändert: Fenster schließen und Stammbaum neu starten.
+  aufgerufen wurde. Deine Daten sind unverändert: Fenster schließen und Ahnengrün neu starten.
   Im Browser-Betrieb (`uv run python -m stammbaum`) öffnest du stattdessen einmal die Adresse aus
   der Datei `data/sitzung.url`.
 
@@ -188,6 +188,13 @@ werden dabei nur verschoben, nicht verändert.
   ein „Ende“ eingetragen, z. B. Scheidung). Der Tod eines Partners beendet die Ehe dabei nicht –
   die Ringe bleiben verschlungen. Partnerschaften und unbekannte Verbindungen behalten den Kreis.
   Die Ringe lassen sich genauso anklicken wie der Kreis.
+- **Das Hochzeitsdatum steht klein unter den Ringen**, z. B. „⚭ 12.05.1950“. Ist neben dem
+  Knotenpunkt wenig Platz, weil eine andere Familie dicht daneben liegt, steht dort nur das Jahr
+  („⚭ 1950“). Ohne eingetragenes Datum steht dort nichts. Bei Partnerschaften erscheint ein dort
+  eingetragenes Datum ohne Ringsymbol.
+- **Zeigst du mit der Maus auf die Ringe**, erscheinen Hochzeitsdatum und -ort ganz („Heirat
+  12.05.1950 in Graz“), bei einer beendeten Ehe auch das Ende. Im exportierten Bild erscheint
+  dieser Hinweis nicht, das Datum unter den Ringen schon.
 - Liegen die Linien mehrerer Familien in einer Reihe übereinander, weichen sie auf leicht
   unterschiedliche Höhen aus. Steht der Knotenpunkt einer anderen Familie genau über einer Karte,
   trifft die Kindlinie etwas neben der Kartenmitte auf. So lässt sich jede Linie bis zu ihrer

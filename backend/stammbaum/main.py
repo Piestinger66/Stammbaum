@@ -41,9 +41,9 @@ def create_app(
 
     def on_open(tree: TreeInfo) -> None:
         if set_window_title is not None:
-            set_window_title(f"{tree.name} – Stammbaum")
+            set_window_title(f"{tree.name} – Ahnengrün")
 
-    app = FastAPI(title="Stammbaum")
+    app = FastAPI(title="Ahnengrün")
     app.state.settings = settings
     # Bewusst KEIN app.state.engine mehr: alles läuft über den geöffneten Baum (api/deps.py).
     app.state.trees = TreeManager(settings, on_open=on_open)
@@ -93,7 +93,7 @@ def create_app(
                 content={
                     "detail": {
                         "code": "invalid_session_token",
-                        "message": "Ungültige Anmelde-Adresse – bitte Stammbaum neu starten.",
+                        "message": "Ungültige Anmelde-Adresse – bitte Ahnengrün neu starten.",
                     }
                 },
             )
