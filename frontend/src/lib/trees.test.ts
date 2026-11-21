@@ -148,3 +148,25 @@ describe('Importbericht mit Fotos (Plan 14)', () => {
     );
   });
 });
+
+describe('reportSummary mit Quellen (Plan 18)', () => {
+  it('nennt Quellen, Belege und Scans', () => {
+    const summary = reportSummary({
+      persons: 2,
+      families: 1,
+      encoding: 'UTF-8',
+      source: null,
+      in_notes: {},
+      dates: [],
+      not_imported: [],
+      problems: [],
+      photos: 0,
+      sources: 3,
+      citations: 5,
+      scans: 1,
+    });
+    expect(summary.headline).toBe(
+      `${L.gedcomImported(2, 1, 0)} Quellen: 3, Belege: 5, Scans: 1.`,
+    );
+  });
+});

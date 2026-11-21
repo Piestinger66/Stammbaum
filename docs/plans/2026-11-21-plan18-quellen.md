@@ -1,6 +1,6 @@
 # Plan 18: Quellenverwaltung (Phase 5, Teil 1)
 
-Stand: 2026-11-21 · Tranchen A–D umgesetzt (751 pytest, 256 vitest), E offen
+Stand: 2026-11-21 · Tranchen A–E umgesetzt (761 pytest, 257 vitest), F (Doku) offen
 
 **Ziel:** Zu jeder Angabe festhalten können, woher sie stammt – Quelle einmal anlegen, an vielen
 Angaben mit Fundstelle und Scans verwenden; GEDCOM in beide Richtungen.
@@ -132,6 +132,12 @@ Tests (`backend/tests/test_api_sources.py`, `test_migrations.py`):
   bleibt wie bisher in den Anmerkungen. Fehlender Verweis → Hinweis im Importbericht.
 - Tests: Rundreise 5.5.1 und 7.0 (Quellen, Fundstellen, Archive, Scans im ZIP), Torture-Test-
   Dateien weiter lauffähig, lange/viele Quellen (Laufzeit linear).
+- Umsetzung E: Link als `1 _SB_URL` am SOUR-Datensatz (beide Versionen kennen dort kein
+  Linkfeld; beim Import auch `WWW`). Fehlt die belegte Angabe in der Datei (z. B. Beruf-Beleg ohne
+  Beruf), steht der Beleg am Datensatz mit `2 _SB_FACT <angabe>`; „verstorben“ ohne Datum hängt
+  am vorhandenen `1 DEAT Y`. 7.0 `SOUR @VOID@` bleibt wie bisher eine Zeile „Quelle: …“.
+  Längen > 300 Zeichen werden gekürzt, der volle Text kommt in die Notiz. Importbericht nennt
+  Quellen, Belege, Scans; der Foto-Zähler beim Export zählt Scans nicht mit.
 
 ### F – Doku
 

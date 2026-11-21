@@ -61,6 +61,10 @@ export interface GedcomReport {
   problems: string[];
   /** übernommene Fotos (Plan 14) */
   photos: number;
+  /** übernommene Quellen, Belege und Scans (Plan 18) – ältere Backends liefern sie nicht */
+  sources?: number;
+  citations?: number;
+  scans?: number;
 }
 
 /** Vorschlag für den Baumnamen: Dateiname ohne Endung, gekürzt auf die erlaubte Länge. */
@@ -89,8 +93,14 @@ export function reportSummary(report: GedcomReport): {
     { title: L.gedcomNotImported, items: report.not_imported },
     { title: L.gedcomProblems, items: report.problems },
   ];
+  const sources = report.sources ?? 0;
+  const citations = report.citations ?? 0;
   return {
-    headline: L.gedcomImported(report.persons, report.families, report.photos),
+    headline:
+      L.gedcomImported(report.persons, report.families, report.photos) +
+      (sources > 0 || citations > 0
+        ? ' ' + L.gedcomImportedSources(sources, citations, report.scans ?? 0)
+        : ''),
     origin: L.gedcomOrigin(report.source, report.encoding),
     sections: sections.filter((s) => s.items.length > 0),
   };

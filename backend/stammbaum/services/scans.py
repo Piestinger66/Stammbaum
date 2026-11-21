@@ -34,6 +34,10 @@ NAME = re.compile(r"^sc(\d+)-([0-9a-f]{8})\.(jpg|png|webp)$")
 FILE = re.compile(r"^sc\d+-[0-9a-f]{8}(?:\.thumb\.jpg|\.(?:jpg|png|webp))$")
 
 
+def is_scan_name(name: str) -> bool:
+    return bool(NAME.match(name))
+
+
 def _thumb_name(name: str) -> str:
     return name.rsplit(".", 1)[0] + ".thumb.jpg"
 
@@ -66,7 +70,9 @@ def get_scan(session: Session, scan_id: int) -> CitationImage:
     return image
 
 
-def add_scan(session: Session, citation: Citation, data: bytes, photo_dir: Path) -> None:
+def store_scan(citation: Citation, data: bytes, photo_dir: Path) -> str:
+    """Prüft und speichert einen Scan, hängt ihn an den Beleg (ohne commit). `citation` braucht
+    schon eine Id. Liefert den Dateinamen."""
     if len(citation.images) >= MAX_SCANS:
         raise DomainError("too_many_scans", f"Ein Beleg kann höchstens {MAX_SCANS} Scans haben.")
     image, ext, icc_profile = load_clean(data)
@@ -79,6 +85,11 @@ def add_scan(session: Session, citation: Citation, data: bytes, photo_dir: Path)
 
     position = max((i.position for i in citation.images), default=0) + 1
     citation.images.append(CitationImage(file=name, position=position))
+    return name
+
+
+def add_scan(session: Session, citation: Citation, data: bytes, photo_dir: Path) -> None:
+    name = store_scan(citation, data, photo_dir)
     try:
         session.commit()
     except BaseException:

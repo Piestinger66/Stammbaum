@@ -23,10 +23,11 @@ from urllib.parse import unquote
 
 from sqlalchemy.orm import Session
 
-from stammbaum.db.models import Family, FamilyChild, Person
+from stammbaum.db.models import Citation, Family, FamilyChild, Person, Source
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.rules import would_create_cycle
 from stammbaum.errors import DomainError
+from stammbaum.schemas import FAMILY_FACTS, PERSON_FACTS
 from stammbaum.services.gedcom_dates import format_german_date, parse_gedcom_date
 from stammbaum.services.gedcom_media import MediaSource, MediaUnavailable, NoMedia
 from stammbaum.services.gedcom_read import GedcomFile, Node
@@ -37,6 +38,7 @@ from stammbaum.services.photos import (
     default_crop,
     store_photo,
 )
+from stammbaum.services.scans import store_scan
 
 LABELS = {
     "BIRT": "Geburt", "DEAT": "Tod", "CHR": "Taufe", "BAPM": "Taufe", "CHRA": "Erwachsenentaufe",
@@ -88,6 +90,8 @@ KIND_TAG = "_SB_KIND"  # wie gedcom_export
 SEX_TAG = "_SB_SEX"
 FIELD_TAG = "_SB_FIELD"
 CROP_TAG = "_SB_CROP"  # Bildausschnitt aus dem eigenen Export
+FACT_TAG = "_SB_FACT"  # Plan 18: Beleg am Datensatz gehört zu dieser Angabe
+URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
 _POINTER = re.compile(r"^@[^@\s]+@$")
 
 # Fotos (Plan 14): FORM als Kürzel (5.5/5.5.1) oder Medientyp (7.0)
@@ -110,6 +114,9 @@ class ImportReport:
     not_imported: list[str] = field(default_factory=list)  # z. B. Fotos, die nicht gingen
     problems: list[str] = field(default_factory=list)  # Fehler in der Datei
     photos: int = 0  # übernommene Fotos (Plan 14)
+    sources: int = 0  # übernommene Quellen (Plan 18)
+    citations: int = 0  # übernommene Belege
+    scans: int = 0  # übernommene Scans zu Belegen
 
 
 CropMaker = Callable[[int, int], Crop]  # (Breite, Höhe des gespeicherten Bildes) → Ausschnitt
@@ -164,6 +171,17 @@ def _crop_maker(node: Node) -> CropMaker | None:
 
 
 @dataclass
+class _Cite:
+    """Beleg im Aufbau (Plan 18) – Person/Familie bekommen ihre Id erst beim flush."""
+
+    fact: str
+    source: Source
+    page: str | None
+    note: str | None
+    scans: list[_MediaRef]
+
+
+@dataclass
 class _Draft:
     """Person im Aufbau – Anmerkungen werden erst am Ende zusammengesetzt."""
 
@@ -171,6 +189,22 @@ class _Draft:
     texts: list[str] = field(default_factory=list)  # NOTE-Einträge
     lines: list[str] = field(default_factory=list)  # übernommene Angaben ohne eigenes Feld
     media: list[_MediaRef] = field(default_factory=list)  # Dateiverweise der Person
+    cites: list[_Cite] = field(default_factory=list)  # Belege (Plan 18)
+
+
+# Längen wie in db/models.py (Source, Citation); was übersteht, kommt in die Notiz.
+SOURCE_TEXT_MAX = 300
+
+
+def _cut(text: str) -> tuple[str, str | None]:
+    """(gekürzter Text, voller Text falls gekürzt)."""
+    if len(text) <= SOURCE_TEXT_MAX:
+        return text, None
+    return text[: SOURCE_TEXT_MAX - 1] + "…", text
+
+
+def _join(*parts: str | None) -> str | None:
+    return "\n".join(p for p in parts if p) or None
 
 
 @dataclass
@@ -248,6 +282,10 @@ class _Importer:
         self.report = ImportReport(encoding=file.encoding, problems=list(file.problems))
         self.drafts: dict[str, _Draft] = {}
         self.families: list[_FamilyDraft] = []
+        # Plan 18: Quellen nach Kennung bzw. – bei Text-Quellen ohne Datensatz – nach Titel
+        self.sources: dict[str, Source] = {}
+        self.text_sources: dict[str, Source] = {}
+        self.family_cites: dict[int, list[_Cite]] = {}  # id(Family) → Belege
 
     # --- Hilfen für Texte --------------------------------------------------------------------
 
@@ -276,6 +314,88 @@ class _Importer:
             title = node.value
         parts = [_clean(title or ""), _clean(node.value_of("PAGE") or "")]
         return ", ".join(part for part in parts if part)
+
+    # --- Quellen und Belege (Plan 18) ---------------------------------------------------------
+
+    def _load_sources(self) -> None:
+        """Alle SOUR-Datensätze als Quellen – auch unbenutzte (Übersicht bleibt vollständig)."""
+        for record in self.file.records_of("SOUR"):
+            if not record.xref or record.xref in self.sources:
+                continue
+            title_text = _clean(
+                record.value_of("TITL") or record.value_of("ABBR") or record.value or ""
+            )
+            title, long_title = _cut(title_text or "(ohne Titel)")
+            repository = call_number = None
+            repo = record.first("REPO")
+            if repo is not None:
+                call_number = _cut(_clean(repo.value_of("CALN") or ""))[0] or None
+                if _is_pointer(repo.value) and repo.value != VOID:
+                    target = self.file.by_xref.get(repo.value)
+                    if target is None:
+                        self.report.problems.append(
+                            f"Quelle {record.xref}: Archiv {repo.value} fehlt in der Datei."
+                        )
+                    else:
+                        repository = _cut(_clean(target.value_of("NAME") or ""))[0] or None
+            url = _clean(record.value_of(URL_TAG) or record.value_of("WWW") or "")
+            notes = [
+                self._note_text(n, f"Quelle {record.xref}")
+                for n in record.children
+                if n.tag in NOTE_TAGS
+            ]
+            if url and not url.casefold().startswith(("http://", "https://")):
+                notes.append(f"Link: {url}")
+                url = ""
+            source = Source(
+                title=title,
+                author=_cut(_clean(record.value_of("AUTH") or ""))[0] or None,
+                repository=repository,
+                call_number=call_number,
+                url=url[:2000] or None,
+                note=_join(long_title, *notes),
+            )
+            self.session.add(source)
+            self.sources[record.xref] = source
+        self.report.sources = len(self.sources)
+
+    def _cite(self, node: Node, fact: str, owner: str) -> _Cite | None:
+        """Beleg aus "SOUR @S1@" (mit PAGE, NOTE, DATA/TEXT, OBJE) oder "SOUR Text"."""
+        if node.value == VOID:
+            return None
+        if _is_pointer(node.value):
+            source = self.sources.get(node.value)
+            if source is None:
+                self.report.problems.append(f"{owner}: Quelle {node.value} fehlt in der Datei.")
+                return None
+        else:
+            text = _clean(node.value)
+            if not text:
+                return None
+            source = self.text_sources.get(text)
+            if source is None:
+                title, long_title = _cut(text)
+                source = Source(title=title, note=long_title)
+                self.session.add(source)
+                self.text_sources[text] = source
+                self.report.sources += 1
+        page, long_page = _cut(_clean(node.value_of("PAGE") or ""))
+        notes = [self._note_text(n, owner) for n in node.children if n.tag in NOTE_TAGS]
+        data = node.first("DATA")
+        texts = [_clean(t.value) for t in (data.all("TEXT") if data is not None else [])]
+        texts += [_clean(t.value) for t in node.all("TEXT")]  # 5.5.1: TEXT direkt am Beleg
+        scans = [ref for child in node.all("OBJE") for ref in self._media(child)]
+        return _Cite(
+            fact=fact,
+            source=source,
+            page=page or None,
+            note=_join(
+                long_page and f"Fundstelle: {long_page}",
+                *notes,
+                *(f"Text: {t}" for t in texts if t),
+            ),
+            scans=scans,
+        )
 
     def _file_name(self, value: str) -> str | None:
         """Dateiname, wie Menschen ihn lesen: 7.0 schreibt FILE als URI („Bront%C3%AB.jpg“) →
@@ -346,8 +466,16 @@ class _Importer:
             extras.append(f"„{phrase}“")
         return parsed, extras
 
-    def _details(self, node: Node, owner: str, *, skip_type: bool = False) -> list[str]:
-        """Angaben eines Ereignisses außer Datum und Ort, in Dateireihenfolge."""
+    def _details(
+        self,
+        node: Node,
+        owner: str,
+        *,
+        skip_type: bool = False,
+        cites: tuple[list[_Cite], str] | None = None,
+    ) -> list[str]:
+        """Angaben eines Ereignisses außer Datum und Ort, in Dateireihenfolge. Mit `cites`
+        (Liste, Angabe) werden Quellen zu Belegen statt zu Zeilen „Quelle: …“ (Plan 18)."""
         out: list[str] = []
         for child in node.children:
             if child.tag == "DATE" or (skip_type and child.tag == "TYPE"):
@@ -368,6 +496,9 @@ class _Importer:
             elif child.tag in MEMBERS and child.value_of("AGE"):
                 # Alter der Partner bei einem Familienereignis: "2 HUSB / 3 AGE 25y"
                 out.append(f"Alter {MEMBERS[child.tag]}: {_clean(child.value_of('AGE') or '')}")
+            elif child.tag == "SOUR" and cites is not None and child.value != VOID:
+                if cite := self._cite(child, cites[1], owner):
+                    cites[0].append(cite)
             elif child.tag == "SOUR":
                 text = self._source_text(child, owner)
                 out.append(f"Quelle: {text}" if text else "")
@@ -501,6 +632,9 @@ class _Importer:
             for child in node.children:
                 if child.tag in NOTE_TAGS and (text := self._note_text(child, owner)):
                     self._line(draft, "Anmerkung zum Namen", f"Anmerkung zum Namen: {text}")
+                elif child.tag == "SOUR" and child.value != VOID:
+                    if cite := self._cite(child, "name", owner):
+                        draft.cites.append(cite)
                 elif child.tag == "SOUR" and (text := self._source_text(child, owner)):
                     self._line(draft, "Quelle zum Namen", f"Quelle zum Namen: {text}")
 
@@ -540,11 +674,14 @@ class _Importer:
         draft.lines.append(line)
         self.report.in_notes[label] += 1
 
-    def _main_event(self, node: Node, draft: _Draft, label: str) -> tuple[FuzzyDate | None, str]:
-        """Geburt/Tod ins Feld; Unlesbares und weitere Angaben in die Anmerkungen."""
+    def _main_event(
+        self, node: Node, draft: _Draft, label: str, fact: str
+    ) -> tuple[FuzzyDate | None, str]:
+        """Geburt/Tod ins Feld; Quellen als Belege; Unlesbares und weitere Angaben in die
+        Anmerkungen."""
         owner = self._owner(draft)
         parsed, extras = self._field_date(node, owner, label)
-        extras += self._details(node, owner)
+        extras += self._details(node, owner, cites=(draft.cites, fact))
         if extras:
             self._line(draft, label, f"{label}: {', '.join(extras)}")
         return parsed, _clean(node.value_of("PLAC") or "")
@@ -602,20 +739,28 @@ class _Importer:
                 person.sex = SEX_VALUES.get(value, "U")
             elif tag == "BIRT" and not seen_birth:
                 seen_birth = True
-                person.birth_date, place = self._main_event(node, draft, "Geburt")
+                person.birth_date, place = self._main_event(node, draft, "Geburt", "birth")
                 person.birth_place = place or None
             elif tag == "DEAT" and not seen_death:
                 seen_death = True
                 person.deceased = True
-                person.death_date, place = self._main_event(node, draft, "Tod")
+                person.death_date, place = self._main_event(node, draft, "Tod", "death")
                 person.death_place = place or None
             elif tag == "OCCU" and _plain(node.value):
                 occupations.append(_clean(node.value))
+                for sour in node.all("SOUR"):
+                    if cite := self._cite(sour, "occupation", owner):
+                        draft.cites.append(cite)
             elif tag in NOTE_TAGS:
                 text = self._note_text(node, owner)
                 if text:
                     draft.texts.append(text)
-            elif tag == "SOUR":
+            elif tag == "SOUR" and node.value != VOID:
+                fact = (node.value_of(FACT_TAG) or "").strip()
+                fact = fact if fact in PERSON_FACTS else "general"
+                if cite := self._cite(node, fact, owner):
+                    draft.cites.append(cite)
+            elif tag == "SOUR":  # 7.0 @VOID@: bewusst keine Quelle – Fundstelle als Zeile
                 text = self._source_text(node, owner)
                 if text:
                     self._line(draft, "Quelle", f"Quelle: {text}")
@@ -739,6 +884,10 @@ class _Importer:
         record = fam.record
         lines: list[tuple[str, str]] = []
         current, extra = family, []  # current = Familie, zu der die nächste Heirat gehört
+
+        def cites_of(target: Family) -> list[_Cite]:
+            return self.family_cites.setdefault(id(target), [])
+
         married = divorced = False  # bezogen auf current
         for node in record.children:
             tag = node.tag
@@ -767,7 +916,7 @@ class _Importer:
                 parsed, extras = self._field_date(node, self._couple(fam), "Hochzeit")
                 current.marriage_date = parsed
                 current.marriage_place = _clean(node.value_of("PLAC") or "") or None
-                extras += self._details(node, fam.xref)
+                extras += self._details(node, fam.xref, cites=(cites_of(current), "marriage"))
                 if extras:
                     lines.append(("Hochzeit", ", ".join(extras)))
             elif tag == "DIV" and not divorced:
@@ -778,7 +927,7 @@ class _Importer:
                     extras.append("Datum unbekannt")
                 place = _clean(node.value_of("PLAC") or "")
                 extras += [f"in {place}"] if place else []
-                extras += self._details(node, fam.xref)
+                extras += self._details(node, fam.xref, cites=(cites_of(current), "end"))
                 if extras:
                     lines.append(("Scheidung", ", ".join(extras)))
             elif tag == "EVEN" and (node.value_of(FIELD_TAG) or "").strip() in ("start", "end"):
@@ -786,17 +935,26 @@ class _Importer:
                 label = _clean(node.value_of("TYPE") or "") or LABELS["EVEN"]
                 parsed, extras = self._field_date(node, self._couple(fam), label)
                 place = _clean(node.value_of("PLAC") or "") or None
-                if node.value_of(FIELD_TAG).strip() == "start":
+                start = node.value_of(FIELD_TAG).strip() == "start"
+                if start:
                     family.marriage_date, family.marriage_place = parsed, place
                 else:
                     family.end_date = parsed
-                extras += self._details(node, fam.xref, skip_type=True)
+                fact = "marriage" if start else "end"
+                extras += self._details(
+                    node, fam.xref, skip_type=True, cites=(cites_of(family), fact)
+                )
                 if extras:
                     lines.append((label, ", ".join(extras)))
             elif tag in NOTE_TAGS:
                 text = self._note_text(node, fam.xref)
                 if text:
                     lines.append(("Anmerkung", text))
+            elif tag == "SOUR" and node.value != VOID:
+                fact = (node.value_of(FACT_TAG) or "").strip()
+                fact = fact if fact in FAMILY_FACTS else "general"
+                if cite := self._cite(node, fact, f"Familie {fam.xref}"):
+                    cites_of(family).append(cite)
             elif tag == "SOUR":
                 text = self._source_text(node, fam.xref)
                 if text:
@@ -869,6 +1027,39 @@ class _Importer:
             return PHOTO_ERRORS.get(exc.code, exc.message)
         return None
 
+    def _citation(self, cite: _Cite, position: int, **owner: int) -> Citation:
+        row = Citation(
+            source=cite.source,
+            fact=cite.fact,
+            page=cite.page,
+            note=cite.note,
+            position=position,
+            **owner,
+        )
+        self.session.add(row)
+        return row
+
+    def _scans(self, row: Citation, cite: _Cite, owner: str) -> None:
+        """Bilder unter dem Beleg als Scans; andere Dateien und Fehler als Notiz bzw. Bericht."""
+        others: list[str] = []
+        for ref in cite.scans:
+            if not ref.is_image or self.photo_dir is None:
+                others.append(f"Datei: {ref.label}")
+                continue
+            try:
+                store_scan(row, self.media.read(ref.file or ""), self.photo_dir)
+                self.report.scans += 1
+            except MediaUnavailable as exc:
+                others.append(f"Datei: {ref.label}")
+                if not isinstance(self.media, NoMedia):
+                    self.report.not_imported.append(f"{owner}: Scan „{ref.file}“ – {exc.reason}")
+            except DomainError as exc:
+                others.append(f"Datei: {ref.label}")
+                reason = PHOTO_ERRORS.get(exc.code, exc.message)
+                self.report.not_imported.append(f"{owner}: Scan „{ref.file}“ – {reason}")
+        if others:
+            row.note = _join(row.note, *others)
+
     # --- Ablauf ------------------------------------------------------------------------------
 
     def run(self) -> ImportReport:
@@ -877,6 +1068,7 @@ class _Importer:
         if sour is not None:
             self.report.source = _clean(sour.value_of("NAME") or sour.value) or None
 
+        self._load_sources()
         for indi in self.file.records_of("INDI"):
             xref = indi.xref or f"(ohne Kennung, Zeile {indi.line})"
             if xref in self.drafts:
@@ -920,6 +1112,22 @@ class _Importer:
             ]
             self.session.add(family)
         self.session.flush()
+
+        # Belege (Plan 18) – jetzt haben Personen und Familien ihre Ids
+        made: list[tuple[Citation, _Cite, str]] = []
+        for draft in self.drafts.values():
+            for position, cite in enumerate(draft.cites, start=1):
+                row = self._citation(cite, position, person_id=draft.person.id)
+                made.append((row, cite, self._owner(draft)))
+        for fam, family, _ in families:
+            for position, cite in enumerate(self.family_cites.get(id(family), []), start=1):
+                row = self._citation(cite, position, family_id=family.id)
+                made.append((row, cite, f"Familie {self._couple(fam)}"))
+        self.session.flush()
+        for row, cite, owner in made:
+            self._scans(row, cite, owner)
+        self.session.flush()
+        self.report.citations = len(made)
 
         self.report.persons = len(self.drafts)
         self.report.families = len(families)

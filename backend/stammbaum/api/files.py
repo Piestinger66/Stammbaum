@@ -18,8 +18,15 @@ from stammbaum.domain.living import is_living
 from stammbaum.services.backup import create_backup
 from stammbaum.services.families import list_families
 from stammbaum.services.gedcom_export import build_gedcom
-from stammbaum.services.gedcom_package import PackageKind, available_photos, write_package
+from stammbaum.services.gedcom_package import (
+    PackageKind,
+    available_photos,
+    available_scans,
+    write_package,
+)
 from stammbaum.services.persons import list_persons
+from stammbaum.services.scans import is_scan_name
+from stammbaum.services.sources import all_citations, list_sources
 
 router = APIRouter(prefix="/api", tags=["Dateien"])
 
@@ -60,8 +67,12 @@ def _gedcom(
     photos: bool = False,
 ) -> _Export:
     persons = list_persons(session)
+    citations = all_citations(session)
+    photo_dir = get_workspace(request).paths.photo_dir
     available = (
-        available_photos(persons, get_workspace(request).paths.photo_dir) if photos else None
+        available_photos(persons, photo_dir) | available_scans(citations, photo_dir)
+        if photos
+        else None
     )
     result = build_gedcom(
         persons,
@@ -69,6 +80,8 @@ def _gedcom(
         version=version,
         photos=available,
         anonymize_living=anonymize_living,
+        sources=list_sources(session),
+        citations=citations,
     )
     return _Export(result.text, result.photos, PACKAGE_KIND[version] if photos else None)
 
@@ -111,7 +124,9 @@ def export_gedcom_file(
     """GEDCOM-Datei, mit photos=true als Archiv samt Fotos (Plan 16). Sicherer Standard: Lebende
     werden anonymisiert, wenn nichts anderes gesagt. Fotoanzahl im Header X-Stammbaum-Fotos."""
     export = _gedcom(request, session, anonymize_living, version, photos)
-    headers = {PHOTO_COUNT_HEADER: str(len(export.photos))}
+    # Nur Personenfotos zählen – Scans zu Belegen (Plan 18) reisen mit, sind aber keine Fotos.
+    count = sum(1 for name in export.photos if not is_scan_name(name))
+    headers = {PHOTO_COUNT_HEADER: str(count)}
     if export.package is None:
         headers["Content-Disposition"] = f'attachment; filename="{export.filename}"'
         return Response(
@@ -267,7 +282,8 @@ def save_file(
         if target is not None:
             _write(export, request, target)
         return GedcomSaveResult(
-            saved=None if target is None else target.name, photos=len(export.photos)
+            saved=None if target is None else target.name,
+            photos=sum(1 for n in export.photos if not is_scan_name(n)),
         )
     else:
         # Wie im Browser: Die Sicherung landet immer auch in data/backups.

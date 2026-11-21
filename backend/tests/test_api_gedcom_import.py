@@ -71,6 +71,9 @@ def test_create_from_gedcom(client, settings):
         "not_imported": [f"Lena Berger: Foto „lena.jpg“ – {UPLOADED}"],
         "problems": ["Familie @F1@: Verweis @I9@ führt ins Leere."],
         "photos": 0,
+        "sources": 0,
+        "citations": 0,
+        "scans": 0,
     }
 
     paths = TreePaths(get_tree(settings, tree["id"]).path)

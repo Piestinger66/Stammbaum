@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from stammbaum.db.models import Citation, Family, Person, Source
 from stammbaum.errors import DomainError, NotFoundError
@@ -187,3 +187,14 @@ def counts_for(
     )
     rows = session.execute(select(Citation.fact, func.count()).where(where).group_by(Citation.fact))
     return {fact: count for fact, count in rows}
+
+
+def all_citations(session: Session) -> list[Citation]:
+    """Alle Belege mit Quelle und Scans – für den GEDCOM-Export."""
+    return list(
+        session.scalars(
+            select(Citation)
+            .options(selectinload(Citation.images), selectinload(Citation.source))
+            .order_by(Citation.position, Citation.id)
+        )
+    )

@@ -271,6 +271,9 @@ class GedcomReportOut(BaseModel):
     not_imported: list[str]  # z. B. Fotos, die nicht gingen (mit Grund)
     problems: list[str]  # Fehler in der Datei
     photos: int  # übernommene Fotos (Plan 14)
+    sources: int = 0  # übernommene Quellen (Plan 18)
+    citations: int = 0  # übernommene Belege
+    scans: int = 0  # übernommene Scans zu Belegen
 
 
 class GedcomImportOut(BaseModel):

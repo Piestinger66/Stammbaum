@@ -13,15 +13,19 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
-from stammbaum.db.models import Person
+from stammbaum.db.models import Citation, CitationImage, Person
 from stammbaum.services.gedcom_export import PHOTO_DIR
 from stammbaum.services.photos import photo_file
+from stammbaum.services.scans import is_scan_name, scan_file
 
 PackageKind = Literal["zip", "gdz"]
 GEDCOM_IN_PACKAGE: dict[PackageKind, str] = {"zip": "stammbaum.ged", "gdz": "gedcom.ged"}
 
 
 def _photo_path(name: str, photo_dir: Path) -> Path | None:
+    """Pfad eines Fotos oder Scans (Plan 18) – nur bei gültigem Namensmuster."""
+    if is_scan_name(name):
+        return scan_file(CitationImage(file=name), photo_dir, "full")
     return photo_file(Person(photo_path=name), photo_dir, "full")
 
 
@@ -32,6 +36,17 @@ def available_photos(persons: Iterable[Person], photo_dir: Path) -> set[str]:
         path = photo_file(person, photo_dir, "full")
         if path is not None and path.is_file() and person.photo_path is not None:
             found.add(person.photo_path)
+    return found
+
+
+def available_scans(citations: Iterable[Citation], photo_dir: Path) -> set[str]:
+    """Scan-Dateien der Belege (Plan 18), die gültig benannt sind und wirklich vorliegen."""
+    found: set[str] = set()
+    for citation in citations:
+        for image in citation.images:
+            path = scan_file(image, photo_dir, "full")
+            if path is not None and path.is_file():
+                found.add(image.file)
     return found
 
 

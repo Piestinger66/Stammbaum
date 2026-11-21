@@ -22,10 +22,17 @@ Fotos (Plan 16): Verweise nur für Dateien, die der Aufrufer in `photos` nennt (
 wirklich vor und kommen mit ins Archiv). Ohne `photos` gibt es keine Verweise – sonst zeigten
 sie ins Leere.
 
+Quellen und Belege (Plan 18): Quellen als SOUR-Datensätze (TITL, AUTH, NOTE, REPO + CALN; Archive
+als REPO-Datensätze), Belege als "SOUR @S..@" + PAGE + NOTE unter der belegten Angabe (NAME, BIRT,
+DEAT, OCCU, MARR/DIV bzw. die EVEN einer Partnerschaft) oder – "allgemein" – am Datensatz. Fehlt
+die Angabe in der Datei (z. B. Beruf-Beleg ohne Beruf), steht der Beleg am Datensatz mit
+"2 _SB_FACT <angabe>". Link der Quelle als "1 _SB_URL" (weder 5.5.1 noch 7.0 haben dafür ein Feld
+in der Quelle). Scans wie Fotos nur, wenn ihre Dateien in `photos` stehen.
+
 Datenschutz-Filter (Plan 9): Mit anonymize_living werden Lebende (siehe domain/living.py) zu
 Platzhaltern "Lebend /Nachname/" – nur Geschlecht und Verknüpfungen bleiben, damit der Baum im
 Zielprogramm zusammenhängt. Kein Foto. Familien mit lebendem Partner verlieren
-Heirats-/Scheidungsdaten.
+Heirats-/Scheidungsdaten. Belege von Lebenden und solchen Familien bleiben ganz draußen.
 """
 
 from collections import defaultdict
@@ -34,7 +41,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from stammbaum.db.models import Family, Person
+from stammbaum.db.models import Citation, Family, Person, Source
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.living import is_living
 from stammbaum.services.gedcom_dates import format_gedcom_date
@@ -69,6 +76,8 @@ SEX_TAG = "_SB_SEX"
 KIND_TAG = "_SB_KIND"
 FIELD_TAG = "_SB_FIELD"
 CROP_TAG = "_SB_CROP"
+FACT_TAG = "_SB_FACT"  # Plan 18: Beleg am Datensatz gehört eigentlich zu dieser Angabe
+URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
 MAX_LINE = 255
 CHUNK = 200  # Wert je Zeile beim Umbrechen – lässt Platz für Ebene und Tag
 
@@ -91,6 +100,18 @@ def _media_ref(person_id: int) -> str:
     return f"@O{person_id}@"
 
 
+def _scan_ref(scan_id: int) -> str:
+    return f"@OS{scan_id}@"
+
+
+def _source_ref(source_id: int) -> str:
+    return f"@S{source_id}@"
+
+
+# Belege je Besitzer: ("person"|"family", id) → Angabe → Belege
+CiteMap = dict[tuple[str, int], dict[str, list[Citation]]]
+
+
 @dataclass
 class _Writer:
     """Sammelt die Zeilen; kennt die Unterschiede zwischen 5.5.1 und 7.0."""
@@ -100,6 +121,7 @@ class _Writer:
     lines: list[str] = field(default_factory=list)
     media: list[str] = field(default_factory=list)  # 7.0: OBJE-Datensätze, am Ende geschrieben
     used: list[str] = field(default_factory=list)
+    cites: CiteMap = field(default_factory=dict)
 
     def esc(self, text: str) -> str:
         """5.5.1: jedes '@' verdoppeln. 7.0: nur ein '@' am Anfang des Werts."""
@@ -115,20 +137,87 @@ class _Writer:
         """Zeile mit Wert, der noch maskiert werden muss (kein Verweis)."""
         self.lines.append(f"{level} {tag} {self.esc(value)}".rstrip())
 
-    def event(self, tag: str, date: FuzzyDate | None, place: str | None) -> None:
+    def event(self, tag: str, date: FuzzyDate | None, place: str | None) -> bool:
+        """Schreibt das Ereignis, wenn es Datum oder Ort hat; liefert, ob es geschrieben wurde."""
         if date is None and not place:
-            return
+            return False
         self.lines.append(f"1 {tag}")
         if date is not None:
             self.lines.append(f"2 DATE {format_gedcom_date(date)}")
         if place:
             self.add(2, "PLAC", place)
+        return True
 
-    def note(self, text: str) -> None:
+    def note(self, text: str, level: int = 1) -> None:
         first, *rest = text.replace("\r\n", "\n").split("\n")
-        self.add(1, "NOTE", first)
+        self.add(level, "NOTE", first)
         for line in rest:
-            self.add(2, "CONT", line)
+            self.add(level + 1, "CONT", line)
+
+    # --- Belege (Plan 18) -------------------------------------------------------------------
+
+    def citation(self, level: int, citation: Citation, fact: str | None = None) -> None:
+        """Ein Beleg; `fact` = eigenes Kennzeichen, wenn er am Datensatz statt an der Angabe
+        steht (die Angabe fehlt in der Datei)."""
+        self.lines.append(f"{level} SOUR {_source_ref(citation.source_id)}")
+        if fact is not None:
+            self.lines.append(f"{level + 1} {FACT_TAG} {fact}")
+        if citation.page:
+            self.add(level + 1, "PAGE", citation.page)
+        if citation.note:
+            self.note(citation.note, level + 1)
+        for image in citation.images:
+            self.scan(level + 1, image.id, image.file)
+
+    def scan(self, level: int, scan_id: int, name: str) -> None:
+        if name not in self.photos:
+            return
+        self.used.append(name)
+        extension = name.rsplit(".", 1)[1]
+        if self.seven:
+            ref = _scan_ref(scan_id)
+            self.lines.append(f"{level} OBJE {ref}")
+            self.media += [
+                f"0 {ref} OBJE",
+                f"1 FILE {PHOTO_DIR}/{name}",
+                f"2 FORM {MEDIA_TYPES[extension]}",
+            ]
+        else:
+            self.lines += [
+                f"{level} OBJE",
+                f"{level + 1} FILE {PHOTO_DIR}/{name}",
+                f"{level + 2} FORM {extension}",
+            ]
+
+    def cites_of(self, kind: str, owner_id: int) -> dict[str, list[Citation]]:
+        return self.cites.get((kind, owner_id), {})
+
+    def cite_at(self, level: int, citations: list[Citation]) -> None:
+        for citation in citations:
+            self.citation(level, citation)
+
+    def cite_record(self, by_fact: dict[str, list[Citation]], missing: list[str]) -> None:
+        """Belege am Datensatz: „allgemein“ und die, deren Angabe in der Datei fehlt."""
+        self.cite_at(1, by_fact.get("general", []))
+        for fact in missing:
+            for citation in by_fact.get(fact, []):
+                self.citation(1, citation, fact)
+
+    def source(self, source: Source, repo_ref: str | None) -> None:
+        self.lines.append(f"0 {_source_ref(source.id)} SOUR")
+        self.add(1, "TITL", source.title)
+        if source.author:
+            self.add(1, "AUTH", source.author)
+        if repo_ref is not None or source.call_number:
+            # Signatur ohne Archiv: 5.5.1 erlaubt REPO ohne Verweis, 7.0 verlangt @VOID@.
+            target = repo_ref or ("@VOID@" if self.seven else "")
+            self.lines.append(f"1 REPO {target}".rstrip())
+            if source.call_number:
+                self.add(2, "CALN", source.call_number)
+        if source.url:
+            self.add(1, URL_TAG, source.url)
+        if source.note:
+            self.note(source.note)
 
     def sex(self, sex: str) -> None:
         if self.seven:
@@ -149,6 +238,8 @@ class _Writer:
     ) -> None:
         given = person.given_names or ""
         surname = person.surname or ""
+        cites = self.cites_of("person", person.id)
+        missing: list[str] = []  # Angaben mit Beleg, die in der Datei nicht vorkommen
         self.lines.append(f"0 {_person_ref(person.id)} INDI")
         self.name(given, surname)
         if given:
@@ -157,18 +248,31 @@ class _Writer:
             self.add(2, "SURN", surname)
         if person.title:
             self.add(2, "NPFX", person.title)
+        self.cite_at(2, cites.get("name", []))
         if person.birth_name:
             self.name(given, person.birth_name)
             self.lines.append(f"2 TYPE {self.enum('birth')}")
         self.sex(person.sex)
-        self.event("BIRT", person.birth_date, person.birth_place)
-        self.event("DEAT", person.death_date, person.death_place)
-        if person.deceased and person.death_date is None and not person.death_place:
+        if self.event("BIRT", person.birth_date, person.birth_place):
+            self.cite_at(2, cites.get("birth", []))
+        else:
+            missing.append("birth")
+        death = self.event("DEAT", person.death_date, person.death_place)
+        if not death and person.deceased:
             self.lines.append("1 DEAT Y")
+            death = True
+        if death:
+            self.cite_at(2, cites.get("death", []))
+        else:
+            missing.append("death")
         if person.occupation:
             self.add(1, "OCCU", person.occupation)
+            self.cite_at(2, cites.get("occupation", []))
+        else:
+            missing.append("occupation")
         if person.notes:
             self.note(person.notes)
+        self.cite_record(cites, missing)
         self.photo(person)
         self.links(person.id, spouse_in, child_in)
 
@@ -243,27 +347,37 @@ class _Writer:
             self.lines.append(f"1 CHIL {_person_ref(link.child_id)}")
         if family.kind == "partnership":
             self.lines.append(f"1 {KIND_TAG} partnership")
-        if family.kind == "marriage":
-            if hide_details:
+        if hide_details:
+            if family.kind == "marriage":
                 self.lines.append("1 MARR Y")  # Ehe erkennbar, aber ohne Datum/Ort eines Lebenden
-                return
-            if family.marriage_date is None and not family.marriage_place:
+            return  # auch keine Belege
+        cites = self.cites_of("family", family.id)
+        missing: list[str] = []
+        if family.kind == "marriage":
+            if not self.event("MARR", family.marriage_date, family.marriage_place):
                 self.lines.append("1 MARR Y")  # Ehe ist bekannt, Details nicht
-            else:
-                self.event("MARR", family.marriage_date, family.marriage_place)
-            self.event("DIV", family.end_date, None)
-        elif not hide_details:
+            self.cite_at(2, cites.get("marriage", []))
+            ended = self.event("DIV", family.end_date, None)
+        else:
             start = "Partnerschaft" if family.kind == "partnership" else "Verbindung"
-            self.typed_event(start, "start", family.marriage_date, family.marriage_place)
-            self.typed_event("Trennung", "end", family.end_date, None)
+            if self.typed_event(start, "start", family.marriage_date, family.marriage_place):
+                self.cite_at(2, cites.get("marriage", []))
+            else:
+                missing.append("marriage")
+            ended = self.typed_event("Trennung", "end", family.end_date, None)
+        if ended:
+            self.cite_at(2, cites.get("end", []))
+        else:
+            missing.append("end")
+        self.cite_record(cites, missing)
 
     def typed_event(
         self, type_: str, field_: str, date: FuzzyDate | None, place: str | None
-    ) -> None:
+    ) -> bool:
         """Beginn/Ende einer Familie ohne Ehe: Standard-EVEN (lesbar für andere Programme) mit
         eigenem Kennzeichen, in welches Feld der Import es zurückschreibt."""
         if date is None and not place:
-            return
+            return False
         self.lines.append("1 EVEN")
         self.add(2, "TYPE", type_)
         if date is not None:
@@ -271,6 +385,7 @@ class _Writer:
         if place:
             self.add(2, "PLAC", place)
         self.lines.append(f"2 {FIELD_TAG} {field_}")
+        return True
 
 
 def _spouse_roles(family: Family, sex_of: dict[int, str]) -> tuple[int | None, int | None]:
@@ -289,8 +404,10 @@ def build_gedcom(
     photos: Collection[str] | None = None,
     anonymize_living: bool = False,
     today: date | None = None,
+    sources: Collection[Source] = (),
+    citations: Collection[Citation] = (),
 ) -> GedcomExport:
-    """GEDCOM-Text samt Liste der verwiesenen Fotos. photos: vorhandene Fotodateien."""
+    """GEDCOM-Text samt Liste der verwiesenen Fotos und Scans. photos: vorhandene Dateien."""
     if version not in VERSIONS:
         raise ValueError(f"Unbekannte GEDCOM-Version: {version}")
     seven = version == "7.0"
@@ -310,7 +427,15 @@ def build_gedcom(
         reference = today or date.today()
         living = {p.id for p in persons if is_living(p, reference)}
 
-    writer = _Writer(seven=seven, photos=frozenset(photos or ()))
+    cites: CiteMap = defaultdict(lambda: defaultdict(list))
+    for citation in sorted(citations, key=lambda c: (c.position, c.id)):
+        if citation.person_id is not None:
+            if citation.person_id not in living:
+                cites[("person", citation.person_id)][citation.fact].append(citation)
+        elif citation.family_id is not None:
+            cites[("family", citation.family_id)][citation.fact].append(citation)
+
+    writer = _Writer(seven=seven, photos=frozenset(photos or ()), cites=cites)
     writer.lines += HEADER_7 if seven else HEADER_551
     for person in persons:
         if person.id in living:
@@ -320,6 +445,15 @@ def build_gedcom(
     for family in families:
         hide = family.partner1_id in living or family.partner2_id in living
         writer.family(family, sex_of, hide_details=hide)
+    repositories: dict[str, str] = {}  # Archivname → @R..@
+    for source in sources:
+        repo_ref = None
+        if source.repository:
+            repo_ref = repositories.setdefault(source.repository, f"@R{len(repositories) + 1}@")
+        writer.source(source, repo_ref)
+    for name, ref in repositories.items():
+        writer.lines.append(f"0 {ref} REPO")
+        writer.add(1, "NAME", name)
     writer.lines += writer.media
     writer.lines += FOOTER_7 if seven else FOOTER_551
     lines = writer.lines if seven else [part for line in writer.lines for part in _wrap(line)]
@@ -334,6 +468,8 @@ def export_gedcom(
     photos: Collection[str] | None = None,
     anonymize_living: bool = False,
     today: date | None = None,
+    sources: Collection[Source] = (),
+    citations: Collection[Citation] = (),
 ) -> str:
     """Nur der GEDCOM-Text (siehe build_gedcom)."""
     return build_gedcom(
@@ -343,6 +479,8 @@ def export_gedcom(
         photos=photos,
         anonymize_living=anonymize_living,
         today=today,
+        sources=sources,
+        citations=citations,
     ).text
 
 

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from stammbaum.db.migrate import upgrade_to_head
-from stammbaum.db.models import Family, Person
+from stammbaum.db.models import Citation, Family, Person
 from stammbaum.db.session import make_engine
 from stammbaum.domain.fuzzy_date import FuzzyDate, PartialDate, Qualifier
 from stammbaum.services import testfamily
@@ -112,10 +112,14 @@ def test_notes_and_sources_of_names_are_kept(session):
         "2 SOUR Taufbuch Ried",
         "3 PAGE S. 4",
     )
-    assert p.notes.splitlines() == [
-        "Anmerkung zum Namen: Schreibweise laut Taufbuch",
-        "Quelle zum Namen: Taufbuch Ried, S. 4",
-    ]
+    # Plan 18: die Quelle wird ein Beleg zum Namen, nicht mehr eine Zeile in den Anmerkungen
+    assert p.notes.splitlines() == ["Anmerkung zum Namen: Schreibweise laut Taufbuch"]
+    (citation,) = session.scalars(select(Citation)).all()
+    assert (citation.fact, citation.source.title, citation.page) == (
+        "name",
+        "Taufbuch Ried",
+        "S. 4",
+    )
 
 
 def test_name_without_slashes_is_given_name(session):
@@ -318,10 +322,13 @@ def test_sources_inline_and_as_record(session):
         "0 @S1@ SOUR",
         "1 TITL Kirchenbuch Ried",
     )
-    assert p.notes.splitlines() == [
-        "Quelle: Kirchenbuch Ried, S. 12",
-        "Quelle: Mündlich von Oma",
-        "Taufe: Quelle: Kirchenbuch Ried",
+    # Plan 18: Quellen am Datensatz werden Belege „allgemein“; bei anderen Ereignissen (Taufe)
+    # bleibt die Zeile in den Anmerkungen.
+    assert p.notes.splitlines() == ["Taufe: Quelle: Kirchenbuch Ried"]
+    rows = [(c.fact, c.source.title, c.page) for c in session.scalars(select(Citation))]
+    assert rows == [
+        ("general", "Kirchenbuch Ried", "S. 12"),
+        ("general", "Mündlich von Oma", None),
     ]
 
 
