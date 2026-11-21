@@ -52,7 +52,8 @@ Gramps, Ahnenblatt …). Verbreitet ist **5.5.1**, aktuell ist **7.0** (FamilySe
     einem Arbeitsordner, bei Fehlern bleibt kein Baumordner zurück). Daten lesen und schreiben
     beide in `services/gedcom_dates.py`, damit die Rundreise stimmt. Keine fremde
     GEDCOM-Bibliothek: die Python-Pakete waren unvollständig oder veraltet, ANSEL fehlte.
-  - **Nichts geht still verloren:** Was kein Feld hat (Taufe, Wohnort, Quellen, weitere Namen,
+  - **Nichts geht still verloren:** Was kein Feld hat (Taufe, Wohnort, Quellen zu Ereignissen
+    ohne eigenes Feld, weitere Namen,
     unlesbare Daten, Bezugspersonen …), wird eine Zeile in den Anmerkungen („Taufe: 12.03.1890 in
     Augsburg“). Familien haben keine Anmerkungen – deren Angaben stehen bei beiden Partnern. Nur
     Technisches (CHAN, RIN, _UID …) wird übergangen. Der **Importbericht** zählt die Zeilen je
@@ -274,6 +275,29 @@ Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Per
 **Warum Familie statt direkter Links an der Person:** Zweitehen, Halbgeschwister und Kinder aus
 früheren Beziehungen lassen sich nur so sauber abbilden – und es entspricht GEDCOM.
 
+### Quellen und Belege (Plan 18, 2026-11-21)
+- **Quelle** (`source`): Titel (Pflicht), Autor, Archiv, Signatur, Link (nur `http(s)`, im
+  Schema geprüft), Notiz – einmal angelegt, vielfach verwendet (wie GEDCOM `SOUR`-Datensatz).
+- **Beleg** (`citation`): Quelle + genau **eine** Person oder Familie (CHECK-Constraint) + Angabe
+  (`fact`: Person `general|name|birth|death|occupation`, Familie `general|marriage|end`) +
+  Fundstelle + Notiz + Reihenfolge. Belege verschwinden mit Person/Familie (ON DELETE CASCADE);
+  eine verwendete Quelle lässt sich nicht löschen (RESTRICT, vorher fachliche Meldung).
+- **Scan** (`citation_image`): Bilder je Beleg (max. 50), Prüfung wie beim Personenfoto, Original
+  in voller Auflösung + Vorschau 320 px. Ablage im Fotoordner als `sc<Beleg>-<Token>.<ext>` – so
+  kommen Scans ohne Sonderweg in jede Sicherung; verwaiste Dateien räumt `remove_orphan_scans`
+  nach dem Löschen weg.
+- **Bedienung:** „📎 n“ je Angabe im Formular, Belege werden sofort gespeichert (unabhängig vom
+  Formular); Übersicht „Quellen“ mit „Verwendet bei …“. Nutzerentscheidungen: Beleg je Angabe,
+  Quelle + Fundstelle, Scans als Bilder (kein PDF), Symbol je Feld.
+- **GEDCOM:** Belege als `SOUR @S..@` + `PAGE`/`NOTE` unter der Angabe; Link als `_SB_URL`,
+  Beleg ohne passende Angabe am Datensatz mit `_SB_FACT`. Import macht aus `SOUR`-Datensätzen und
+  Text-Quellen echte Quellen; andere Ereignisse und `SOUR @VOID@` bleiben Zeilen in den
+  Anmerkungen.
+- **Datenschutz-Filter:** keine Belege von Lebenden und ihren Familien; außerdem nur Quellen,
+  auf die ein exportierter Beleg verweist (Titel könnten Lebende nennen – Sicherheitsprüfung).
+- Bewusst nicht in Version 1: PDF, Belege für Kind-Beziehungen, Qualitätsbewertung (`QUAY`),
+  Umwandeln alter „Quelle: …“-Zeilen.
+
 ### Unscharfes Datum (eigener Datentyp)
 - Qualifier: exakt / um / vor / nach / zwischen
 - Datum 1 und Datum 2 als Teildatum (nur Jahr · Jahr+Monat · vollständig)
@@ -281,7 +305,7 @@ früheren Beziehungen lassen sich nur so sauber abbilden – und es entspricht G
 
 ### Bewusst nicht im MVP
 - Orte als eigene Entität (Koordinaten, Kirchengemeinde) – im MVP Freitext, Migration später
-- Quellenverwaltung – Phase 5
+- ~~Quellenverwaltung – Phase 5~~ → umgesetzt in Plan 18 (siehe „Quellen und Belege“)
 - Ansichten mit gespeicherten Positionen – Phase 3 (umgesetzt in Plan 5, siehe Abschnitt 6)
 
 ---

@@ -427,13 +427,22 @@ def build_gedcom(
         reference = today or date.today()
         living = {p.id for p in persons if is_living(p, reference)}
 
+    hidden = {f.id for f in families if f.partner1_id in living or f.partner2_id in living}
     cites: CiteMap = defaultdict(lambda: defaultdict(list))
+    cited: set[int] = set()  # Quellen, auf die ein exportierter Beleg verweist
     for citation in sorted(citations, key=lambda c: (c.position, c.id)):
-        if citation.person_id is not None:
-            if citation.person_id not in living:
-                cites[("person", citation.person_id)][citation.fact].append(citation)
-        elif citation.family_id is not None:
-            cites[("family", citation.family_id)][citation.fact].append(citation)
+        if citation.person_id is not None and citation.person_id not in living:
+            key = ("person", citation.person_id)
+        elif citation.family_id is not None and citation.family_id not in hidden:
+            key = ("family", citation.family_id)
+        else:
+            continue
+        cites[key][citation.fact].append(citation)
+        cited.add(citation.source_id)
+    if anonymize_living:
+        # Datenschutz: Schon ein Quellentitel („Geburtsurkunde Lena …“) kann Lebende verraten –
+        # mit Filter nur Quellen, die ein exportierter Beleg braucht (samt deren Archiven).
+        sources = [s for s in sources if s.id in cited]
 
     writer = _Writer(seven=seven, photos=frozenset(photos or ()), cites=cites)
     writer.lines += HEADER_7 if seven else HEADER_551

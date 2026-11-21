@@ -147,6 +147,23 @@ def test_living_person_has_no_citations(client, make_person):
     text = export(client, anonymize=True).text
     assert "geheim" not in text
     assert "SOUR @S" not in "\n".join(block(text, f"0 @I{pid}@ INDI"))
+    # Auch die Quelle selbst fehlt: ihr Titel nennt die lebende Person (Sicherheitsprüfung).
+    assert "Geburtsurkunde Lena" not in text
+
+
+def test_anonymized_export_keeps_sources_of_the_deceased(client, karl, make_person):
+    lena = make_person("Lena", "Berger")  # lebend
+    secret = source(client, "Tagebuch Lena", repository="Privatarchiv Lena")
+    cite(client, source_id=secret, person_id=lena, fact="general")
+    unused = source(client, "Unbenutzte Quelle")
+    text = export(client, anonymize=True).text
+    tb, hs = karl["sources"]
+    assert f"0 @S{tb}@ SOUR" in text and f"0 @S{hs}@ SOUR" in text
+    assert f"0 @S{secret}@ SOUR" not in text and "Privatarchiv Lena" not in text
+    assert f"0 @S{unused}@ SOUR" not in text  # mit Filter nur benötigte Quellen
+    # Ohne Filter geht alles mit.
+    full = export(client, anonymize=False).text
+    assert "Tagebuch Lena" in full and "Unbenutzte Quelle" in full
 
 
 # --- Rundreise -------------------------------------------------------------------------

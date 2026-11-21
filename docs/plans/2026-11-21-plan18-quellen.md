@@ -1,6 +1,6 @@
 # Plan 18: Quellenverwaltung (Phase 5, Teil 1)
 
-Stand: 2026-11-21 · Tranchen A–E umgesetzt (761 pytest, 257 vitest), F (Doku) offen
+Stand: 2026-11-21 · **FERTIG** (Tranchen A–F; 762 pytest, 257 vitest)
 
 **Ziel:** Zu jeder Angabe festhalten können, woher sie stammt – Quelle einmal anlegen, an vielen
 Angaben mit Fundstelle und Scans verwenden; GEDCOM in beide Richtungen.

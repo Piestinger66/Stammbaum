@@ -23,6 +23,7 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 | **Neue Person** | leeres Personenformular öffnen | [Personen erfassen](#personen-erfassen) |
 | **Text hinzufügen** | freien Text in die Ansicht setzen | [Freie Texte](#freie-texte) |
 | **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
+| **Quellen** | alle Quellen ansehen, bearbeiten, sehen wo sie verwendet werden | [Quellen und Belege](#quellen-und-belege) |
 | ***Ansicht*** | | |
 | Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
 | **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
@@ -360,6 +361,58 @@ Jede Person kann ein Foto haben. Es erscheint rund auf der Karte und im Formular
 - Fotos liegen im Ordner `photos` des Stammbaums (siehe
   [Wo die Daten liegen](#wo-die-daten-liegen)) und sind in jeder Sicherung enthalten.
 
+## Quellen und Belege
+
+Zu jeder Angabe lässt sich festhalten, **woher sie stammt** – etwa „Geburt laut Taufbuch
+Ried 1880–1900, S. 12, Nr. 47“. Dabei gibt es zwei Dinge:
+
+- Eine **Quelle** ist das Dokument selbst: Taufbuch, Heimatschein, Adressbuch, ein Brief der
+  Großtante. Sie wird **einmal** angelegt – mit Titel, Autor, Archiv, Signatur, Link und Notiz –
+  und lässt sich bei beliebig vielen Angaben wiederverwenden.
+- Ein **Beleg** verbindet eine Quelle mit einer Angabe einer Person oder Familie und sagt, **wo
+  genau** in der Quelle es steht (Fundstelle, z. B. „S. 12, Nr. 47“), dazu eine Notiz und auf
+  Wunsch **Scans** (Fotos der Kirchenbuchseite, der Urkunde …).
+
+**Belege anlegen:** Im Personenformular steht neben **Name**, **Geburt**, **Tod** und **Beruf**
+ein kleines **📎** – mit der Zahl der Belege, z. B. „📎 2“. Ein Klick klappt die Belege dieser
+Angabe darunter auf. Unter den Anmerkungen gibt es dasselbe für **„Person allgemein“** (Belege,
+die die Person als Ganzes betreffen). Im Familienformular stehen die Symbole bei **Heirat**,
+**Ende** und **„Familie allgemein“**.
+
+1. **„+ Beleg“** öffnet die Quellensuche. Tippe einen Teil des Titels, des Archivs oder der
+   Signatur – Groß-/Kleinschreibung und Umlaute spielen keine Rolle – und wähle die Quelle aus.
+2. Gibt es sie noch nicht: **„Neue Quelle … anlegen“** – der Suchtext wird zum Titel, die
+   übrigen Felder sind freiwillig.
+3. **Fundstelle** und **Notiz** eintragen, **„Speichern“**.
+
+Belege werden **sofort gespeichert** – unabhängig vom „Speichern“ des Formulars. Ungespeicherte
+Eingaben im Formular bleiben dabei erhalten. Bei einer neuen Person geht das erst nach dem ersten
+Speichern.
+
+**Scans:** **„Scan hinzufügen“** unter einem Beleg lädt ein oder mehrere Bilder (JPEG, PNG oder
+WebP, je höchstens 20 MB). Sie werden in voller Auflösung gespeichert, damit die Schrift lesbar
+bleibt; ein Klick auf das Vorschaubild öffnet den Scan groß. **×** entfernt einen Scan.
+Ortsangaben und andere Metadaten aus der Kamera werden – wie beim Personenfoto – entfernt.
+
+**Bearbeiten** ändert Fundstelle und Notiz eines Belegs, **Löschen** entfernt den Beleg samt
+Scans (die Quelle bleibt). Wird eine Person oder Familie gelöscht, verschwinden ihre Belege mit.
+
+### Die Übersicht „Quellen“
+
+**Quellen** in der Seitenleiste (unter *Bearbeiten*) listet alle Quellen des Stammbaums mit Archiv,
+Signatur und der Zahl der Angaben, bei denen sie verwendet werden. Die Suche oben filtert die
+Liste. Ein Klick auf eine Quelle öffnet sie:
+
+- Alle Felder lassen sich ändern. Ein **Link** muss mit `https://` (oder `http://`) beginnen;
+  **„Link öffnen ↗“** öffnet ihn im normalen Browser.
+- **„Verwendet bei …“** listet jede Angabe, die sich auf die Quelle stützt. Ein Klick springt zur
+  Person (sie wird hervorgehoben und ihr Formular öffnet sich) bzw. öffnet die Familie.
+- **Löschen** geht nur, solange die Quelle nirgends verwendet wird – sonst erst die Belege
+  entfernen. So verschwindet nie aus Versehen die Grundlage einer Angabe.
+
+Quellen und Scans sind in jeder **Sicherung** enthalten. Zum **GEDCOM-Austausch** siehe
+[Was im Export steht](#was-im-export-steht) und [GEDCOM importieren](#gedcom-importieren).
+
 ## Personen suchen
 
 Das Suchfeld oben in der Seitenleiste (oder **Strg+F**) findet Personen nach Vorname, Nachname, Geburtsname
@@ -658,6 +711,13 @@ Bilddateien ins Leere zeigen.
   richtig.
 - Sehr lange Anmerkungen werden bei 5.5.1 – wie der Standard es verlangt – auf mehrere Zeilen
   verteilt; andere Programme setzen sie wieder zusammen. 7.0 kennt diese Grenze nicht mehr.
+- **Quellen und Belege** gehen mit: jede Quelle mit Titel, Autor, Archiv, Signatur und Notiz,
+  jeder Beleg mit Fundstelle und Notiz direkt bei der belegten Angabe (Name, Geburt, Tod, Beruf,
+  Heirat, Ende). Den **Link** einer Quelle kennt GEDCOM nicht – er steht als eigenes Kennzeichen
+  in der Datei, das nur diese App wieder liest. **Scans** kommen mit **„Fotos mitgeben“** mit ins
+  Archiv. Bei anonymisierten Lebenden fehlen die Belege ganz; mit diesem Filter gehen außerdem
+  nur Quellen mit, die ein exportierter Beleg braucht – schon ein Titel wie „Tagebuch Lena“
+  könnte sonst eine lebende Person verraten.
 - Den umgekehrten Weg beschreibt [GEDCOM importieren](#gedcom-importieren).
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
@@ -718,9 +778,16 @@ Beruf, Anmerkungen, Familien mit Heirat und Scheidung, Kinder in ihrer Reihenfol
 adoptiert, Pflegekind). Daten wie „ABT 1890“ oder „BET 1918 AND 1921“ werden zu „um 1890“ bzw.
 „zwischen 1918 und 1921“.
 
+**Quellen** der Datei werden zu echten [Quellen und Belegen](#quellen-und-belege):
+Quellen samt Autor, Archiv und Signatur, Belege mit Fundstelle bei Name, Geburt, Tod, Beruf,
+Heirat, Scheidung oder bei der Person bzw. Familie allgemein. Ein mitgeliefertes Transkript
+steht in der Notiz des Belegs („Text: …“), Bilder zum Beleg werden Scans, wenn sie im Archiv
+liegen.
+
 **Nichts geht still verloren:** Was kein eigenes Feld hat, steht danach als Zeile in den
-**Anmerkungen** der Person, z. B. „Taufe: 12.03.1890 in Augsburg“, „Wohnort: …“, „Quelle:
-Kirchenbuch Ried, S. 12“, weitere Namen oder ein Datum, das sich nicht lesen ließ. Angaben zur
+**Anmerkungen** der Person, z. B. „Taufe: 12.03.1890 in Augsburg“, „Wohnort: …“, die Quelle zu
+einer Taufe („Taufe: Quelle: Kirchenbuch Ried, S. 12“), weitere Namen oder ein Datum, das sich
+nicht lesen ließ. Angaben zur
 Familie (Verlobung, Notizen, Scheidung ohne Datum) stehen bei **beiden Partnern**, z. B.
 „Verlobung (mit Maria Huber): 1913“. Notizen, die ein Programm als HTML gespeichert hat (z. B.
 MyHeritage), werden in lesbaren Text umgewandelt; Absätze bleiben erhalten. Aus 7.0-Dateien
@@ -730,7 +797,8 @@ kommen z. B. auch „Nicht stattgefunden: Hochzeit“, „Externe Kennung: KWCB-
 Daten vor Christus („560 BC“) und Daten anderer Kalender (jüdisch, französisch-republikanisch)
 kann das Datumsfeld nicht aufnehmen – sie stehen im Originaltext in den Anmerkungen.
 
-**Der Importbericht** nennt, wie viele Personen, Familien und Fotos angelegt wurden, aus welchem
+**Der Importbericht** nennt, wie viele Personen, Familien, Fotos, Quellen, Belege und Scans
+angelegt wurden, aus welchem
 Programm die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
 
 - **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle, Datei …).

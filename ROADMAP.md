@@ -6,7 +6,13 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 3 – Foto, Ein-/Ausblenden, Suche](docs/plans/2026-11-10-plan3-komfort.md) ·
 [Plan 4 – Farben, Baum mit Ästen, Programmfenster](docs/plans/2026-11-11-plan4-darstellung.md) ·
 [Plan 5 – Ansichten und freies Verschieben](docs/plans/2026-11-11-plan5-ansichten.md) ·
-[Plan 6 – Gestaltung in kleinen Schritten](docs/plans/2026-11-11-plan6-gestaltung.md).
+[Plan 6 – Gestaltung in kleinen Schritten](docs/plans/2026-11-11-plan6-gestaltung.md) ·
+[Plan 17 – Karte mit dynamischer Höhe](docs/plans/2026-11-21-plan17-dynamische-karten.md) ·
+[Plan 18 – Quellenverwaltung](docs/plans/2026-11-21-plan18-quellen.md).
+
+**Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben →
+KI-Hintergrundbilder), danach Phase 4 (Installer, Programmfenster als Standardstart,
+Veröffentlichung). Alles Weitere kommt in eine Folgeversion.
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -139,6 +145,15 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
        Partnerschaft/unbekannt (`lib/tree/marriage.ts`). Nicht zwischen den Karten, weil Partner
        nicht sicher nebeneinander stehen (siehe Punkt 8).
 
+## Wunschliste 2026-11-19
+
+1. [x] **Personenkarte: Geburt und Tod je eigene Zeile mit Ort** – Plan 17 (2026-11-21).
+2. [x] **Lange Namen umbrechen statt kürzen** – höchstens 2 Zeilen, Karte mit dynamischer Höhe,
+       Foto oben, „Neu anordnen“ nach der höchsten Karte – Plan 17.
+3. [x] **App heißt „Ahnengrün“** – nur sichtbare Texte; interne Namen bleiben (2026-11-19).
+4. [x] **Hochzeitsdatum am Knotenpunkt** – klein über den Ringen, bei wenig Platz nur das Jahr,
+       Tooltip mit Datum und Ort (2026-11-19, Position über den Ringen seit 2026-11-21).
+
 ## Phase 4 – Verteilung
 
 - [x] GEDCOM-Import (5.5/5.5.1) als neuer Stammbaum mit Importbericht – Plan 12 (2026-11-14); getestet mit Torture Test und Queen.ged (siehe docs/design.md, Abschnitt 8). Offen: Zusammenführen mit bestehendem Baum
@@ -157,7 +172,8 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 ## Phase 5 – Ausbau
 
-- [ ] Quellenverwaltung (Herkunft jeder Angabe)
+- [x] Quellenverwaltung (Herkunft jeder Angabe) – Plan 18 (2026-11-21): Quelle + Beleg mit
+      Fundstelle je Angabe, Scans, Übersicht „Quellen“, GEDCOM in beide Richtungen
 - [ ] Orte als eigene Einträge (Koordinaten, Kirchengemeinde)
 - [ ] Rechercheaufgaben je Person
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
