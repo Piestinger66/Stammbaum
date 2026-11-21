@@ -45,6 +45,20 @@ export const QUALIFIER_LABELS: Record<Qualifier, string> = {
   between: 'zwischen',
 };
 
+export const FACT_LABELS = {
+  general: 'Person allgemein',
+  name: 'Name',
+  birth: 'Geburt',
+  death: 'Tod',
+  occupation: 'Beruf',
+} as const;
+
+export const FAMILY_FACT_LABELS = {
+  general: 'Familie allgemein',
+  marriage: 'Heirat',
+  end: 'Ende',
+} as const;
+
 export const L = {
   appTitle: 'Ahnengrün',
   loading: 'Lade Stammbaum …',
@@ -346,4 +360,31 @@ Vorher wird automatisch eine Sicherung angelegt.`,
     'Testfamilie laden? Es entsteht ein neuer Stammbaum „Testfamilie“ mit 31 Personen zum Ausprobieren. Ihre anderen Stammbäume bleiben unverändert.',
   testfamilyReplace:
     'Testfamilie neu laden? Der vorhandene Stammbaum „Testfamilie“ wird durch den Ausgangsstand ersetzt – Ihre Änderungen darin gehen verloren (vorher entsteht eine Sicherung). Andere Stammbäume bleiben unverändert.',
+  // --- Quellen und Belege (Plan 18) ---
+  citations: 'Belege',
+  citationsFor: (fact: string) => `Belege zu „${fact}“`,
+  noCitations: 'Noch kein Beleg.',
+  addCitation: '+ Beleg',
+  source: 'Quelle',
+  sources: 'Quellen',
+  page: 'Fundstelle',
+  pageHint: 'z. B. S. 47, Nr. 112',
+  citationNote: 'Notiz',
+  sourceSearch: 'Quelle suchen …',
+  newSource: (title: string) => (title ? `Neue Quelle „${title}“ anlegen` : 'Neue Quelle anlegen'),
+  sourceTitle: 'Titel',
+  sourceAuthor: 'Autor / Herausgeber',
+  sourceRepository: 'Archiv',
+  sourceCallNumber: 'Signatur',
+  sourceUrl: 'Link (https://…)',
+  sourceNote: 'Notiz zur Quelle',
+  addScan: 'Scan hinzufügen',
+  scanAlt: (n: number) => `Scan ${n}`,
+  removeScan: 'Scan entfernen',
+  confirmRemoveScan: 'Diesen Scan wirklich entfernen?',
+  confirmDeleteCitation: 'Diesen Beleg wirklich löschen? Seine Scans werden mit gelöscht, die Quelle bleibt.',
+  editCitation: 'Bearbeiten',
+  deleteCitation: 'Löschen',
+  citationsAfterSave: 'Belege lassen sich nach dem ersten Speichern hinzufügen.',
+  openLink: 'Link öffnen',
 } as const;

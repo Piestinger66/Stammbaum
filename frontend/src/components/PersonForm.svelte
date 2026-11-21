@@ -14,12 +14,13 @@
   } from '../lib/actions';
   import { api, deletePhoto, setPhotoCrop, thumbUrl, uploadPhoto } from '../lib/api/client';
   import { fullName, initials } from '../lib/format';
-  import { L, SEX_LABELS } from '../lib/labels.de';
+  import { FACT_LABELS, L, SEX_LABELS } from '../lib/labels.de';
   import { applyChange, candidates, type FamilyChange, type Relation } from '../lib/connect';
-  import type { FuzzyDate, Person, PersonInput, Tree } from '../lib/types';
+  import type { FuzzyDate, Person, PersonFact, PersonInput, Tree } from '../lib/types';
   import ConnectPanel from './ConnectPanel.svelte';
   import CropEditor from './CropEditor.svelte';
   import DateInput from './DateInput.svelte';
+  import FactCitations from './FactCitations.svelte';
   import SearchBox from './SearchBox.svelte';
 
   interface Props {
@@ -205,10 +206,23 @@
   </section>
   {/if}
 
+  <!-- Belege je Angabe (Plan 18) – erst nach dem ersten Speichern möglich -->
+  {#snippet cite(fact: PersonFact)}
+    {#if person}
+      <FactCitations
+        owner={{ person_id: person.id }}
+        {fact}
+        label={FACT_LABELS[fact]}
+        count={person.citation_counts?.[fact] ?? 0}
+      />
+    {/if}
+  {/snippet}
+
   <label>{L.givenNames}<input bind:value={form.given_names} /></label>
   <label>{L.surname}<input bind:value={form.surname} /></label>
   <label>{L.birthName}<input bind:value={form.birth_name} /></label>
   <label>{L.title}<input bind:value={form.title} /></label>
+  {@render cite('name')}
   <label>
     {L.sex}
     <select bind:value={form.sex}>
@@ -217,6 +231,7 @@
   </label>
   <DateInput label={L.birth} value={form.birth_date} onchange={(v) => setDate('birth_date', v)} />
   <label>{L.birthPlace}<input bind:value={form.birth_place} /></label>
+  {@render cite('birth')}
   <DateInput label={L.death} value={form.death_date} onchange={(v) => setDate('death_date', v)} />
   <label class="choice" title={deceased.disabled ? L.deceasedFromDate : ''}>
     <input
@@ -228,8 +243,16 @@
     {L.deceased}
   </label>
   <label>{L.deathPlace}<input bind:value={form.death_place} /></label>
+  {@render cite('death')}
   <label>{L.occupation}<input bind:value={form.occupation} /></label>
+  {@render cite('occupation')}
   <label>{L.notes}<textarea rows="4" bind:value={form.notes}></textarea></label>
+  {#if person}
+    <div class="general">{L.citations} – {FACT_LABELS.general}</div>
+    {@render cite('general')}
+  {:else}
+    <p class="muted">{L.citationsAfterSave}</p>
+  {/if}
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -310,6 +333,7 @@
 
 <style>
   label.choice { display: flex; align-items: center; gap: 0.5rem; }
+  .general { font-size: 0.85rem; color: var(--muted); margin-top: 0.3rem; }
   .choice input { width: auto; }
   .photo { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.8rem; }
   .photo img, .placeholder {

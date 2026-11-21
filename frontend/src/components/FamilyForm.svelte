@@ -3,9 +3,10 @@
   import { familyToInput } from '../lib/actions';
   import { api } from '../lib/api/client';
   import { fullName } from '../lib/format';
-  import { KIND_LABELS, L, RELATION_LABELS } from '../lib/labels.de';
-  import type { Family, FamilyInput, FuzzyDate, Tree } from '../lib/types';
+  import { FAMILY_FACT_LABELS, KIND_LABELS, L, RELATION_LABELS } from '../lib/labels.de';
+  import type { Family, FamilyFact, FamilyInput, FuzzyDate, Tree } from '../lib/types';
   import DateInput from './DateInput.svelte';
+  import FactCitations from './FactCitations.svelte';
 
   interface Props {
     family: Family;
@@ -80,6 +81,15 @@
     </ul>
   {/if}
 
+  {#snippet cite(fact: FamilyFact)}
+    <FactCitations
+      owner={{ family_id: family.id }}
+      {fact}
+      label={FAMILY_FACT_LABELS[fact]}
+      count={family.citation_counts?.[fact] ?? 0}
+    />
+  {/snippet}
+
   <label>
     {L.kind}
     <select bind:value={form.kind}>
@@ -93,8 +103,10 @@
       onchange={(v) => setDate('marriage_date', v)}
     />
     <label>{L.marriagePlace}<input bind:value={form.marriage_place} /></label>
+    {@render cite('marriage')}
   {/if}
   <DateInput label={L.end} value={form.end_date} onchange={(v) => setDate('end_date', v)} />
+  {@render cite('end')}
 
   <h3>{L.children}</h3>
   {#if form.children.length === 0}<p class="muted">{L.noChildren}</p>{/if}
@@ -118,6 +130,9 @@
     {/each}
   </ul>
 
+  <div class="general">{L.citations} – {FAMILY_FACT_LABELS.general}</div>
+  {@render cite('general')}
+
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <div class="buttons">
@@ -130,6 +145,7 @@
 
 <style>
   .children { list-style: none; padding: 0; }
+  .general { font-size: 0.85rem; color: var(--muted); }
   .children li { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.3rem; }
   .children span { flex: 1; }
   .children select { width: 8rem; }

@@ -47,6 +47,8 @@ export interface Person extends PersonInput {
   photo_url: string | null;
   /** Ausschnitt fürs Vorschaubild (Pixel des Originals); null bei älteren Uploads. */
   photo_crop: Crop | null;
+  /** Anzahl Belege je Angabe (Plan 18), z. B. { birth: 2 }. Nur lesend. */
+  citation_counts?: Partial<Record<PersonFact, number>>;
 }
 
 /** Quadratischer Bildausschnitt in Pixeln des Originalfotos. */
@@ -74,6 +76,58 @@ export interface FamilyInput {
 export interface Family extends FamilyInput {
   id: number;
   warnings: Warning[];
+  /** Anzahl Belege je Angabe (Plan 18). Nur lesend. */
+  citation_counts?: Partial<Record<FamilyFact, number>>;
+}
+
+// --- Quellen und Belege (Plan 18) – wie backend/stammbaum/schemas.py ---
+export type PersonFact = 'general' | 'name' | 'birth' | 'death' | 'occupation';
+export type FamilyFact = 'general' | 'marriage' | 'end';
+export type Fact = PersonFact | FamilyFact;
+
+export interface SourceInput {
+  title: string;
+  author: string | null;
+  repository: string | null;
+  call_number: string | null;
+  url: string | null;
+  note: string | null;
+}
+
+export interface Source extends SourceInput {
+  id: number;
+  /** Anzahl Belege, die diese Quelle verwenden. */
+  uses: number;
+}
+
+export interface CitationInput {
+  source_id: number;
+  person_id?: number | null;
+  family_id?: number | null;
+  fact: Fact;
+  page: string | null;
+  note: string | null;
+}
+
+export interface CitationImage {
+  id: number;
+  url: string;
+  thumb_url: string;
+}
+
+export interface Citation extends CitationInput {
+  id: number;
+  source_title: string;
+  images: CitationImage[];
+}
+
+export interface SourceUse {
+  citation_id: number;
+  person_id: number | null;
+  family_id: number | null;
+  fact: Fact;
+  page: string | null;
+  owner_name: string;
 }
 
 export interface Tree {
