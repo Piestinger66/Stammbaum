@@ -1,10 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.db.models import Family
 from stammbaum.schemas import FamilyIn, FamilyOut, WarningOut
 from stammbaum.services import families as service
+from stammbaum.services.scans import remove_orphan_scans
 from stammbaum.services.sources import counts_for
 from stammbaum.services.warnings import family_warnings
 
@@ -45,5 +46,6 @@ def update_family(family_id: int, data: FamilyIn, session: SessionDep) -> Family
 
 
 @router.delete("/{family_id}", status_code=204)
-def delete_family(family_id: int, session: SessionDep) -> None:
+def delete_family(family_id: int, request: Request, session: SessionDep) -> None:
     service.delete_family(session, family_id)
+    remove_orphan_scans(session, get_workspace(request).paths.photo_dir)

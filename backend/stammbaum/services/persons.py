@@ -11,6 +11,7 @@ from stammbaum.errors import NotFoundError
 from stammbaum.schemas import PersonIn
 from stammbaum.services.families import remove_empty_families
 from stammbaum.services.photos import remove_photo_files
+from stammbaum.services.scans import remove_orphan_scans
 
 
 def _fields(data: PersonIn) -> dict[str, Any]:
@@ -71,3 +72,4 @@ def delete_persons(session: Session, person_ids: list[int], photo_dir: Path | No
     if photo_dir is not None:
         for person in persons:
             remove_photo_files(person, photo_dir)
+        remove_orphan_scans(session, photo_dir)  # Belege der Personen (Plan 18)

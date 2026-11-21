@@ -1,6 +1,6 @@
 # Plan 18: Quellenverwaltung (Phase 5, Teil 1)
 
-Stand: 2026-11-21 · Tranche A umgesetzt (740 pytest), B offen
+Stand: 2026-11-21 · Tranchen A+B umgesetzt (751 pytest), C offen
 
 **Ziel:** Zu jeder Angabe festhalten können, woher sie stammt – Quelle einmal anlegen, an vielen
 Angaben mit Fundstelle und Scans verwenden; GEDCOM in beide Richtungen.
@@ -40,8 +40,11 @@ citation_image    id, citation_id → citation (CASCADE), file (Dateiname), posi
 `fact`: bei Personen `general | name | birth | death | occupation`, bei Familien
 `general | marriage | end`. Längen: Texte ≤ 300, Notizen ≤ 5000 Zeichen.
 
-Scans: `data/baeume/<baum>/scans/<citation_id>-<token>.<ext>` + `.thumb.jpg` (wie Fotos).
-Dateien werden beim Löschen von Beleg/Person/Familie mit entfernt (Dienst, nicht nur DB-CASCADE).
+Scans (Umsetzung B): im Fotoordner wie die Hintergrundbilder – `sc<citation_id>-<token>.<ext>`
+(volle Auflösung) + `.thumb.jpg` (max. 320 px, Seitenverhältnis bleibt). So kommen sie ohne
+Sonderweg in jede Sicherung. Nach dem Löschen von Beleg/Person/Familie räumt
+`remove_orphan_scans` verwaiste Scan-Dateien weg (Belege verschwinden per DB-CASCADE). Höchstens
+50 Scans je Beleg.
 
 ## Schnittstelle
 
@@ -54,8 +57,9 @@ Dateien werden beim Löschen von Beleg/Person/Familie mit entfernt (Dienst, nich
 | GET | `/api/families/{id}/citations` | dto. Familie |
 | POST | `/api/citations` | Beleg anlegen (`person_id` oder `family_id`, `fact`, `source_id`, `page`, `note`) |
 | PUT/DELETE | `/api/citations/{id}` | ändern/löschen (Scans mit) |
-| PUT | `/api/citations/{id}/scans` | Scan hochladen (roher Body wie Foto) |
-| DELETE | `/api/citations/{id}/scans/{scan_id}` | Scan löschen |
+| GET | `/api/citations/{id}` | ein Beleg |
+| POST | `/api/citations/{id}/scans` | Scan hochladen (roher Body wie Foto) → Beleg |
+| DELETE | `/api/citations/{id}/scans/{scan_id}` | Scan löschen → Beleg |
 | GET | `/api/scans/{scan_id}?size=full\|thumb` | Scan ausliefern |
 
 `GET /api/tree` liefert je Person/Familie `citation_counts: {fact: n}` – damit zeigt das Formular

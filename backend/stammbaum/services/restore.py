@@ -27,9 +27,11 @@ MAX_UNPACKED_BYTES = 2 * 1024**3
 DB_ENTRY = "stammbaum.db"
 PHOTO_PREFIX = "photos/"
 # Dateinamen in data/photos: Foto „<Person>-<Token>.<ext>“, Vorschau „….thumb.jpg“,
-# Hintergrund „bg<Ansicht>-<Token>.<ext>“ (siehe services/photos.py, services/backgrounds.py).
+# Hintergrund „bg<Ansicht>-<Token>.<ext>“, Scan „sc<Beleg>-<Token>.<ext>“ + Vorschau
+# (siehe services/photos.py, services/backgrounds.py, services/scans.py).
 MEDIA_NAME = re.compile(
-    r"^(?:\d+-[0-9a-f]{8}(?:\.thumb\.jpg|\.(?:jpg|png|webp))|bg\d+-[0-9a-f]{8}\.(?:jpg|png|webp))$"
+    r"^(?:(?:sc)?\d+-[0-9a-f]{8}(?:\.thumb\.jpg|\.(?:jpg|png|webp))"
+    r"|bg\d+-[0-9a-f]{8}\.(?:jpg|png|webp))$"
 )
 REQUIRED_TABLES = {"person", "family", "alembic_version"}
 UNEXPECTED_STRUCTURE = (
