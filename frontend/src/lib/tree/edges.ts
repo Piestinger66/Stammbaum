@@ -1,7 +1,7 @@
 // Rechtwinklige Verbindungslinien: Partner → Knotenpunkt → Kinder.
 // Funktioniert mit jedem Layout, das Personen und Knotenpunkte positioniert.
 import type { Tree } from '../types';
-import { CARD_H, CARD_W, type Layout } from './layout';
+import { CARD_W, nodeH, type Layout } from './layout';
 
 export interface EdgePath {
   key: string;
@@ -30,7 +30,7 @@ export function familyPaths(tree: Tree, layout: Layout): EdgePath[] {
       paths.push({
         key: `${family.id}-p${partnerId}`,
         kind: 'partner',
-        d: `M ${px} ${p.y + CARD_H} V ${j.y} H ${j.x}`,
+        d: `M ${px} ${p.y + nodeH(p)} V ${j.y} H ${j.x}`,
       });
     }
     // Kinder je Reihe sammeln: Kinder einer Familie in derselben Reihe teilen eine waagerechte Linie.
@@ -166,8 +166,8 @@ function curve(x1: number, y1: number, x2: number, y2: number): string {
 }
 
 /** Ankerpunkt einer Karte: Mitte der Kante, die zum Knotenpunkt zeigt. */
-function anchor(node: { x: number; y: number }, towardY: number): [number, number] {
-  return [node.x + CARD_W / 2, towardY < node.y ? node.y : node.y + CARD_H];
+function anchor(node: { x: number; y: number; h?: number }, towardY: number): [number, number] {
+  return [node.x + CARD_W / 2, towardY < node.y ? node.y : node.y + nodeH(node)];
 }
 
 // Astlinien für „Baum mit Ästen“: geschwungen, Breite nach Generation. Die Kanten werden

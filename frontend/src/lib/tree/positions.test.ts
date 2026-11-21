@@ -205,7 +205,7 @@ describe('buildLayout', () => {
       // senkrecht: Mitte zwischen Unterkante der tieferen Partnerkarte (100) und Kind (300)
       { id: 1, x: (CARD_W / 2 + 400 + CARD_W / 2) / 2, y: 200 },
     ]);
-    expect(layout.persons.find((p) => p.id === 3)).toEqual({ id: 3, x: 200, y: 300, generation: 1 });
+    expect(layout.persons.find((p) => p.id === 3)).toEqual({ id: 3, x: 200, y: 300, generation: 1, h: CARD_H });
   });
 
   it('nimmt festen Abstand, wenn ein Kind nicht zwischen den Generationen liegt', () => {

@@ -10,9 +10,9 @@
 import type { ElkNode } from 'elkjs/lib/elk-api';
 import type { Direction } from '../theme/styles';
 import type { Tree } from '../types';
+import { cardHeight, maxCardHeight } from './cardContent';
 import { coupleBlocks } from './couples';
 import {
-  CARD_H,
   CARD_W,
   EMPTY_LAYOUT,
   JUNCTION,
@@ -43,6 +43,11 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
   // dagegen nachweislich nicht (Messung im Spike). Abhilfe: gespeicherte Positionen (Phase 3).
   const families = [...tree.families].sort((a, b) => a.id - b.id);
 
+  // Alle Blöcke so hoch wie die höchste Karte (Plan 17): ELK hält die Reihen gleichmäßig, die
+  // Karten liegen oben bündig, jede Linie beginnt an der Unterkante ihrer Karte.
+  const rowH = maxCardHeight(tree.persons);
+  const heights = new Map(tree.persons.map((p) => [p.id, cardHeight(p)]));
+
   const blocks = coupleBlocks(tree);
   const blockOf = new Map<number, number>(); // Person → Block-Index
   blocks.forEach((members, b) => members.forEach((id) => blockOf.set(id, b)));
@@ -54,7 +59,7 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
   const port = (id: string, x: number, side: string) => ({
     id,
     x,
-    y: side === 'NORTH' ? 0 : CARD_H,
+    y: side === 'NORTH' ? 0 : rowH,
     width: 0,
     height: 0,
     layoutOptions: { 'elk.port.side': side },
@@ -97,7 +102,7 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
       ...blocks.map((members, b) => ({
         id: `b${b}`,
         width: members.length * CARD_W + (members.length - 1) * NODE_GAP,
-        height: CARD_H,
+        height: rowH,
         layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
         ports: members.flatMap((id) => {
           const x = offset(id) + CARD_W / 2;
@@ -116,7 +121,13 @@ export async function elkLayout(tree: Tree, options: LayoutOptions = {}): Promis
     const index = Number(node.id.slice(1));
     if (node.id.startsWith('b')) {
       for (const id of blocks[index]) {
-        personNodes.push({ id, x: (node.x ?? 0) + offset(id), y: node.y ?? 0, generation: 0 });
+        personNodes.push({
+          id,
+          x: (node.x ?? 0) + offset(id),
+          y: node.y ?? 0,
+          generation: 0,
+          h: heights.get(id) ?? rowH,
+        });
       }
     } else {
       familyNodes.push({

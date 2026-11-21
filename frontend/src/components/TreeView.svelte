@@ -4,7 +4,7 @@
   import type { StyleId } from '../lib/theme/styles';
   import { branchPaths, familyPaths } from '../lib/tree/edges';
   import type { Direction, ToggleState } from '../lib/tree/collapse';
-  import { CARD_H, CARD_W, type Layout } from '../lib/tree/layout';
+  import { CARD_W, nodeH, type Layout } from '../lib/tree/layout';
   import { centerOn, fitToView, panBy, zoomAt, type View } from '../lib/tree/panzoom';
   import type { Positions } from '../lib/tree/positions';
   import { cardsInRect, moveGroup, type Rect } from '../lib/tree/group';
@@ -149,7 +149,7 @@
     const node = layout.persons.find((n) => n.id === personId);
     if (!node) return false;
     const box = svg.getBoundingClientRect();
-    view = centerOn(view, { x: node.x + CARD_W / 2, y: node.y + CARD_H / 2 }, box);
+    view = centerOn(view, { x: node.x + CARD_W / 2, y: node.y + nodeH(node) / 2 }, box);
     return true;
   }
 
@@ -334,7 +334,7 @@
           <text
             class="marriage-date"
             x={junction.x}
-            y={junction.y + RING_R + 4 + MARRIAGE_FONT}
+            y={junction.y - RING_R - 4}
             font-size={MARRIAGE_FONT}
             text-anchor="middle">{label}</text>
         {/if}
@@ -439,7 +439,7 @@
   .junction:hover .ring, .junction.selected .ring, .junction:focus-visible .ring {
     stroke: var(--selected); stroke-width: 2.5;
   }
-  /* Hochzeitsdatum unter den Ringen; heller Rand hält es auf der Kinderlinie lesbar */
+  /* Hochzeitsdatum über den Ringen; heller Rand hält es auf kreuzenden Linien lesbar */
   .marriage-date {
     fill: var(--muted);
     stroke: var(--bg);

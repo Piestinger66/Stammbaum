@@ -1,9 +1,18 @@
 <script lang="ts">
   import { thumbUrl } from '../lib/api/client';
-  import { birthNameSuffix, fullName, initials, lifeSpan, truncate } from '../lib/format';
+  import { fullName, initials } from '../lib/format';
   import { L } from '../lib/labels.de';
   import type { StyleId } from '../lib/theme/styles';
   import type { ToggleState } from '../lib/tree/collapse';
+  import {
+    cardHeight,
+    infoLines,
+    infoTop,
+    LINE_STEP,
+    NAME_STEP,
+    NAME_Y,
+    nameLines,
+  } from '../lib/tree/cardContent';
   import { CARD_H, CARD_W } from '../lib/tree/layout';
   import type { Person } from '../lib/types';
 
@@ -45,33 +54,37 @@
 
   const PHOTO_R = 28;
   const PHOTO_CX = 38;
+  // Foto oben an fester Stelle (Plan 17) – bei höheren Karten bleibt es auf Höhe des Namens.
+  const PHOTO_CY = CARD_H / 2;
   const TEXT_X = 76;
   const TOGGLE_X = CARD_W - 26; // rechts, nicht mittig – dort setzen die Linien an
 
   // Blattform für „Baum mit Ästen“: links oben und rechts unten stark gerundet.
   const BIG = 30;
   const SMALL = 6;
-  const LEAF = [
-    `M ${BIG} 0 H ${CARD_W - SMALL} A ${SMALL} ${SMALL} 0 0 1 ${CARD_W} ${SMALL}`,
-    `V ${CARD_H - BIG} A ${BIG} ${BIG} 0 0 1 ${CARD_W - BIG} ${CARD_H}`,
-    `H ${SMALL} A ${SMALL} ${SMALL} 0 0 1 0 ${CARD_H - SMALL}`,
-    `V ${BIG} A ${BIG} ${BIG} 0 0 1 ${BIG} 0 Z`,
-  ].join(' ');
+  const leaf = (h: number) =>
+    [
+      `M ${BIG} 0 H ${CARD_W - SMALL} A ${SMALL} ${SMALL} 0 0 1 ${CARD_W} ${SMALL}`,
+      `V ${h - BIG} A ${BIG} ${BIG} 0 0 1 ${CARD_W - BIG} ${h}`,
+      `H ${SMALL} A ${SMALL} ${SMALL} 0 0 1 0 ${h - SMALL}`,
+      `V ${BIG} A ${BIG} ${BIG} 0 0 1 ${BIG} 0 Z`,
+    ].join(' ');
 
   // Bei „Äste“ wächst der Baum nach oben: Vorfahren liegen unter der Karte, Nachkommen darüber.
   const flipped = $derived(variant === 'branches');
 
-  // Zeilen der Karte – leere Zeilen entfallen, der Rest rückt nach oben.
-  const lines = $derived(
-    [birthNameSuffix(person), lifeSpan(person), person.occupation ?? ''].filter(Boolean),
-  );
+  // Inhalt und Höhe (Plan 17): Name bis zu zwei Zeilen, darunter die Angaben – leere entfallen.
+  const names = $derived(nameLines(person));
+  const lines = $derived(infoLines(person));
+  const linesTop = $derived(infoTop(names.length));
+  const h = $derived(cardHeight(person));
   const clipId = $derived(`photo-clip-${person.id}`);
 
   const toggles = $derived(
     (
       [
-        ['up', up, flipped ? CARD_H : 0],
-        ['down', down, flipped ? 0 : CARD_H],
+        ['up', up, flipped ? h : 0],
+        ['down', down, flipped ? 0 : h],
       ] as const
     ).flatMap(([direction, state, ty]) => {
       if (!state) return [];
@@ -115,36 +128,38 @@
   onkeydown={(e) => e.key === 'Enter' && onselect()}
 >
   {#if variant === 'branches'}
-    <path class="body" d={LEAF} />
+    <path class="body" d={leaf(h)} />
   {:else}
-    <rect class="body" width={CARD_W} height={CARD_H} rx="8" />
+    <rect class="body" width={CARD_W} height={h} rx="8" />
   {/if}
 
-  <clipPath id={clipId}><circle cx={PHOTO_CX} cy={CARD_H / 2} r={PHOTO_R} /></clipPath>
+  <clipPath id={clipId}><circle cx={PHOTO_CX} cy={PHOTO_CY} r={PHOTO_R} /></clipPath>
   {#if person.photo_url}
     <image
       href={thumbUrl(person.photo_url)}
       x={PHOTO_CX - PHOTO_R}
-      y={CARD_H / 2 - PHOTO_R}
+      y={PHOTO_CY - PHOTO_R}
       width={PHOTO_R * 2}
       height={PHOTO_R * 2}
       clip-path="url(#{clipId})"
       preserveAspectRatio="xMidYMid slice"
     />
   {:else}
-    <circle class="placeholder" cx={PHOTO_CX} cy={CARD_H / 2} r={PHOTO_R} />
-    <text class="initials" x={PHOTO_CX} y={CARD_H / 2 + 6} text-anchor="middle">
+    <circle class="placeholder" cx={PHOTO_CX} cy={PHOTO_CY} r={PHOTO_R} />
+    <text class="initials" x={PHOTO_CX} y={PHOTO_CY + 6} text-anchor="middle">
       {initials(person)}
     </text>
   {/if}
-  <circle class="photo-ring" cx={PHOTO_CX} cy={CARD_H / 2} r={PHOTO_R} />
+  <circle class="photo-ring" cx={PHOTO_CX} cy={PHOTO_CY} r={PHOTO_R} />
 
-  <text x={TEXT_X} y="22" class="name">{truncate(fullName(person), 22)}</text>
+  {#each names as name, i}
+    <text x={TEXT_X} y={NAME_Y + i * NAME_STEP} class="name">{name}</text>
+  {/each}
   {#each lines as line, i}
-    <text x={TEXT_X} y={40 + i * 16} class="line">{truncate(line, 28)}</text>
+    <text x={TEXT_X} y={linesTop + i * LINE_STEP} class="line">{line}</text>
   {/each}
   {#if person.warnings.length}
-    <text x={CARD_W - 22} y="22" class="warn">
+    <text x={CARD_W - 22} y={NAME_Y} class="warn">
       ⚠<title>{person.warnings.map((w) => w.message).join('\n')}</title>
     </text>
   {/if}

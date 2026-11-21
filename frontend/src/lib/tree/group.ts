@@ -1,6 +1,6 @@
 // Gruppen verschieben (Plan 6, Schritt 2): mehrere Karten markieren (Strg+Klick oder Rahmen mit
 // Umschalt) und gemeinsam ziehen.
-import { CARD_H, CARD_W, type Layout } from './layout';
+import { CARD_W, nodeH, type Layout } from './layout';
 import { snap, type Positions } from './positions';
 
 /** Rechteck in Baum-Koordinaten, von Ecke (x1, y1) zu Ecke (x2, y2) – in beliebiger Richtung. */
@@ -18,7 +18,7 @@ export function cardsInRect(layout: Layout, rect: Rect): number[] {
   const top = Math.min(rect.y1, rect.y2);
   const bottom = Math.max(rect.y1, rect.y2);
   return layout.persons
-    .filter((p) => p.x <= right && p.x + CARD_W >= left && p.y <= bottom && p.y + CARD_H >= top)
+    .filter((p) => p.x <= right && p.x + CARD_W >= left && p.y <= bottom && p.y + nodeH(p) >= top)
     .map((p) => p.id);
 }
 

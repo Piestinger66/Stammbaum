@@ -3,6 +3,7 @@
 // freien Platz neben einem Verwandten, Familien-Knotenpunkte werden aus den Partnern berechnet.
 import type { StyleLayout } from '../theme/styles';
 import type { Tree } from '../types';
+import { cardHeight, maxCardHeight } from './cardContent';
 import { CARD_H, CARD_W, EMPTY_LAYOUT, JUNCTION, MARGIN, type FamilyNode, type Layout } from './layout';
 
 /** Position einer Karte (linke obere Ecke) und ihre Generation (steuert die Astbreite). */
@@ -20,8 +21,12 @@ export const GAP = 30;
 
 export const snap = (value: number, grid = GRID) => Math.round(value / grid) * grid;
 
-/** Abstand zweier Generationen (Oberkante zu Oberkante) – wie ELK sie anordnet. */
-export const rowStep = (style: StyleLayout) => CARD_H + 2 * style.layerSpacing + JUNCTION;
+/**
+ * Abstand zweier Generationen (Oberkante zu Oberkante) – wie ELK sie anordnet. `cardH` ist die
+ * Höhe der höchsten Karte im Baum (Plan 17).
+ */
+export const rowStep = (style: StyleLayout, cardH = CARD_H) =>
+  cardH + 2 * style.layerSpacing + JUNCTION;
 
 /** Abstand Karte ↔ Knotenpunkt: genau zwischen zwei Generationen. */
 const junctionOffset = (style: StyleLayout) => style.layerSpacing + JUNCTION / 2;
@@ -41,8 +46,13 @@ export function fromLayout(layout: Layout): Positions {
   return new Map(layout.persons.map((n) => [n.id, { x: n.x, y: n.y, generation: n.generation }]));
 }
 
-const overlaps = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.abs(a.x - b.x) < CARD_W && Math.abs(a.y - b.y) < CARD_H;
+/** Höhe je Person (Plan 17) – für Überlappung und Kanten. */
+type Heights = Map<number, number>;
+const heightsOf = (tree: Tree): Heights => new Map(tree.persons.map((p) => [p.id, cardHeight(p)]));
+
+/** Zwei Karten (linke obere Ecke + Höhe) überdecken sich. */
+const overlaps = (a: { x: number; y: number; h: number }, b: { x: number; y: number; h: number }) =>
+  Math.abs(a.x - b.x) < CARD_W && a.y < b.y + b.h && b.y < a.y + a.h;
 
 const center = (p: Pos) => p.x + CARD_W / 2;
 const mean = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.length;
@@ -51,7 +61,7 @@ const mean = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.le
 function nearRelative(tree: Tree, id: number, all: Positions, style: StyleLayout): Pos | null {
   // Kinder liegen bei Klassisch unter den Eltern, bei Ästen darüber.
   const down = style.direction === 'DOWN' ? 1 : -1;
-  const step = rowStep(style);
+  const step = rowStep(style, maxCardHeight(tree.persons));
 
   // 1. Partner
   for (const f of tree.families) {
@@ -98,10 +108,10 @@ function besideEverything(all: Positions): Pos {
  * Nächster freier Platz in derselben Reihe, auf dem Raster: abwechselnd rechts und links vom
  * Wunschplatz (rechts zuerst), damit die Karte nahe beim Verwandten bleibt.
  */
-function free(candidate: Pos, all: Positions): Pos {
+function free(candidate: Pos, h: number, all: Positions, heights: Heights): Pos {
   const base = { ...candidate, x: snap(candidate.x), y: snap(candidate.y) };
-  const others = [...all.values()];
-  const isFree = (x: number) => !others.some((o) => overlaps({ x, y: base.y }, o));
+  const others = [...all].map(([id, o]) => ({ ...o, h: heights.get(id) ?? CARD_H }));
+  const isFree = (x: number) => !others.some((o) => overlaps({ x, y: base.y, h }, o));
   const step = CARD_W + GAP;
   for (let i = 0; ; i++) {
     for (const x of i === 0 ? [base.x] : [base.x + i * step, base.x - i * step]) {
@@ -117,6 +127,8 @@ function free(candidate: Pos, all: Positions): Pos {
 export function placeMissing(tree: Tree, positions: Positions, style: StyleLayout): Positions {
   const all: Positions = new Map(positions);
   const placed: Positions = new Map();
+  const heights = heightsOf(tree);
+  const heightOf = (id: number) => heights.get(id) ?? CARD_H;
   let missing = tree.persons.map((p) => p.id).filter((id) => !all.has(id)).sort((a, b) => a - b);
 
   while (missing.length > 0) {
@@ -127,14 +139,14 @@ export function placeMissing(tree: Tree, positions: Positions, style: StyleLayou
         rest.push(id);
         continue;
       }
-      const pos = free(near, all);
+      const pos = free(near, heightOf(id), all, heights);
       all.set(id, pos);
       placed.set(id, pos);
     }
     if (rest.length === missing.length) {
       // Niemand kam weiter: den Ersten ohne Verwandte an den Rand setzen, dann erneut versuchen.
       const id = rest.shift()!;
-      const pos = free(besideEverything(all), all);
+      const pos = free(besideEverything(all), heightOf(id), all, heights);
       all.set(id, pos);
       placed.set(id, pos);
     }
@@ -147,7 +159,7 @@ export function placeMissing(tree: Tree, positions: Positions, style: StyleLayou
 export function buildLayout(tree: Tree, positions: Positions, style: StyleLayout): Layout {
   const persons = tree.persons
     .filter((p) => positions.has(p.id))
-    .map((p) => ({ id: p.id, ...positions.get(p.id)! }));
+    .map((p) => ({ id: p.id, ...positions.get(p.id)!, h: cardHeight(p) }));
   if (persons.length === 0) return EMPTY_LAYOUT;
 
   const byId = new Map(persons.map((p) => [p.id, p]));
@@ -163,11 +175,11 @@ export function buildLayout(tree: Tree, positions: Positions, style: StyleLayout
       // Senkrecht in die Mitte zwischen Eltern und Kindern – so bleibt der Knotenpunkt auch
       // nach dem Verschieben zwischen den Generationen. Ohne Kinder: fester Abstand.
       const edge = down
-        ? Math.max(...partners.map((p) => p.y + CARD_H))
+        ? Math.max(...partners.map((p) => p.y + p.h))
         : Math.min(...partners.map((p) => p.y));
       const childEdge = down
         ? Math.min(...children.map((p) => p.y))
-        : Math.max(...children.map((p) => p.y + CARD_H));
+        : Math.max(...children.map((p) => p.y + p.h));
       const between = down ? childEdge > edge : childEdge < edge;
       families.push({
         id: f.id,
@@ -183,12 +195,12 @@ export function buildLayout(tree: Tree, positions: Positions, style: StyleLayout
       x: mean(children.map(center)),
       y: down
         ? Math.min(...children.map((p) => p.y)) - offset
-        : Math.max(...children.map((p) => p.y + CARD_H)) + offset,
+        : Math.max(...children.map((p) => p.y + p.h)) + offset,
     });
   }
 
   const xs = [...persons.flatMap((p) => [p.x, p.x + CARD_W]), ...families.map((f) => f.x)];
-  const ys = [...persons.flatMap((p) => [p.y, p.y + CARD_H]), ...families.map((f) => f.y)];
+  const ys = [...persons.flatMap((p) => [p.y, p.y + p.h]), ...families.map((f) => f.y)];
   const x = Math.min(...xs) - MARGIN;
   const y = Math.min(...ys) - MARGIN;
   return {

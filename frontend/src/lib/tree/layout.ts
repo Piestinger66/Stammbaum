@@ -4,6 +4,7 @@ import type { Tree } from '../types';
 
 // 250 statt 180: links sitzt das Foto, der Text behält trotzdem seine bisherige Breite.
 export const CARD_W = 250;
+/** Mindesthöhe einer Karte (Platz fürs Foto); die tatsächliche Höhe steht in `PersonNode.h`. */
 export const CARD_H = 80;
 export const MARGIN = 20;
 /** Größe eines Familien-Knotenpunkts (ELK-Knoten). */
@@ -15,7 +16,12 @@ export interface PersonNode {
   x: number;
   y: number;
   generation: number;
+  /** Höhe der Karte (Plan 17: wächst mit dem Inhalt); fehlt sie, gilt CARD_H. */
+  h?: number;
 }
+
+/** Höhe einer Karte im Layout. */
+export const nodeH = (n: { h?: number }) => n.h ?? CARD_H;
 
 /** Knotenpunkt einer Familie – von hier laufen die Linien zu den Kindern. */
 export interface FamilyNode {

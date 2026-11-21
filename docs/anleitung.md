@@ -188,13 +188,13 @@ werden dabei nur verschoben, nicht verändert.
   ein „Ende“ eingetragen, z. B. Scheidung). Der Tod eines Partners beendet die Ehe dabei nicht –
   die Ringe bleiben verschlungen. Partnerschaften und unbekannte Verbindungen behalten den Kreis.
   Die Ringe lassen sich genauso anklicken wie der Kreis.
-- **Das Hochzeitsdatum steht klein unter den Ringen**, z. B. „⚭ 12.05.1950“. Ist neben dem
+- **Das Hochzeitsdatum steht klein über den Ringen**, z. B. „⚭ 12.05.1950“. Ist neben dem
   Knotenpunkt wenig Platz, weil eine andere Familie dicht daneben liegt, steht dort nur das Jahr
   („⚭ 1950“). Ohne eingetragenes Datum steht dort nichts. Bei Partnerschaften erscheint ein dort
   eingetragenes Datum ohne Ringsymbol.
 - **Zeigst du mit der Maus auf die Ringe**, erscheinen Hochzeitsdatum und -ort ganz („Heirat
   12.05.1950 in Graz“), bei einer beendeten Ehe auch das Ende. Im exportierten Bild erscheint
-  dieser Hinweis nicht, das Datum unter den Ringen schon.
+  dieser Hinweis nicht, das Datum über den Ringen schon.
 - Liegen die Linien mehrerer Familien in einer Reihe übereinander, weichen sie auf leicht
   unterschiedliche Höhen aus. Steht der Knotenpunkt einer anderen Familie genau über einer Karte,
   trifft die Kindlinie etwas neben der Kartenmitte auf. So lässt sich jede Linie bis zu ihrer
@@ -207,9 +207,16 @@ werden dabei nur verschoben, nicht verändert.
   und allen Kindern. Das ist die verlässliche Auskunft, wer wessen Eltern sind.
 - Steht eine Karte ungünstig, z. B. direkt über einer fremden Person, einfach an einen
   passenderen Platz ziehen.
-- **Auf der Karte** stehen Titel, Vornamen und Nachname, ggf. der Geburtsname, die Lebensdaten
-  (`*` Geburt, `†` Tod) und der Beruf. Im Kreis links ist das Foto, ohne Foto die Initialen.
-  Sehr lange Namen werden mit „…“ gekürzt, das Formular zeigt sie vollständig.
+- **Auf der Karte** stehen Titel, Vornamen und Nachname, ggf. der Geburtsname, darunter je eine
+  Zeile für Geburt und Tod mit Datum und Ort („* 12.03.1920 Graz“, „† 05.01.1990 Wien“) und
+  zuletzt der Beruf. Fehlt eine Angabe, entfällt ihre Zeile. Im Kreis links oben ist das Foto,
+  ohne Foto die Initialen.
+- **Lange Namen** brechen auf eine zweite Zeile um. Reichen auch zwei Zeilen nicht, endet die
+  zweite mit „…“; das Formular zeigt den Namen vollständig. Sehr lange Orte oder Berufe werden
+  ebenso mit „…“ gekürzt.
+- **Jede Karte ist so hoch, wie ihr Inhalt es braucht.** Karten mit wenigen Angaben bleiben
+  klein, Karten mit allen Angaben oder zweizeiligem Namen werden etwas höher. Oben sind alle
+  Karten einer Reihe bündig, die Linien beginnen an der Unterkante der jeweiligen Karte.
 - Ein **⚠** auf der Karte heißt: Die Angaben passen nicht zusammen. Fährt man mit der Maus
   darüber, erscheint der Grund. Mehr dazu unter [Warnzeichen](#warnzeichen-angaben-die-nicht-zusammenpassen).
 
@@ -524,6 +531,10 @@ Partner stehen dabei **immer direkt nebeneinander** – auch bei Ahnenschwund, w
 Verwandte einander heiraten (etwa Cousin und Cousine). Wer mehrmals verheiratet war, steht in der
 Mitte, die Partner links und rechts daneben (z. B. erste Frau – Karl – zweite Frau). Bestehende
 Ansichten ändern sich erst, wenn du „Neu anordnen“ drückst.
+
+Der Abstand zwischen den Generationen richtet sich nach der **höchsten Karte im Baum** – so sind
+alle Reihen gleichmäßig. Wird eine Karte durch neue Angaben höher und rückt dadurch dicht an die
+Reihe darunter, schafft „Neu anordnen“ wieder Platz (oder du ziehst die Karten von Hand).
 
 ### Neue Personen
 

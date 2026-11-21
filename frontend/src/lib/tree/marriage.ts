@@ -19,7 +19,7 @@ export const RING_OFFSET: Record<Exclude<FamilyMark, 'plain'>, number> = {
   ended: 7.5, // knapp getrennt
 };
 
-// Hochzeitsdatum am Knotenpunkt: klein unter den Ringen, ausführlich im Tooltip.
+// Hochzeitsdatum am Knotenpunkt: klein über den Ringen, ausführlich im Tooltip.
 type Dated = Pick<Family, 'kind' | 'marriage_date' | 'marriage_place' | 'end_date'>;
 
 /** Schriftgröße der Beschriftung (px) und grob geschätzte Zeichenbreite dafür. */
@@ -34,7 +34,7 @@ export function labelWidth(text: string): number {
 }
 
 /**
- * Text unter dem Knotenpunkt: „⚭ 12.05.1950“ – reicht der Platz `room` (px Breite) nicht,
+ * Text über dem Knotenpunkt: „⚭ 12.05.1950“ – reicht der Platz `room` (px Breite) nicht,
  * nur das Jahr („⚭ 1950“). Ohne Datum: null. Das Ringsymbol nur bei einer Ehe.
  */
 export function marriageLabel(family: Dated, room = Infinity): string | null {

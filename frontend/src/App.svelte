@@ -53,6 +53,7 @@
   import { focusOf } from './lib/tree/focus';
   import { alignGroup, distributeGroup, toggleMark } from './lib/tree/group';
   import { EMPTY_LAYOUT } from './lib/tree/layout';
+  import { maxCardHeight } from './lib/tree/cardContent';
   import { visibleBackground } from './lib/background';
   import {
     buildLayout,
@@ -380,7 +381,8 @@
   async function changeStyle(next: StyleId) {
     const id = viewId;
     if (id === null || next === style) return;
-    const factor = rowStep(STYLE_LAYOUT[next]) / rowStep(STYLE_LAYOUT[style]);
+    const cardH = maxCardHeight(tree.persons);
+    const factor = rowStep(STYLE_LAYOUT[next], cardH) / rowStep(STYLE_LAYOUT[style], cardH);
     try {
       setView(await viewsApi.updateView(id, { style: next }));
       // Klassisch und Äste wachsen in entgegengesetzte Richtungen: Anordnung spiegeln und

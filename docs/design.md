@@ -341,6 +341,12 @@ Genealogische Daten sind lückenhaft und manchmal widersprüchlich. Daher:
   nur aus einem festen Namensmuster gebildet, nie aus Nutzereingaben.
 - Upload als roher Request-Body (`PUT …/photo`) statt Formular → kein `python-multipart` nötig.
 - Karten sind dafür 250 statt 180 px breit; ohne Foto zeigen sie die Initialen.
+- **Kartenhöhe dynamisch** (Plan 17, 2026-11-21): `lib/tree/cardContent.ts` berechnet Namenszeilen
+  (Umbruch an Leerzeichen, höchstens 2, dann „…“), Infozeilen (Geburtsname, `*` Datum Ort,
+  `†` Datum Ort, Beruf) und die Höhe (mindestens `CARD_H` = 80 px). `PersonNode.h` trägt die
+  Höhe ins Layout (Linien, Knotenpunkte, Überlappung, Rahmenauswahl). ELK bekommt für alle
+  Blöcke die Höhe der höchsten Karte → gleichmäßige Reihen, Karten oben bündig. Das Foto bleibt
+  fest oben (y = 40), damit Fotos und Namen einer Reihe auf gleicher Höhe liegen.
 - **Bildausschnitt fürs Vorschaubild** (Nachtrag 2026-11-10, nach Test mit echten Porträts: bei
   Querformat war das Gesicht im 56-px-Kreis kaum zu erkennen): quadratisch, in Pixeln des
   Originals in der DB gespeichert (`photo_crop_left/top/size`), im Formular per Rahmen wählbar
