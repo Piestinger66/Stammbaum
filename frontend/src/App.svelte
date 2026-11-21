@@ -9,6 +9,7 @@
   import ViewsPanel from './components/ViewsPanel.svelte';
   import RestorePanel from './components/RestorePanel.svelte';
   import GedcomPanel from './components/GedcomPanel.svelte';
+  import SourcesPanel from './components/SourcesPanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
   import TreePanel from './components/TreePanel.svelte';
   import { listTrees, loadTestfamily, openTree } from './lib/api/trees';
@@ -77,6 +78,7 @@
     | { kind: 'views' }
     | { kind: 'restore' }
     | { kind: 'gedcom' }
+    | { kind: 'sources' }
     | { kind: 'trees'; mode: TreeAction }
     | { kind: 'text'; id: number }
     | null;
@@ -627,6 +629,7 @@
     onappearance={() => (selection = { kind: 'appearance' })}
     onrestore={() => (selection = { kind: 'restore' })}
     ongedcom={() => (selection = { kind: 'gedcom' })}
+    onsources={() => (selection = { kind: 'sources' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -729,6 +732,14 @@
           text={selectedText}
           onchange={saveText}
           ondelete={() => removeText(selectedText.id)}
+          onclose={() => (selection = null)}
+        />
+      </aside>
+    {:else if selection?.kind === 'sources'}
+      <aside>
+        <SourcesPanel
+          onpickperson={onsearchpick}
+          onpickfamily={(id) => (selection = { kind: 'family', id })}
           onclose={() => (selection = null)}
         />
       </aside>

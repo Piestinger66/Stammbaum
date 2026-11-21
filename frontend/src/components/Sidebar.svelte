@@ -29,6 +29,8 @@
     canExpandAll: boolean;
     onnewperson: () => void;
     onappearance: () => void;
+    /** Übersicht „Quellen“ öffnen (Plan 18). */
+    onsources: () => void;
     /** Panel „GEDCOM exportieren“ mit Datenschutz-Filter öffnen (Plan 9). */
     ongedcom: () => void;
     /** Panel „Sicherung wiederherstellen“ öffnen (Plan 8). */
@@ -56,6 +58,7 @@
     canExpandAll,
     onnewperson,
     onappearance,
+    onsources,
     ongedcom,
     onrestore,
     onfit,
@@ -109,6 +112,7 @@
     { icon: 'newPerson', label: L.newPerson, onclick: onnewperson },
     { icon: 'text', label: L.addText, onclick: onaddtext },
     { icon: 'rearrange', label: L.rearrange, hint: L.rearrangeHint, onclick: onrearrange },
+    { icon: 'sources', label: L.sources, onclick: onsources },
   ]);
   const viewActions: Action[] = $derived([
     { icon: 'views', label: L.views, onclick: onviews },
