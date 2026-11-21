@@ -16,12 +16,18 @@ from stammbaum.schemas import (
 from stammbaum.services import persons as service
 from stammbaum.services.backup import create_backup
 from stammbaum.services.photos import crop_of, photo_url
+from stammbaum.services.sources import counts_for
 from stammbaum.services.warnings import person_warnings
 
 router = APIRouter(prefix="/api/persons", tags=["Personen"])
 
 
-def to_person_out(session: Session, person: Person) -> PersonOut:
+def to_person_out(
+    session: Session, person: Person, counts: dict[str, int] | None = None
+) -> PersonOut:
+    """`counts`: Belege je Angabe – beim ganzen Baum einmal vorab berechnet (api/tree.py)."""
+    if counts is None:
+        counts = counts_for(session, person_id=person.id)
     warnings = [
         WarningOut(code=w.code, message=w.message) for w in person_warnings(session, person)
     ]
@@ -31,6 +37,7 @@ def to_person_out(session: Session, person: Person) -> PersonOut:
             "warnings": warnings,
             "photo_url": photo_url(person),
             "photo_crop": PhotoCrop(**asdict(crop)) if crop else None,
+            "citation_counts": counts,
         }
     )
 

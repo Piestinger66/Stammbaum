@@ -143,3 +143,22 @@ def test_migrations_keep_linked_rows(tmp_path):
 
     command.downgrade(config, start)  # auch der Rückweg baut Tabellen neu auf
     assert snapshot() == before
+
+
+def test_sources_migration_down_and_up(tmp_path):
+    """Plan 18: Quellen-Tabellen lassen sich entfernen und wieder anlegen."""
+    import sqlite3
+
+    from alembic import command
+
+    from stammbaum.db.migrate import alembic_config
+
+    db = tmp_path / "q.db"
+    config = alembic_config(f"sqlite:///{db.as_posix()}")
+    command.upgrade(config, "head")
+    command.downgrade(config, "495e7ac3419e")
+    tables = {r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master")}
+    assert "source" not in tables and "citation" not in tables
+    command.upgrade(config, "head")
+    tables = {r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master")}
+    assert {"source", "citation", "citation_image"} <= tables

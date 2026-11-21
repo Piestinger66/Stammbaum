@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, String, Text, false
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from stammbaum.db.types import FuzzyDateType
@@ -154,3 +154,59 @@ class ViewText(Base):
     framed: Mapped[bool] = mapped_column(default=False)  # Rahmen mit Hintergrund
     # left | center | right; server_default, damit bestehende Zeilen beim Upgrade einen Wert haben
     align: Mapped[str] = mapped_column(String(10), default="left", server_default="left")
+
+
+class Source(Base):
+    """Quelle (Plan 18): einmal angelegt, an vielen Angaben verwendet – wie GEDCOM SOUR."""
+
+    __tablename__ = "source"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(300))
+    author: Mapped[str | None] = mapped_column(String(300))
+    repository: Mapped[str | None] = mapped_column(String(300))  # Archiv
+    call_number: Mapped[str | None] = mapped_column(String(300))  # Signatur
+    url: Mapped[str | None] = mapped_column(String(2000))  # nur http/https (schemas.py)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class Citation(Base):
+    """Beleg: eine Quelle mit Fundstelle belegt eine Angabe einer Person oder Familie."""
+
+    __tablename__ = "citation"
+    __table_args__ = (
+        CheckConstraint("(person_id IS NULL) <> (family_id IS NULL)", name="citation_one_owner"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Eine verwendete Quelle lässt sich nicht löschen (services/sources.py meldet das vorher).
+    source_id: Mapped[int] = mapped_column(ForeignKey("source.id", ondelete="RESTRICT"), index=True)
+    person_id: Mapped[int | None] = mapped_column(
+        ForeignKey("person.id", ondelete="CASCADE"), index=True
+    )
+    family_id: Mapped[int | None] = mapped_column(
+        ForeignKey("family.id", ondelete="CASCADE"), index=True
+    )
+    # Person: general|name|birth|death|occupation · Familie: general|marriage|end
+    fact: Mapped[str] = mapped_column(String(20))
+    page: Mapped[str | None] = mapped_column(String(300))  # Fundstelle
+    note: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(default=0)
+
+    source: Mapped[Source] = relationship()
+    images: Mapped[list["CitationImage"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="CitationImage.position"
+    )
+
+
+class CitationImage(Base):
+    """Scan zu einem Beleg (Tranche B: Upload). Dateiname nach festem Muster."""
+
+    __tablename__ = "citation_image"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    citation_id: Mapped[int] = mapped_column(
+        ForeignKey("citation.id", ondelete="CASCADE"), index=True
+    )
+    file: Mapped[str] = mapped_column(String(100))
+    position: Mapped[int] = mapped_column(default=0)

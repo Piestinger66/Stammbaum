@@ -5,16 +5,23 @@ from stammbaum.api.deps import SessionDep
 from stammbaum.db.models import Family
 from stammbaum.schemas import FamilyIn, FamilyOut, WarningOut
 from stammbaum.services import families as service
+from stammbaum.services.sources import counts_for
 from stammbaum.services.warnings import family_warnings
 
 router = APIRouter(prefix="/api/families", tags=["Familien"])
 
 
-def to_family_out(session: Session, family: Family) -> FamilyOut:
+def to_family_out(
+    session: Session, family: Family, counts: dict[str, int] | None = None
+) -> FamilyOut:
+    if counts is None:
+        counts = counts_for(session, family_id=family.id)
     warnings = [
         WarningOut(code=w.code, message=w.message) for w in family_warnings(session, family)
     ]
-    return FamilyOut.model_validate(family).model_copy(update={"warnings": warnings})
+    return FamilyOut.model_validate(family).model_copy(
+        update={"warnings": warnings, "citation_counts": counts}
+    )
 
 
 @router.get("")

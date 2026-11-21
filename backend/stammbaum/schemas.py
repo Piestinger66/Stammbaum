@@ -3,7 +3,14 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from stammbaum.domain.fuzzy_date import FuzzyDate
 
@@ -49,6 +56,8 @@ class PersonOut(PersonIn):
     # unangetastet. Upload/Löschen laufen über /api/persons/{id}/photo.
     photo_url: str | None = None
     photo_crop: PhotoCrop | None = None
+    # Anzahl Belege je Angabe (Plan 18), z. B. {"birth": 2}
+    citation_counts: dict[str, int] = {}
 
 
 class ChildLink(BaseModel):
@@ -82,6 +91,7 @@ class FamilyOut(FamilyIn):
 
     id: int
     warnings: list[WarningOut] = []
+    citation_counts: dict[str, int] = {}
 
 
 class TreeOut(BaseModel):
@@ -273,3 +283,92 @@ class TreeNameIn(BaseModel):
     # Fachliche Prüfung (1–60 Zeichen nach trim, eindeutig) in trees.validate_name – hier nur
     # eine grobe Obergrenze gegen riesige Eingaben.
     name: Annotated[str, Field(max_length=500)]
+
+
+# --- Quellen und Belege (Plan 18) ------------------------------------------------------
+PersonFact = Literal["general", "name", "birth", "death", "occupation"]
+FamilyFact = Literal["general", "marriage", "end"]
+PERSON_FACTS: tuple[str, ...] = PersonFact.__args__
+FAMILY_FACTS: tuple[str, ...] = FamilyFact.__args__
+
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+LongText = Annotated[str, StringConstraints(max_length=5000)]
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    return value if value and value.strip() else None
+
+
+class SourceIn(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    author: ShortText | None = None
+    repository: ShortText | None = None
+    call_number: ShortText | None = None
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+    note: LongText | None = None
+
+    @field_validator("author", "repository", "call_number", "url", "note")
+    @classmethod
+    def _empty(cls, value: str | None) -> str | None:
+        return _blank_to_none(value)
+
+    @field_validator("url")
+    @classmethod
+    def _http_only(cls, value: str | None) -> str | None:
+        # Nur Webadressen: kein javascript:, file: o. Ä. – der Link wird in der App anklickbar.
+        if value is not None and not value.casefold().startswith(("http://", "https://")):
+            raise ValueError("Der Link muss mit http:// oder https:// beginnen.")
+        return value
+
+
+class SourceOut(SourceIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uses: int = 0
+
+
+class CitationIn(BaseModel):
+    source_id: int
+    person_id: int | None = None
+    family_id: int | None = None
+    fact: str
+    page: ShortText | None = None
+    note: LongText | None = None
+
+    @field_validator("page", "note")
+    @classmethod
+    def _empty(cls, value: str | None) -> str | None:
+        return _blank_to_none(value)
+
+    @model_validator(mode="after")
+    def _owner_and_fact(self) -> "CitationIn":
+        if (self.person_id is None) == (self.family_id is None):
+            raise ValueError("Ein Beleg gehört zu genau einer Person oder einer Familie.")
+        allowed = PERSON_FACTS if self.person_id is not None else FAMILY_FACTS
+        if self.fact not in allowed:
+            raise ValueError(f"Unbekannte Angabe „{self.fact}“.")
+        return self
+
+
+class CitationImageOut(BaseModel):
+    id: int
+    url: str
+    thumb_url: str
+
+
+class CitationOut(CitationIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    source_title: str = ""
+    images: list[CitationImageOut] = []
+
+
+class SourceUse(BaseModel):
+    citation_id: int
+    person_id: int | None
+    family_id: int | None
+    fact: str
+    page: str | None
+    owner_name: str
