@@ -4,9 +4,11 @@
   import { api } from '../lib/api/client';
   import { fullName } from '../lib/format';
   import { FAMILY_FACT_LABELS, KIND_LABELS, L, RELATION_LABELS } from '../lib/labels.de';
-  import type { Family, FamilyFact, FamilyInput, FuzzyDate, Tree } from '../lib/types';
+  import { listPlaces } from '../lib/api/places';
+  import type { Family, FamilyFact, FamilyInput, FuzzyDate, Place, Tree } from '../lib/types';
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
+  import PlaceInput from './PlaceInput.svelte';
 
   interface Props {
     family: Family;
@@ -22,6 +24,12 @@
   let invalid = $state({ marriage_date: false, end_date: false });
   let error = $state('');
   let busy = $state(false);
+
+  // Ortsverzeichnis für die Vorschläge (Plan 19) – ohne Liste geht das Feld trotzdem.
+  let places = $state<Place[]>([]);
+  listPlaces()
+    .then((list) => (places = list))
+    .catch(() => {});
 
   function nameOf(id: number | null): string {
     const person = id === null ? undefined : tree.persons.find((p) => p.id === id);
@@ -102,7 +110,7 @@
       value={form.marriage_date}
       onchange={(v) => setDate('marriage_date', v)}
     />
-    <label>{L.marriagePlace}<input bind:value={form.marriage_place} /></label>
+    <PlaceInput label={L.marriagePlace} bind:value={form.marriage_place} {places} />
     {@render cite('marriage')}
   {/if}
   <DateInput label={L.end} value={form.end_date} onchange={(v) => setDate('end_date', v)} />

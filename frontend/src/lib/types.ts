@@ -42,6 +42,9 @@ export interface PersonInput {
 
 export interface Person extends PersonInput {
   id: number;
+  /** Verweis auf den Ort (Plan 19); gespeichert wird über den Namen. Nur lesend. */
+  birth_place_id?: number | null;
+  death_place_id?: number | null;
   warnings: Warning[];
   /** Adresse des Originalfotos (mit Versionsparameter) oder null. Nur lesend. */
   photo_url: string | null;
@@ -75,6 +78,8 @@ export interface FamilyInput {
 
 export interface Family extends FamilyInput {
   id: number;
+  /** Verweis auf den Ort (Plan 19). Nur lesend. */
+  marriage_place_id?: number | null;
   warnings: Warning[];
   /** Anzahl Belege je Angabe (Plan 18). Nur lesend. */
   citation_counts?: Partial<Record<FamilyFact, number>>;
@@ -127,6 +132,32 @@ export interface SourceUse {
   family_id: number | null;
   fact: Fact;
   page: string | null;
+  owner_name: string;
+}
+
+/** Ort im Ortsverzeichnis (Plan 19). */
+export interface PlaceInput {
+  name: string;
+  /** Kirchengemeinde */
+  parish: string | null;
+  /** Breite −90 … 90 und Länge −180 … 180 – nur gemeinsam */
+  latitude: number | null;
+  longitude: number | null;
+  note: string | null;
+}
+
+export interface Place extends PlaceInput {
+  id: number;
+  /** Anzahl Verwendungen (Geburt, Tod, Heirat) */
+  uses: number;
+}
+
+export type PlaceFact = 'birth' | 'death' | 'marriage';
+
+export interface PlaceUse {
+  person_id: number | null;
+  family_id: number | null;
+  fact: PlaceFact;
   owner_name: string;
 }
 

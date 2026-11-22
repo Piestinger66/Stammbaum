@@ -16,11 +16,13 @@
   import { fullName, initials } from '../lib/format';
   import { FACT_LABELS, L, SEX_LABELS } from '../lib/labels.de';
   import { applyChange, candidates, type FamilyChange, type Relation } from '../lib/connect';
-  import type { FuzzyDate, Person, PersonFact, PersonInput, Tree } from '../lib/types';
+  import { listPlaces } from '../lib/api/places';
+  import type { FuzzyDate, Person, PersonFact, PersonInput, Place, Tree } from '../lib/types';
   import ConnectPanel from './ConnectPanel.svelte';
   import CropEditor from './CropEditor.svelte';
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
+  import PlaceInput from './PlaceInput.svelte';
   import SearchBox from './SearchBox.svelte';
 
   interface Props {
@@ -45,6 +47,12 @@
   // Vorauswahl: erste Verbindung – damit die Auswahlliste nie leer erscheint.
   const deceased = $derived(deceasedCheckbox(form));
   let childFamilyId = $state<number | null>(untrack(() => partnerFamilies[0]?.id ?? null));
+
+  // Ortsverzeichnis für die Vorschläge (Plan 19) – ohne Liste geht das Feld trotzdem.
+  let places = $state<Place[]>([]);
+  listPlaces()
+    .then((list) => (places = list))
+    .catch(() => {});
 
   function setDate(field: 'birth_date' | 'death_date', value: FuzzyDate | null | undefined) {
     invalid[field] = value === undefined;
@@ -230,7 +238,7 @@
     </select>
   </label>
   <DateInput label={L.birth} value={form.birth_date} onchange={(v) => setDate('birth_date', v)} />
-  <label>{L.birthPlace}<input bind:value={form.birth_place} /></label>
+  <PlaceInput label={L.birthPlace} bind:value={form.birth_place} {places} />
   {@render cite('birth')}
   <DateInput label={L.death} value={form.death_date} onchange={(v) => setDate('death_date', v)} />
   <label class="choice" title={deceased.disabled ? L.deceasedFromDate : ''}>
@@ -242,7 +250,7 @@
     />
     {L.deceased}
   </label>
-  <label>{L.deathPlace}<input bind:value={form.death_place} /></label>
+  <PlaceInput label={L.deathPlace} bind:value={form.death_place} {places} />
   {@render cite('death')}
   <label>{L.occupation}<input bind:value={form.occupation} /></label>
   {@render cite('occupation')}
