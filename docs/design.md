@@ -260,7 +260,7 @@ Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Per
 ### Person
 - Vorname(n), Nachname, **Geburtsname**, Titel
 - Geschlecht: männlich / weiblich / divers / unbekannt (GEDCOM M/F/X/U)
-- Geburt: unscharfes Datum + Ort · Tod: unscharfes Datum + Ort
+- Geburt: unscharfes Datum + Ort · Tod: unscharfes Datum + Ort (Verweise ins Ortsverzeichnis)
 - „verstorben“ (Häkchen, für Verstorbene ohne bekanntes Sterbedatum; nur für den
   Datenschutz-Filter, keine Anzeige auf der Karte)
 - Beruf, Anmerkungen (Freitext)
@@ -269,7 +269,7 @@ Browser-Betrieb). Die Bäume sind **völlig getrennt** – keine gemeinsamen Per
 ### Familie (Verbindung zwischen Personen, wie GEDCOM `FAM`)
 - Partner 1, Partner 2 – **beide optional** (z. B. „Vater unbekannt“)
 - Art: Ehe / Partnerschaft / unbekannt
-- Heirat: unscharfes Datum + Ort · Ende (z. B. Scheidung): unscharfes Datum
+- Heirat: unscharfes Datum + Ort (Verweis ins Ortsverzeichnis) · Ende (z. B. Scheidung): unscharfes Datum
 - Kinder, jeweils mit Beziehungsart: leiblich / adoptiert / Pflegekind (MVP-Default: leiblich)
 
 **Warum Familie statt direkter Links an der Person:** Zweitehen, Halbgeschwister und Kinder aus
@@ -298,13 +298,36 @@ früheren Beziehungen lassen sich nur so sauber abbilden – und es entspricht G
 - Bewusst nicht in Version 1: PDF, Belege für Kind-Beziehungen, Qualitätsbewertung (`QUAY`),
   Umwandeln alter „Quelle: …“-Zeilen.
 
+### Orte (Plan 19, 2026-11-22)
+- **Ort** (`place`): Name (Pflicht, ≤ 200), Kirchengemeinde, Breite/Länge (nur gemeinsam,
+  −90…90 / −180…180, CHECK-Constraint), Notiz. Person (`birth_place_id`, `death_place_id`) und
+  Familie (`marriage_place_id`) verweisen darauf (RESTRICT – Löschen nur ungenutzter Orte).
+- **Name eindeutig** über `name_key` = Leerraum vereinheitlicht + `casefold` (UNIQUE; SQLite
+  kann `casefold` nicht, der Service pflegt den Schlüssel). Gleichnamige Orte unterscheidet der
+  Name selbst – Nutzerentscheidung, damit das Formular weiter nur einen Namen schickt.
+- **Schnittstelle verträglich:** Person/Familie liefern `birth_place` usw. weiter als Text (aus
+  dem Ort gelesen) plus `*_place_id`; beim Speichern findet `resolve_place` den Ort über den
+  Schlüssel oder legt ihn an. Karte, Suche, Bild-Export brauchten deshalb keine Änderung.
+- **Übernahme:** Migration `26a14c3d44a9` macht aus den Ortstexten Orte (gleicher Schlüssel → ein
+  Ort, Schreibweise des ersten Vorkommens). Vor jeder Migration einer vorhandenen Datenbank legt
+  `workspace.backup_before_update` eine Sicherung `…-vor-update.zip` an.
+- **Bedienung:** Ortsfeld mit Vorschlägen (`PlaceInput.svelte`, combobox), Übersicht „Orte“ mit
+  „Verwendet bei …“, Zusammenführen (vorher Sicherung `…-vor-zusammenfuehren.zip`) und Link
+  „Auf Karte zeigen“ zu OpenStreetMap. Nutzerentscheidung: keine eingebaute Karte – die App lädt
+  nichts aus dem Internet; der Link wird nur aus geprüften Zahlen gebaut.
+- **GEDCOM:** an jedem `PLAC` von Geburt, Tod, Heirat `MAP`/`LATI`/`LONG`, Kirchengemeinde als
+  `NOTE Kirchengemeinde: …` + `_SB_PARISH`, Ortsnotiz als `NOTE`. Import füllt den Ort (erster
+  Wert gewinnt, Abweichungen im Bericht); Koordinaten ohne Regex gelesen, Länge begrenzt.
+- Bewusst nicht in Version 1: Ortshierarchie (Ort ⊂ Kreis ⊂ Land), eingebaute Karte, Geocoding,
+  Belege an Orten, Orte für weitere Ereignisse (Taufe, Wohnort – bleiben Text in den Anmerkungen).
+
 ### Unscharfes Datum (eigener Datentyp)
 - Qualifier: exakt / um / vor / nach / zwischen
 - Datum 1 und Datum 2 als Teildatum (nur Jahr · Jahr+Monat · vollständig)
 - Daraus berechneter **Sortierschlüssel**, damit z. B. „um 1890“ korrekt einsortiert wird
 
 ### Bewusst nicht im MVP
-- Orte als eigene Entität (Koordinaten, Kirchengemeinde) – im MVP Freitext, Migration später
+- ~~Orte als eigene Entität (Koordinaten, Kirchengemeinde)~~ → umgesetzt in Plan 19 (siehe „Orte“)
 - ~~Quellenverwaltung – Phase 5~~ → umgesetzt in Plan 18 (siehe „Quellen und Belege“)
 - Ansichten mit gespeicherten Positionen – Phase 3 (umgesetzt in Plan 5, siehe Abschnitt 6)
 

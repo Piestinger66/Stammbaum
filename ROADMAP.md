@@ -8,7 +8,8 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 5 – Ansichten und freies Verschieben](docs/plans/2026-11-11-plan5-ansichten.md) ·
 [Plan 6 – Gestaltung in kleinen Schritten](docs/plans/2026-11-11-plan6-gestaltung.md) ·
 [Plan 17 – Karte mit dynamischer Höhe](docs/plans/2026-11-21-plan17-dynamische-karten.md) ·
-[Plan 18 – Quellenverwaltung](docs/plans/2026-11-21-plan18-quellen.md).
+[Plan 18 – Quellenverwaltung](docs/plans/2026-11-21-plan18-quellen.md) ·
+[Plan 19 – Orte](docs/plans/2026-11-22-plan19-orte.md).
 
 **Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben →
 KI-Hintergrundbilder), danach Phase 4 (Installer, Programmfenster als Standardstart,
@@ -174,7 +175,9 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 - [x] Quellenverwaltung (Herkunft jeder Angabe) – Plan 18 (2026-11-21): Quelle + Beleg mit
       Fundstelle je Angabe, Scans, Übersicht „Quellen“, GEDCOM in beide Richtungen
-- [~] Orte als eigene Einträge (Koordinaten, Kirchengemeinde) – Plan 19 (Entwurf 2026-11-22)
+- [x] Orte als eigene Einträge – Plan 19 (2026-11-22): Ortsverzeichnis mit Kirchengemeinde,
+      Koordinaten und Kartenlink, Vorschläge im Formular, Zusammenführen, GEDCOM in beide
+      Richtungen; Sicherung vor Datenbank-Updates
 - [ ] Rechercheaufgaben je Person
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
 - [ ] KI-generierte Hintergrundbilder

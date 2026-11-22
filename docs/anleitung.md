@@ -24,6 +24,7 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 | **Text hinzufügen** | freien Text in die Ansicht setzen | [Freie Texte](#freie-texte) |
 | **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
 | **Quellen** | alle Quellen ansehen, bearbeiten, sehen wo sie verwendet werden | [Quellen und Belege](#quellen-und-belege) |
+| **Orte** | Ortsverzeichnis: Kirchengemeinde, Koordinaten, doppelte Orte zusammenführen | [Orte](#orte) |
 | ***Ansicht*** | | |
 | Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
 | **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
@@ -230,7 +231,8 @@ Seitenleiste öffnet ein leeres Formular.
 
 **Die Felder:** Vorname(n), Nachname, Geburtsname (z. B. Mädchenname), Titel, Geschlecht
 (männlich, weiblich, divers, unbekannt), Geburt mit Geburtsort, Tod mit Sterbeort, Beruf und
-Anmerkungen (freier Text, mehrzeilig).
+Anmerkungen (freier Text, mehrzeilig). Beim Tippen eines Orts schlägt das Feld passende Orte aus
+dem [Ortsverzeichnis](#orte) vor.
 
 **„verstorben“** kreuzt du bei Personen an, von denen du weißt, dass sie gestorben sind, aber
 nicht wann – etwa Urgroßeltern. Das Häkchen ändert nichts an der Karte; es
@@ -411,6 +413,70 @@ Liste. Ein Klick auf eine Quelle öffnet sie:
   entfernen. So verschwindet nie aus Versehen die Grundlage einer Angabe.
 
 Quellen und Scans sind in jeder **Sicherung** enthalten. Zum **GEDCOM-Austausch** siehe
+[Was im Export steht](#was-im-export-steht) und [GEDCOM importieren](#gedcom-importieren).
+
+## Orte
+
+Jeder Ort steht **einmal** im Ortsverzeichnis des Stammbaums und wird bei Geburt, Tod und Heirat
+nur noch verwendet. Zum Ort gehören **Kirchengemeinde**, **Koordinaten** und eine **Notiz**.
+Benennst du einen Ort um, ändert er sich überall – auf allen Karten und in allen Formularen.
+
+Beim ersten Start dieser Programmversion werden die bisher eingetippten Ortsnamen automatisch zu
+Einträgen im Ortsverzeichnis. Gleich geschriebene Namen werden ein Ort, Groß- und Kleinschreibung
+spielt keine Rolle („münchen“ und „München“). Vorher legt die App eine Sicherung an
+(`…-vor-update.zip`).
+
+### Orte eintragen
+
+Geburtsort, Sterbeort und Heiratsort tippst du wie bisher ins Feld. Schon nach wenigen Buchstaben
+erscheinen **Vorschläge** aus dem Ortsverzeichnis; Umlaute musst du dafür nicht tippen („munch“
+findet „München“). Auswählen per Klick oder mit **↓/↑** und **Enter**; **Esc** schließt nur die
+Vorschläge.
+
+Unter dem Feld steht, was beim Speichern passiert:
+
+- **„Neuer Ort – wird beim Speichern im Ortsverzeichnis angelegt“**: Den Namen gibt es noch nicht.
+  Prüfe kurz, ob du dich vertippt hast – sonst entsteht ein zweiter Ort.
+- **„Vorhandener Ort „München““**: Du hast einen vorhandenen Ort in anderer Schreibung getippt;
+  gespeichert wird der vorhandene Ort in seiner Schreibweise.
+
+Ein Ortsname kommt nur **einmal** vor. Gleichnamige Orte unterscheidest du über den Namen, z. B.
+„Neustadt an der Weinstraße“ und „Neustadt an der Donau“.
+
+### Die Übersicht „Orte“
+
+**Orte** in der Seitenleiste (unter *Bearbeiten*) listet alle Orte mit Kirchengemeinde und der
+Zahl ihrer Verwendungen. Die Suche oben filtert die Liste. Ein Klick auf einen Ort öffnet ihn:
+
+- **Name, Kirchengemeinde, Notiz** lassen sich ändern.
+- **Breite und Länge** in Dezimalgrad, mit Komma oder Punkt (z. B. Breite `48,2107`, Länge
+  `13,4889`). Süd und West sind negativ. Beide gehören zusammen – ist nur eins eingetragen oder
+  liegt ein Wert außerhalb (Breite −90 bis 90, Länge −180 bis 180), erscheint ein Hinweis und
+  „Speichern“ ist gesperrt. Koordinaten findest du z. B. auf openstreetmap.org: Rechtsklick auf
+  den Ort → „Adresse anzeigen“.
+- **„Auf Karte zeigen (OpenStreetMap) ↗“** erscheint, sobald gültige Koordinaten eingetragen sind,
+  und öffnet die Karte im normalen Browser. Die App selbst lädt nichts aus dem Internet.
+- **„Verwendet bei …“** listet jede Person (Geburt, Tod) und Familie (Heirat) mit diesem Ort. Ein
+  Klick springt dorthin.
+- **Löschen** geht nur bei Orten, die nirgends verwendet werden. Ungenutzte Orte bleiben sonst
+  erhalten – die App räumt sie nicht von selbst weg.
+- **„Neuer Ort“** unter der Liste legt einen Ort an, ohne ihn gleich zu verwenden.
+
+### Doppelte Orte zusammenführen
+
+Stehen zwei Einträge für denselben Ort im Verzeichnis (z. B. „Novisad“ und „Novi Sad“), öffne den
+Eintrag, der verschwinden soll, und wähle unter **„Doppelten Ort zusammenführen“** den Ort, in dem
+er aufgehen soll. Nach einer Rückfrage
+
+- bekommen alle Angaben mit dem alten Eintrag den gewählten Ort,
+- übernimmt der gewählte Ort Kirchengemeinde, Koordinaten und Notiz, wo er selbst noch keine hat
+  (vorhandene Angaben bleiben),
+- wird der alte Eintrag gelöscht.
+
+Vorher legt die App eine **Sicherung** an (`…-vor-zusammenfuehren.zip`) – darüber lässt sich ein
+Versehen zurücknehmen.
+
+Orte sind in jeder **Sicherung** enthalten. Zum **GEDCOM-Austausch** siehe
 [Was im Export steht](#was-im-export-steht) und [GEDCOM importieren](#gedcom-importieren).
 
 ## Personen suchen
@@ -718,6 +784,11 @@ Bilddateien ins Leere zeigen.
   Archiv. Bei anonymisierten Lebenden fehlen die Belege ganz; mit diesem Filter gehen außerdem
   nur Quellen mit, die ein exportierter Beleg braucht – schon ein Titel wie „Tagebuch Lena“
   könnte sonst eine lebende Person verraten.
+- **Orte** gehen mit **Koordinaten** (im GEDCOM-Standardformat, z. B. `N48.2107`), der
+  **Kirchengemeinde** (als Anmerkung „Kirchengemeinde: …“ und als eigenes Kennzeichen für diese
+  App) und der **Notiz** des Orts. GEDCOM kennt keine eigenen Ortseinträge – diese Angaben stehen
+  deshalb bei jeder Geburt, jedem Tod und jeder Heirat an diesem Ort. Bei anonymisierten Lebenden
+  fehlen auch die Orte.
 - Den umgekehrten Weg beschreibt [GEDCOM importieren](#gedcom-importieren).
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
@@ -777,6 +848,13 @@ liegen (siehe [Fotos beim Import](#fotos-beim-import)).
 Beruf, Anmerkungen, Familien mit Heirat und Scheidung, Kinder in ihrer Reihenfolge (leiblich,
 adoptiert, Pflegekind). Daten wie „ABT 1890“ oder „BET 1918 AND 1921“ werden zu „um 1890“ bzw.
 „zwischen 1918 und 1921“.
+
+**Orte** von Geburt, Tod und Heirat kommen ins [Ortsverzeichnis](#orte), gleiche Namen werden ein
+Ort. Koordinaten, Kirchengemeinde (aus Dateien dieser App) und eine Notiz zum Ort werden Angaben
+des Orts. Steht derselbe Ort mehrfach mit unterschiedlichen Koordinaten in der Datei, gelten die
+ersten – der Importbericht nennt den Ort. Unlesbare Koordinaten und eine abweichende zweite Notiz
+stehen in den Anmerkungen der Person. Orte anderer Ereignisse (Taufe, Wohnort …) bleiben Text in
+den Anmerkungen, wie unten beschrieben.
 
 **Quellen** der Datei werden zu echten [Quellen und Belegen](#quellen-und-belege):
 Quellen samt Autor, Archiv und Signatur, Belege mit Fundstelle bei Name, Geburt, Tod, Beruf,
@@ -873,7 +951,8 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 - Dieser Ordner liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
   eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
 - Die App legt auch **von selbst** Sicherungen an: vor jedem Löschen von Personen (einzeln im
-  Formular oder mehrere markierte auf einmal), vor jedem Wiederherstellen und beim ersten Öffnen
+  Formular oder mehrere markierte auf einmal), vor jedem Wiederherstellen, vor dem
+  [Zusammenführen doppelter Orte](#doppelte-orte-zusammenführen) und beim ersten Öffnen
   eines Stammbaums mit einer **neuen Programmversion**, wenn diese die Datenbank umbauen muss
   (`…-vor-update.zip`). Mit dieser Sicherung kommst du auch dann an den alten Stand, wenn du zur
   vorigen Programmversion zurückkehren willst. Der Anlass steht im Dateinamen, z. B.
