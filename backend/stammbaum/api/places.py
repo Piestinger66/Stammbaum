@@ -1,12 +1,13 @@
 """Ortsverzeichnis (Plan 19)."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
-from stammbaum.api.deps import SessionDep
+from stammbaum.api.deps import SessionDep, get_workspace
 from stammbaum.db.models import Place
 from stammbaum.schemas import PlaceIn, PlaceMerge, PlaceOut, PlaceUse
 from stammbaum.services import places as service
+from stammbaum.services.backup import create_backup
 
 router = APIRouter(prefix="/api/places", tags=["Orte"])
 
@@ -51,6 +52,12 @@ def place_uses(place_id: int, session: SessionDep) -> list[PlaceUse]:
 
 
 @router.post("/{place_id}/merge")
-def merge_place(place_id: int, data: PlaceMerge, session: SessionDep) -> PlaceOut:
-    """Der Ort aus der Adresse geht im Zielort auf; Antwort ist der Zielort."""
+def merge_place(place_id: int, data: PlaceMerge, request: Request, session: SessionDep) -> PlaceOut:
+    """Der Ort aus der Adresse geht im Zielort auf; Antwort ist der Zielort. Vorher entsteht
+    eine Sicherung (wie vor dem Löschen von Personen) – Zusammenführen lässt sich sonst nicht
+    zurücknehmen. Bei unbekannten Orten passiert gar nichts."""
+    service.get_place(session, place_id)
+    service.get_place(session, data.into)
+    paths = (workspace := get_workspace(request)).paths
+    create_backup(workspace.engine, paths.backup_dir, paths.photo_dir, reason="vor-zusammenfuehren")
     return _one_place(session, service.merge_places(session, place_id, data.into))

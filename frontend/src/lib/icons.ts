@@ -16,6 +16,7 @@ export const ICONS = {
   backup: 'M5 3h11l3 3v15H5z M8 3v5h7V3 M8 21v-7h8v7',
   restore: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3',
   sources: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z M4 20a2 2 0 0 0 2 2h13v-4 M9 8h6 M9 12h6',
+  places: 'M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z M12 8h.01',
   collapse: 'M15 6l-6 6 6 6',
   expand: 'M9 6l6 6-6 6',
 } as const;

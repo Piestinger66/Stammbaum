@@ -266,3 +266,16 @@ def test_places_api_is_protected(client):
     response = client.post("/api/places", json={"name": "Ried"})
     assert response.status_code == 403
     assert client.get("/api/places").json() == []
+
+
+def test_merge_creates_backup_first(client, tree_paths):
+    a, b = _place(client, "Muenchen"), _place(client, "München")
+    client.post(f"/api/places/{a['id']}/merge", json={"into": b["id"]})
+    backups = [p.name for p in tree_paths.backup_dir.iterdir()]
+    assert len(backups) == 1 and backups[0].endswith("-vor-zusammenfuehren.zip")
+
+
+def test_failed_merge_creates_no_backup(client, tree_paths):
+    a = _place(client, "Ried")
+    assert client.post(f"/api/places/{a['id']}/merge", json={"into": 999}).status_code == 404
+    assert not tree_paths.backup_dir.exists() or not any(tree_paths.backup_dir.iterdir())

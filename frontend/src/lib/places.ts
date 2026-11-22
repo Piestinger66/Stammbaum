@@ -37,3 +37,34 @@ export function matchingPlace(places: Place[], text: string | null): Place | und
 export function isNewPlace(places: Place[], text: string | null): boolean {
   return placeKey(text ?? '') !== '' && matchingPlace(places, text) === undefined;
 }
+
+/** Liste der Übersicht: ohne Suchtext alle Orte (Reihenfolge wie geliefert), sonst die Treffer. */
+export function searchPlaces(places: Place[], query: string): Place[] {
+  return query.trim() ? filterPlaces(places, query, Infinity) : places;
+}
+
+/** Koordinate aus dem Eingabefeld: Komma oder Punkt als Dezimalzeichen, leer → null,
+ *  Unlesbares → NaN (das Formular zeigt dann einen Fehler). */
+export function parseCoordinate(text: string | null): number | null {
+  const t = (text ?? '').trim().replace(',', '.');
+  if (!t) return null;
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+}
+
+/** Fehlertext für Breite/Länge oder '' – dieselben Regeln wie das Backend. */
+export function coordinateError(latitude: number | null, longitude: number | null): string {
+  if (latitude === null && longitude === null) return '';
+  if (latitude === null || longitude === null) return 'both';
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return 'latitude';
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return 'longitude';
+  return '';
+}
+
+/** Link zu OpenStreetMap – nur aus gültigen Zahlen gebaut, sonst null. Die App selbst lädt
+ *  nichts aus dem Internet; der Link öffnet sich im Browser. */
+export function mapLink(latitude: number | null, longitude: number | null): string | null {
+  if (latitude === null || longitude === null || coordinateError(latitude, longitude)) return null;
+  const lat = String(latitude);
+  const lon = String(longitude);
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`;
+}

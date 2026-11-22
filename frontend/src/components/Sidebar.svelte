@@ -31,6 +31,8 @@
     onappearance: () => void;
     /** Übersicht „Quellen“ öffnen (Plan 18). */
     onsources: () => void;
+    /** Übersicht „Orte“ öffnen (Plan 19). */
+    onplaces: () => void;
     /** Panel „GEDCOM exportieren“ mit Datenschutz-Filter öffnen (Plan 9). */
     ongedcom: () => void;
     /** Panel „Sicherung wiederherstellen“ öffnen (Plan 8). */
@@ -59,6 +61,7 @@
     onnewperson,
     onappearance,
     onsources,
+    onplaces,
     ongedcom,
     onrestore,
     onfit,
@@ -113,6 +116,7 @@
     { icon: 'text', label: L.addText, onclick: onaddtext },
     { icon: 'rearrange', label: L.rearrange, hint: L.rearrangeHint, onclick: onrearrange },
     { icon: 'sources', label: L.sources, onclick: onsources },
+    { icon: 'places', label: L.places, onclick: onplaces },
   ]);
   const viewActions: Action[] = $derived([
     { icon: 'views', label: L.views, onclick: onviews },
