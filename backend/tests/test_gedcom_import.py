@@ -703,8 +703,10 @@ def test_place_coordinates_translations_and_contact_details(session):
         "2 STAT COMPLETED",
     )
     assert p.birth_place == "München"
+    # Koordinaten gehören seit Plan 19 zum Ort, nicht in die Anmerkungen
+    assert (p.birth_place_ref.latitude, p.birth_place_ref.longitude) == (48.1372, 11.5755)
     assert p.notes.splitlines() == [
-        "Geburt: Koordinaten: N48.1372, E11.5755, Ort auch: Munich (en), Telefon: +49 89 1234",
+        "Geburt: Ort auch: Munich (en), Telefon: +49 89 1234",
         "HLT-Initiatorische Verordnung: 1990, Tempel: SLAKE, Status: COMPLETED",
     ]
 

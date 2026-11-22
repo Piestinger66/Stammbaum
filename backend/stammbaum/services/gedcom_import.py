@@ -23,7 +23,7 @@ from urllib.parse import unquote
 
 from sqlalchemy.orm import Session
 
-from stammbaum.db.models import Citation, Family, FamilyChild, Person, Source
+from stammbaum.db.models import Citation, Family, FamilyChild, Person, Place, Source
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.rules import would_create_cycle
 from stammbaum.errors import DomainError
@@ -93,6 +93,34 @@ FIELD_TAG = "_SB_FIELD"
 CROP_TAG = "_SB_CROP"  # Bildausschnitt aus dem eigenen Export
 FACT_TAG = "_SB_FACT"  # Plan 18: Beleg am Datensatz gehört zu dieser Angabe
 URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
+PARISH_TAG = "_SB_PARISH"  # Plan 19: Kirchengemeinde eines Orts
+PARISH_NOTE = "Kirchengemeinde: "  # lesbare Fassung aus dem eigenen Export (wird übersprungen)
+MAX_COORDINATE_LENGTH = 30  # „N48.210712“ – längere Werte gar nicht erst auswerten
+
+
+def parse_coordinate(text: str, positive: str, negative: str, limit: float) -> float | None:
+    """GEDCOM-Koordinate „N48.21“/„S12,5“ (auch „-13.5“ ohne Himmelsrichtung) → Dezimalgrad.
+
+    None bei Unlesbarem oder außerhalb ±limit. Bewusst ohne regulären Ausdruck: nur
+    str-Methoden und float(), Länge begrenzt (Fremdeingabe).
+    """
+    value = text.strip().upper().replace(",", ".")
+    if not value or len(value) > MAX_COORDINATE_LENGTH:
+        return None
+    sign = 1.0
+    if value[0] in (positive, negative):
+        sign = -1.0 if value[0] == negative else 1.0
+        value = value[1:].strip()
+    elif value[0] in "+-":
+        sign = -1.0 if value[0] == "-" else 1.0
+        value = value[1:]
+    digits = value.replace(".", "", 1)
+    if not digits or not digits.isascii() or not digits.isdigit():
+        return None
+    number = sign * float(value)
+    return number if -limit <= number <= limit else None
+
+
 _POINTER = re.compile(r"^@[^@\s]+@$")
 
 # Fotos (Plan 14): FORM als Kürzel (5.5/5.5.1) oder Medientyp (7.0)
@@ -277,7 +305,10 @@ class _Importer:
         self, session: Session, file: GedcomFile, media: MediaSource, photo_dir: Path | None
     ) -> None:
         self.session = session
-        self.places = PlaceResolver(session)  # Orte (Plan 19): gleicher Name → gleicher Ort
+        self.places = PlaceResolver(session)
+        self._conflicting_places: set[str] = (
+            set()
+        )  # schon gemeldete Abweichungen  # Orte (Plan 19): gleicher Name → gleicher Ort
         self.file = file
         self.media = media
         self.photo_dir = photo_dir
@@ -475,15 +506,17 @@ class _Importer:
         *,
         skip_type: bool = False,
         cites: tuple[list[_Cite], str] | None = None,
+        place: Place | None = None,
     ) -> list[str]:
         """Angaben eines Ereignisses außer Datum und Ort, in Dateireihenfolge. Mit `cites`
-        (Liste, Angabe) werden Quellen zu Belegen statt zu Zeilen „Quelle: …“ (Plan 18)."""
+        (Liste, Angabe) werden Quellen zu Belegen statt zu Zeilen „Quelle: …“ (Plan 18). Mit
+        `place` landen Koordinaten, Kirchengemeinde und Notiz am Ort statt in Zeilen (Plan 19)."""
         out: list[str] = []
         for child in node.children:
             if child.tag == "DATE" or (skip_type and child.tag == "TYPE"):
                 continue
             if child.tag == "PLAC":
-                out += self._place_extras(child, owner)
+                out += self._place_extras(child, owner, place)
             elif child.tag in NOTE_TAGS:
                 text = self._note_text(child, owner)
                 out.append(f"Anmerkung: {text}" if text else "")
@@ -510,20 +543,61 @@ class _Importer:
                 out.append(f"{DETAILS[child.tag]}: {_clean(child.value.replace(chr(10), ', '))}")
         return [part for part in out if part]
 
-    def _place_extras(self, plac: Node, owner: str) -> list[str]:
-        """Was am Ort hängt (7.0): Koordinaten, Übersetzungen/Umschriften, Notizen."""
+    def _place_extras(self, plac: Node, owner: str, place: Place | None = None) -> list[str]:
+        """Was am Ort hängt: Koordinaten, Übersetzungen/Umschriften, Notizen.
+
+        Mit `place` (Plan 19) gehen Koordinaten, Kirchengemeinde (_SB_PARISH) und die erste Notiz
+        in den Ort; der erste Wert gewinnt. Was dort nicht hinpasst (abweichende Notiz,
+        unlesbare Koordinaten), bleibt eine Zeile wie bisher.
+        """
         out: list[str] = []
+        parish = _clean(plac.value_of(PARISH_TAG) or "")
+        if place is not None and parish and not place.parish:
+            place.parish = parish
         for child in plac.children:
             if child.tag == "MAP":
                 coordinates = [_clean(child.value_of(t) or "") for t in ("LATI", "LONG")]
+                if place is not None and self._place_coordinates(place, *coordinates):
+                    continue
                 if any(coordinates):
                     out.append("Koordinaten: " + ", ".join(c for c in coordinates if c))
             elif child.tag == "TRAN" and child.value.strip():
                 lang = _clean(child.value_of("LANG") or "")
                 out.append(f"Ort auch: {_clean(child.value)}" + (f" ({lang})" if lang else ""))
             elif child.tag in NOTE_TAGS and (text := self._note_text(child, owner)):
-                out.append(f"Anmerkung zum Ort: {text}")
+                if place is None:
+                    out.append(f"Anmerkung zum Ort: {text}")
+                elif parish and text == PARISH_NOTE + parish:
+                    continue  # lesbare Fassung der Kirchengemeinde aus dem eigenen Export
+                elif not place.note:
+                    place.note = text
+                elif place.note != text:
+                    out.append(f"Anmerkung zum Ort: {text}")
         return out
+
+    def _place_coordinates(self, place: Place, lati: str, long: str) -> bool:
+        """Koordinaten in den Ort übernehmen. False = unlesbar (bleibt Zeile in den Anmerkungen).
+        Abweichende Koordinaten für denselben Ort: erste bleiben, Bericht nennt den Ort einmal."""
+        latitude = parse_coordinate(lati, "N", "S", 90)
+        longitude = parse_coordinate(long, "E", "W", 180)
+        if latitude is None or longitude is None:
+            if lati or long:
+                self.report.problems.append(
+                    f"Ort {place.name}: unlesbare Koordinaten „{lati}, {long}“ "
+                    "(stehen in den Anmerkungen)."
+                )
+            return False
+        if place.latitude is None or place.longitude is None:
+            place.latitude, place.longitude = latitude, longitude
+        elif (
+            abs(place.latitude - latitude) > 1e-6 or abs(place.longitude - longitude) > 1e-6
+        ) and place.name_key not in self._conflicting_places:
+            self._conflicting_places.add(place.name_key)
+            self.report.problems.append(
+                f"Ort {place.name}: abweichende Koordinaten in der Datei – die ersten wurden "
+                "behalten."
+            )
+        return True
 
     def _associate(self, node: Node) -> str:
         """Bezugsperson (ASSO) als „Name (Rolle)“. 5.5.1: RELA ist Freitext; 7.0: ROLE ist ein
@@ -678,15 +752,16 @@ class _Importer:
 
     def _main_event(
         self, node: Node, draft: _Draft, label: str, fact: str
-    ) -> tuple[FuzzyDate | None, str]:
-        """Geburt/Tod ins Feld; Quellen als Belege; Unlesbares und weitere Angaben in die
-        Anmerkungen."""
+    ) -> tuple[FuzzyDate | None, Place | None]:
+        """Geburt/Tod ins Feld; Ort ins Ortsverzeichnis; Quellen als Belege; Unlesbares und
+        weitere Angaben in die Anmerkungen."""
         owner = self._owner(draft)
+        place = self.places.resolve(_clean(node.value_of("PLAC") or ""))
         parsed, extras = self._field_date(node, owner, label)
-        extras += self._details(node, owner, cites=(draft.cites, fact))
+        extras += self._details(node, owner, cites=(draft.cites, fact), place=place)
         if extras:
             self._line(draft, label, f"{label}: {', '.join(extras)}")
-        return parsed, _clean(node.value_of("PLAC") or "")
+        return parsed, place
 
     @staticmethod
     def _owner(draft: _Draft) -> str:
@@ -741,13 +816,15 @@ class _Importer:
                 person.sex = SEX_VALUES.get(value, "U")
             elif tag == "BIRT" and not seen_birth:
                 seen_birth = True
-                person.birth_date, place = self._main_event(node, draft, "Geburt", "birth")
-                person.birth_place_ref = self.places.resolve(place)
+                person.birth_date, person.birth_place_ref = self._main_event(
+                    node, draft, "Geburt", "birth"
+                )
             elif tag == "DEAT" and not seen_death:
                 seen_death = True
                 person.deceased = True
-                person.death_date, place = self._main_event(node, draft, "Tod", "death")
-                person.death_place_ref = self.places.resolve(place)
+                person.death_date, person.death_place_ref = self._main_event(
+                    node, draft, "Tod", "death"
+                )
             elif tag == "OCCU" and _plain(node.value):
                 occupations.append(_clean(node.value))
                 for sour in node.all("SOUR"):
@@ -920,7 +997,12 @@ class _Importer:
                 current.marriage_place_ref = self.places.resolve(
                     _clean(node.value_of("PLAC") or "")
                 )
-                extras += self._details(node, fam.xref, cites=(cites_of(current), "marriage"))
+                extras += self._details(
+                    node,
+                    fam.xref,
+                    cites=(cites_of(current), "marriage"),
+                    place=current.marriage_place_ref,
+                )
                 if extras:
                     lines.append(("Hochzeit", ", ".join(extras)))
             elif tag == "DIV" and not divorced:
@@ -947,7 +1029,11 @@ class _Importer:
                     family.end_date = parsed
                 fact = "marriage" if start else "end"
                 extras += self._details(
-                    node, fam.xref, skip_type=True, cites=(cites_of(family), fact)
+                    node,
+                    fam.xref,
+                    skip_type=True,
+                    cites=(cites_of(family), fact),
+                    place=family.marriage_place_ref if start else None,
                 )
                 if extras:
                     lines.append((label, ", ".join(extras)))

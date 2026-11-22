@@ -13,7 +13,8 @@ Eigene Kennzeichen für die verlustfreie Rundreise Export → Import (Plan 12). 
 - "1 _SB_KIND partnership" an Familien, die Partnerschaft (keine Ehe) sind,
 - "1 DEAT Y" (Standard) für "verstorben" ohne Datum und Ort,
 - "2 _SB_FIELD start|end" unter diesen EVEN – Beginn/Ende einer Familie ohne Ehe,
-- "2 _SB_CROP links oben Größe" am Foto (nur 5.5.1 – 7.0 hat CROP).
+- "2 _SB_CROP links oben Größe" am Foto (nur 5.5.1 – 7.0 hat CROP),
+- "3 _SB_PARISH <Kirchengemeinde>" am Ort (Plan 19).
 5.5.1: Zeilen über 255 Zeichen werden per CONC umbrochen, "@" wird überall verdoppelt.
 7.0: keine Längengrenze und kein CONC; "@" nur am Anfang eines Werts verdoppelt; Fotos als
 eigene OBJE-Datensätze mit Medientyp; Aufzählungswerte groß (PEDI ADOPTED, TYPE BIRTH).
@@ -29,6 +30,11 @@ die Angabe in der Datei (z. B. Beruf-Beleg ohne Beruf), steht der Beleg am Daten
 "2 _SB_FACT <angabe>". Link der Quelle als "1 _SB_URL" (weder 5.5.1 noch 7.0 haben dafür ein Feld
 in der Quelle). Scans wie Fotos nur, wenn ihre Dateien in `photos` stehen.
 
+Orte (Plan 19): an jedem PLAC Koordinaten als "3 MAP / 4 LATI N48.21 / 4 LONG E13.49" (in 5.5.1
+und 7.0 gleich), Kirchengemeinde als lesbare "3 NOTE Kirchengemeinde: …" plus "3 _SB_PARISH …",
+die Notiz des Orts als "3 NOTE". GEDCOM kennt keine Ortsdatensätze – die Angaben stehen deshalb
+bei jeder Verwendung des Orts.
+
 Datenschutz-Filter (Plan 9): Mit anonymize_living werden Lebende (siehe domain/living.py) zu
 Platzhaltern "Lebend /Nachname/" – nur Geschlecht und Verknüpfungen bleiben, damit der Baum im
 Zielprogramm zusammenhängt. Kein Foto. Familien mit lebendem Partner verlieren
@@ -41,7 +47,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from stammbaum.db.models import Citation, Family, Person, Source
+from stammbaum.db.models import Citation, Family, Person, Place, Source
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.living import is_living
 from stammbaum.services.gedcom_dates import format_gedcom_date
@@ -78,6 +84,16 @@ FIELD_TAG = "_SB_FIELD"
 CROP_TAG = "_SB_CROP"
 FACT_TAG = "_SB_FACT"  # Plan 18: Beleg am Datensatz gehört eigentlich zu dieser Angabe
 URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
+PARISH_TAG = "_SB_PARISH"  # Plan 19: Kirchengemeinde eines Orts
+PARISH_NOTE = "Kirchengemeinde: "  # lesbare Fassung für andere Programme (Import überspringt sie)
+
+
+def format_coordinate(value: float, positive: str, negative: str) -> str:
+    """48.2107 → "N48.2107", -13.5 → "W13.5" (GEDCOM: Himmelsrichtung + Dezimalgrad)."""
+    digits = f"{abs(value):.6f}".rstrip("0").rstrip(".")
+    return f"{positive if value >= 0 else negative}{digits}"
+
+
 MAX_LINE = 255
 CHUNK = 200  # Wert je Zeile beim Umbrechen – lässt Platz für Ebene und Tag
 
@@ -137,16 +153,29 @@ class _Writer:
         """Zeile mit Wert, der noch maskiert werden muss (kein Verweis)."""
         self.lines.append(f"{level} {tag} {self.esc(value)}".rstrip())
 
-    def event(self, tag: str, date: FuzzyDate | None, place: str | None) -> bool:
+    def event(self, tag: str, date: FuzzyDate | None, place: Place | None) -> bool:
         """Schreibt das Ereignis, wenn es Datum oder Ort hat; liefert, ob es geschrieben wurde."""
-        if date is None and not place:
+        if date is None and place is None:
             return False
         self.lines.append(f"1 {tag}")
         if date is not None:
             self.lines.append(f"2 DATE {format_gedcom_date(date)}")
-        if place:
-            self.add(2, "PLAC", place)
+        if place is not None:
+            self.place(2, place)
         return True
+
+    def place(self, level: int, place: Place) -> None:
+        """PLAC mit Koordinaten, Kirchengemeinde und Notiz des Orts (Plan 19)."""
+        self.add(level, "PLAC", place.name)
+        if place.latitude is not None and place.longitude is not None:
+            self.lines.append(f"{level + 1} MAP")
+            self.lines.append(f"{level + 2} LATI {format_coordinate(place.latitude, 'N', 'S')}")
+            self.lines.append(f"{level + 2} LONG {format_coordinate(place.longitude, 'E', 'W')}")
+        if place.parish:
+            self.note(PARISH_NOTE + place.parish, level + 1)
+            self.add(level + 1, PARISH_TAG, place.parish)
+        if place.note:
+            self.note(place.note, level + 1)
 
     def note(self, text: str, level: int = 1) -> None:
         first, *rest = text.replace("\r\n", "\n").split("\n")
@@ -253,11 +282,11 @@ class _Writer:
             self.name(given, person.birth_name)
             self.lines.append(f"2 TYPE {self.enum('birth')}")
         self.sex(person.sex)
-        if self.event("BIRT", person.birth_date, person.birth_place):
+        if self.event("BIRT", person.birth_date, person.birth_place_ref):
             self.cite_at(2, cites.get("birth", []))
         else:
             missing.append("birth")
-        death = self.event("DEAT", person.death_date, person.death_place)
+        death = self.event("DEAT", person.death_date, person.death_place_ref)
         if not death and person.deceased:
             self.lines.append("1 DEAT Y")
             death = True
@@ -354,13 +383,13 @@ class _Writer:
         cites = self.cites_of("family", family.id)
         missing: list[str] = []
         if family.kind == "marriage":
-            if not self.event("MARR", family.marriage_date, family.marriage_place):
+            if not self.event("MARR", family.marriage_date, family.marriage_place_ref):
                 self.lines.append("1 MARR Y")  # Ehe ist bekannt, Details nicht
             self.cite_at(2, cites.get("marriage", []))
             ended = self.event("DIV", family.end_date, None)
         else:
             start = "Partnerschaft" if family.kind == "partnership" else "Verbindung"
-            if self.typed_event(start, "start", family.marriage_date, family.marriage_place):
+            if self.typed_event(start, "start", family.marriage_date, family.marriage_place_ref):
                 self.cite_at(2, cites.get("marriage", []))
             else:
                 missing.append("marriage")
@@ -372,18 +401,18 @@ class _Writer:
         self.cite_record(cites, missing)
 
     def typed_event(
-        self, type_: str, field_: str, date: FuzzyDate | None, place: str | None
+        self, type_: str, field_: str, date: FuzzyDate | None, place: Place | None
     ) -> bool:
         """Beginn/Ende einer Familie ohne Ehe: Standard-EVEN (lesbar für andere Programme) mit
         eigenem Kennzeichen, in welches Feld der Import es zurückschreibt."""
-        if date is None and not place:
+        if date is None and place is None:
             return False
         self.lines.append("1 EVEN")
         self.add(2, "TYPE", type_)
         if date is not None:
             self.lines.append(f"2 DATE {format_gedcom_date(date)}")
-        if place:
-            self.add(2, "PLAC", place)
+        if place is not None:
+            self.place(2, place)
         self.lines.append(f"2 {FIELD_TAG} {field_}")
         return True
 
