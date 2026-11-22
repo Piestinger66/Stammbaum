@@ -13,6 +13,7 @@ describe('Anzeige einer Sicherung', () => {
     expect(reasonLabel('vor-loeschen')).toBe(L.backupReasons['vor-loeschen']);
     expect(reasonLabel('vor-wiederherstellen')).toBe(L.backupReasons['vor-wiederherstellen']);
     expect(reasonLabel('vor-zuruecksetzen')).toBe(L.backupReasons['vor-zuruecksetzen']);
+    expect(reasonLabel('vor-update')).toBe(L.backupReasons['vor-update']);
     // Anlässe aus Plan 10/11 und der Reparatur vom 2026-11-13
     expect(reasonLabel('vor-umzug')).toBe('vor dem Umzug in den Baumordner');
     expect(reasonLabel('vor-testfamilie')).toBe('vor dem Laden der Testfamilie');

@@ -13,6 +13,42 @@ class Base(DeclarativeBase):
     pass
 
 
+def place_key(name: str) -> str:
+    """Vergleichsschlüssel eines Ortsnamens: Leerraum vereinheitlicht, ohne Groß-/Kleinschreibung.
+
+    „ münchen “ und „München“ sind derselbe Ort. Gleiche Regel in der Migration …_places.py.
+    """
+    return " ".join(name.split()).casefold()
+
+
+class Place(Base):
+    """Ort (Plan 19): einmal angelegt, an Geburt, Tod und Heirat verwendet."""
+
+    __tablename__ = "place"
+    __table_args__ = (
+        CheckConstraint("(latitude IS NULL) = (longitude IS NULL)", name="place_coordinates"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    # place_key(name) – eindeutig; SQLite kann casefold nicht selbst (services/places.py pflegt ihn)
+    name_key: Mapped[str] = mapped_column(String(200), unique=True)
+    parish: Mapped[str | None] = mapped_column(String(200))  # Kirchengemeinde
+    latitude: Mapped[float | None] = mapped_column()  # −90 … 90
+    longitude: Mapped[float | None] = mapped_column()  # −180 … 180
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+# Ein verwendeter Ort lässt sich nicht löschen (RESTRICT) – services/places.py meldet das vorher.
+def _place_fk() -> Mapped[int | None]:
+    return mapped_column(ForeignKey("place.id", ondelete="RESTRICT"), index=True)
+
+
+def _place_ref(column: str) -> Mapped["Place | None"]:
+    # selectin: der ganze Baum lädt die Orte mit einer Abfrage statt einer je Person
+    return relationship(foreign_keys=column, lazy="selectin")
+
+
 class Person(Base):
     __tablename__ = "person"
 
@@ -24,9 +60,9 @@ class Person(Base):
     # M = männlich, F = weiblich, X = divers, U = unbekannt (wie GEDCOM)
     sex: Mapped[str] = mapped_column(String(1), default="U")
     birth_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
-    birth_place: Mapped[str | None] = mapped_column(String(200))
+    birth_place_id: Mapped[int | None] = _place_fk()
     death_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
-    death_place: Mapped[str | None] = mapped_column(String(200))
+    death_place_id: Mapped[int | None] = _place_fk()
     # "verstorben", auch ohne bekanntes Sterbedatum – für den Datenschutz-Filter (Plan 9).
     deceased: Mapped[bool] = mapped_column(default=False, server_default=false())
     occupation: Mapped[str | None] = mapped_column(String(200))
@@ -36,6 +72,18 @@ class Person(Base):
     photo_crop_left: Mapped[int | None] = mapped_column()
     photo_crop_top: Mapped[int | None] = mapped_column()
     photo_crop_size: Mapped[int | None] = mapped_column()
+
+    birth_place_ref: Mapped[Place | None] = _place_ref("Person.birth_place_id")
+    death_place_ref: Mapped[Place | None] = _place_ref("Person.death_place_id")
+
+    # Ortsname als Text – so lesen API, Karte und GEDCOM-Export weiter wie vor Plan 19.
+    @property
+    def birth_place(self) -> str | None:
+        return self.birth_place_ref.name if self.birth_place_ref else None
+
+    @property
+    def death_place(self) -> str | None:
+        return self.death_place_ref.name if self.death_place_ref else None
 
 
 class Family(Base):
@@ -50,8 +98,14 @@ class Family(Base):
     # marriage | partnership | unknown
     kind: Mapped[str] = mapped_column(String(20), default="unknown")
     marriage_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
-    marriage_place: Mapped[str | None] = mapped_column(String(200))
+    marriage_place_id: Mapped[int | None] = _place_fk()
     end_date: Mapped[FuzzyDate | None] = mapped_column(FuzzyDateType())
+
+    marriage_place_ref: Mapped[Place | None] = _place_ref("Family.marriage_place_id")
+
+    @property
+    def marriage_place(self) -> str | None:
+        return self.marriage_place_ref.name if self.marriage_place_ref else None
 
     children: Mapped[list["FamilyChild"]] = relationship(
         back_populates="family",

@@ -162,3 +162,59 @@ def test_sources_migration_down_and_up(tmp_path):
     command.upgrade(config, "head")
     tables = {r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master")}
     assert {"source", "citation", "citation_image"} <= tables
+
+
+def test_places_migration_merges_texts_and_goes_back(tmp_path):
+    """Plan 19: Ortstexte werden Orte; gleiche Namen (Schreibung egal) werden ein Ort mit der
+    Schreibweise des ersten Vorkommens (erst alle Geburtsorte, dann Sterbe-, dann Heiratsorte);
+    der Rückweg schreibt die Namen wieder als Text."""
+    import sqlite3
+
+    from alembic import command
+
+    from stammbaum.db.migrate import alembic_config
+
+    db = tmp_path / "o.db"
+    config = alembic_config(f"sqlite:///{db.as_posix()}")
+    command.upgrade(config, "c3a7e5d2b918")  # Stand vor Plan 19
+    con = sqlite3.connect(db)
+    con.executemany(
+        "INSERT INTO person (id, given_names, surname, sex, deceased, birth_place, death_place)"
+        " VALUES (?, '', '', 'U', 0, ?, ?)",
+        [(1, "München", "  Ried  im Innkreis "), (2, "münchen", None), (3, "   ", "Linz")],
+    )
+    con.execute(
+        "INSERT INTO family (id, partner1_id, partner2_id, kind, marriage_place)"
+        " VALUES (1, 1, 2, 'marriage', 'RIED im innkreis')"
+    )
+    con.commit()
+    con.close()
+
+    command.upgrade(config, "head")
+    con = sqlite3.connect(db)
+    places = con.execute("SELECT id, name, name_key FROM place ORDER BY id").fetchall()
+    assert [(name, key) for _id, name, key in places] == [
+        ("München", "münchen"),
+        ("Ried im Innkreis", "ried im innkreis"),
+        ("Linz", "linz"),
+    ]
+    ids = {name: place_id for place_id, name, _key in places}
+    persons = con.execute("SELECT birth_place_id, death_place_id FROM person ORDER BY id")
+    assert persons.fetchall() == [
+        (ids["München"], ids["Ried im Innkreis"]),
+        (ids["München"], None),
+        (None, ids["Linz"]),
+    ]
+    assert (
+        con.execute("SELECT marriage_place_id FROM family").fetchone()[0] == ids["Ried im Innkreis"]
+    )
+    con.close()
+
+    command.downgrade(config, "c3a7e5d2b918")
+    con = sqlite3.connect(db)
+    rows = con.execute("SELECT birth_place, death_place FROM person ORDER BY id").fetchall()
+    assert rows == [("München", "Ried im Innkreis"), ("München", None), (None, "Linz")]
+    assert con.execute("SELECT marriage_place FROM family").fetchone()[0] == "Ried im Innkreis"
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+    con.close()
+    assert "place" not in tables

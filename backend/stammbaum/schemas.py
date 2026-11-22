@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
@@ -19,6 +20,19 @@ FamilyKind = Literal["marriage", "partnership", "unknown"]
 ChildRelation = Literal["birth", "adopted", "foster"]
 
 
+def _place_text(value: object) -> object:
+    """Ortsname: Leerraum vereinheitlicht, leer → kein Ort (Plan 19)."""
+    if isinstance(value, str):
+        return " ".join(value.split()) or None
+    return value
+
+
+# Name eines Orts im Personen-/Familienformular; das Backend findet den Ort oder legt ihn an.
+PlaceText = Annotated[
+    Annotated[str, StringConstraints(max_length=200)] | None, BeforeValidator(_place_text)
+]
+
+
 class WarningOut(BaseModel):
     code: str
     message: str
@@ -31,9 +45,9 @@ class PersonIn(BaseModel):
     title: str | None = None
     sex: Sex = "U"
     birth_date: FuzzyDate | None = None
-    birth_place: str | None = None
+    birth_place: PlaceText = None
     death_date: FuzzyDate | None = None
-    death_place: str | None = None
+    death_place: PlaceText = None
     deceased: bool = False
     occupation: str | None = None
     notes: str | None = None
@@ -51,6 +65,8 @@ class PersonOut(PersonIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    birth_place_id: int | None = None
+    death_place_id: int | None = None
     warnings: list[WarningOut] = []
     # Berechnet (api/persons.py); bewusst nicht in PersonIn → normales Speichern lässt das Foto
     # unangetastet. Upload/Löschen laufen über /api/persons/{id}/photo.
@@ -72,7 +88,7 @@ class FamilyIn(BaseModel):
     partner2_id: int | None = None
     kind: FamilyKind = "unknown"
     marriage_date: FuzzyDate | None = None
-    marriage_place: str | None = None
+    marriage_place: PlaceText = None
     end_date: FuzzyDate | None = None
     children: list[ChildLink] = []
 
@@ -90,6 +106,7 @@ class FamilyOut(FamilyIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    marriage_place_id: int | None = None
     warnings: list[WarningOut] = []
     citation_counts: dict[str, int] = {}
 

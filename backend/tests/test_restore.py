@@ -383,3 +383,24 @@ def test_engine_does_not_trust_the_schema(tmp_path):
     with engine.connect() as connection:
         assert connection.exec_driver_sql("PRAGMA trusted_schema").scalar() == 0
     engine.dispose()
+
+
+def test_restore_backup_from_before_places(client, tree_paths, make_person, tmp_path):
+    """Plan 19: Eine Sicherung mit Ortstexten wird beim Wiederherstellen auf Orte umgestellt."""
+    make_person("Karl", "Berger", birth_place="Ried", death_place="Linz")
+    backup = backup_now(client, tree_paths)
+    old_db = tmp_path / "alt" / "stammbaum.db"
+    old_db.parent.mkdir()
+    with zipfile.ZipFile(backup) as archive:
+        old_db.write_bytes(archive.read("stammbaum.db"))
+    command.downgrade(alembic_config(f"sqlite:///{old_db.as_posix()}"), "c3a7e5d2b918")
+    con = sqlite3.connect(old_db)
+    assert con.execute("SELECT birth_place, death_place FROM person").fetchone() == ("Ried", "Linz")
+    con.close()
+    old_zip = make_zip(tmp_path / "alt.zip", {"stammbaum.db": old_db.read_bytes()})
+
+    restore_now(client, tree_paths, old_zip)
+
+    (person,) = client.get("/api/tree").json()["persons"]
+    assert (person["birth_place"], person["death_place"]) == ("Ried", "Linz")
+    assert person["birth_place_id"] is not None

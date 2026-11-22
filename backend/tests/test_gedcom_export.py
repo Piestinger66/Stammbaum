@@ -1,8 +1,12 @@
 from datetime import date
 
-from stammbaum.db.models import Family, FamilyChild, Person
+from stammbaum.db.models import Family, FamilyChild, Person, Place, place_key
 from stammbaum.domain.fuzzy_date import FuzzyDate, PartialDate
 from stammbaum.services.gedcom_export import build_gedcom, export_gedcom
+
+
+def place(name):
+    return Place(name=name, name_key=place_key(name))
 
 
 def person(pid, given, surname, sex="U", **fields):
@@ -34,7 +38,7 @@ def test_person_record():
         birth_name="Huber",
         title="Dr.",
         birth_date=FuzzyDate(qualifier="about", date1=PartialDate(year=1890)),
-        birth_place="Ried",
+        birth_place_ref=place("Ried"),
         occupation="Bäuerin",
     )
     lines = export_gedcom([maria], []).splitlines()
@@ -188,7 +192,7 @@ def test_partnership_start_and_end_as_typed_events():
         id=1,
         kind="partnership",
         marriage_date=FuzzyDate(qualifier="after", date1=PartialDate(year=2014)),
-        marriage_place="Ried",
+        marriage_place_ref=place("Ried"),
         end_date=FuzzyDate(date1=PartialDate(year=2020)),
         children=[],
     )
@@ -277,7 +281,7 @@ def test_living_person_is_anonymized_but_keeps_links():
         birth_name="Huber",
         title="Dr.",
         birth_date=YOUNG,
-        birth_place="Ried",
+        birth_place_ref=place("Ried"),
         occupation="Ärztin",
         notes="Telefon 0123\nzweite Zeile",
         photo_path="1-abcdef12.png",
@@ -327,7 +331,7 @@ def test_family_with_living_partner_hides_details():
         partner2_id=2,
         kind="marriage",
         marriage_date=FuzzyDate(date1=PartialDate(year=2015)),
-        marriage_place="Linz",
+        marriage_place_ref=place("Linz"),
         end_date=FuzzyDate(date1=PartialDate(year=2020)),
         children=[],
     )

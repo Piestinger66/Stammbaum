@@ -873,8 +873,11 @@ heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 - Dieser Ordner liegt auf demselben Rechner. Gegen einen Festplattenschaden hilft nur
   eine Kopie **woanders**, z. B. auf einem USB-Stick oder in einer Cloud.
 - Die App legt auch **von selbst** Sicherungen an: vor jedem Löschen von Personen (einzeln im
-  Formular oder mehrere markierte auf einmal) und vor jedem Wiederherstellen. Der Anlass steht
-  im Dateinamen, z. B. `stammbaum-20261112-174903-vor-loeschen.zip`.
+  Formular oder mehrere markierte auf einmal), vor jedem Wiederherstellen und beim ersten Öffnen
+  eines Stammbaums mit einer **neuen Programmversion**, wenn diese die Datenbank umbauen muss
+  (`…-vor-update.zip`). Mit dieser Sicherung kommst du auch dann an den alten Stand, wenn du zur
+  vorigen Programmversion zurückkehren willst. Der Anlass steht im Dateinamen, z. B.
+  `stammbaum-20261112-174903-vor-loeschen.zip`.
 - Jede Sicherung enthält alle Fotos und braucht entsprechend Platz (derzeit einige MB). Alte
   Sicherungen löschst du im Panel „Wiederherstellen …“ (siehe unten). Die App löscht **nie** von
   selbst eine Sicherung.

@@ -125,6 +125,7 @@ Der jetzige Stand wird dabei ersetzt. Er wird vorher gesichert, damit du zurück
     manual: 'von Hand erstellt',
     'vor-loeschen': 'vor dem Löschen',
     'vor-wiederherstellen': 'vor dem Wiederherstellen',
+    'vor-update': 'vor dem Programm-Update',
     'vor-zuruecksetzen': 'vor dem Zurücksetzen',
     'vor-umzug': 'vor dem Umzug in den Baumordner',
     'vor-testfamilie': 'vor dem Laden der Testfamilie',

@@ -211,3 +211,66 @@ def test_switch_pulls_folder_name_of_tree_renamed_while_locked(manager, settings
     assert ws.tree.id.startswith("neuer-name-") and ws.tree.path.is_dir()
     assert read_last(settings) == ws.tree.id
     assert [t.id for t in list_trees(settings) if t.name == "Neuer Name"] == [ws.tree.id]
+
+
+# --- Sicherung vor einem Datenbank-Update (Plan 19) -------------------------------------------
+
+
+def _tree_at_revision(tmp_path, revision):
+    from alembic import command
+
+    from stammbaum.db.migrate import alembic_config
+    from stammbaum.trees import TreeInfo
+
+    paths = TreePaths(tmp_path / "baum")
+    paths.data_dir.mkdir()
+    command.upgrade(alembic_config(paths.db_url), revision)
+    return TreeInfo(id="baum", name="Baum", path=paths.data_dir), paths
+
+
+def _backups(paths):
+    return sorted(p.name for p in paths.backup_dir.iterdir()) if paths.backup_dir.is_dir() else []
+
+
+def test_older_database_is_backed_up_before_update(tmp_path):
+    from stammbaum.workspace import open_workspace
+
+    tree, paths = _tree_at_revision(tmp_path, "c3a7e5d2b918")  # Stand vor Plan 19
+    con = sqlite3.connect(paths.db_path)
+    con.execute(
+        "INSERT INTO person (id, given_names, surname, sex, deceased, birth_place)"
+        " VALUES (1, 'Karl', '', 'M', 0, 'Ried')"
+    )
+    con.commit()
+    con.close()
+
+    workspace = open_workspace(tree)
+    workspace.engine.dispose()
+
+    (backup,) = _backups(paths)
+    assert backup.endswith("-vor-update.zip")
+    # Die Sicherung enthält den alten Stand – mit dem Ort noch als Text.
+    import zipfile
+
+    with zipfile.ZipFile(paths.backup_dir / backup) as archive:
+        (tmp_path / "check.db").write_bytes(archive.read("stammbaum.db"))
+    con = sqlite3.connect(tmp_path / "check.db")
+    assert con.execute("SELECT birth_place FROM person").fetchone() == ("Ried",)
+    assert con.execute("SELECT version_num FROM alembic_version").fetchone() == ("c3a7e5d2b918",)
+    con.close()
+
+
+def test_no_backup_when_database_is_current_or_new(tmp_path):
+    from stammbaum.workspace import open_workspace
+
+    tree, paths = _tree_at_revision(tmp_path, "head")
+    open_workspace(tree).engine.dispose()
+    assert _backups(paths) == []
+
+    from stammbaum.trees import TreeInfo
+
+    new = TreePaths(tmp_path / "neu")
+    new.data_dir.mkdir()
+    open_workspace(TreeInfo(id="neu", name="Neu", path=new.data_dir)).engine.dispose()
+    assert _backups(new) == []
+    assert new.db_path.is_file()  # neuer Baum wurde angelegt

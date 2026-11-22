@@ -11,12 +11,23 @@ from stammbaum.errors import NotFoundError
 from stammbaum.schemas import PersonIn
 from stammbaum.services.families import remove_empty_families
 from stammbaum.services.photos import remove_photo_files
+from stammbaum.services.places import resolve_place
 from stammbaum.services.scans import remove_orphan_scans
+
+_PLACE_FIELDS = ("birth_place", "death_place")
 
 
 def _fields(data: PersonIn) -> dict[str, Any]:
     # Bewusst kein model_dump(): FuzzyDate soll als Objekt erhalten bleiben, nicht als dict.
-    return {name: getattr(data, name) for name in PersonIn.model_fields}
+    return {
+        name: getattr(data, name) for name in PersonIn.model_fields if name not in _PLACE_FIELDS
+    }
+
+
+def _apply_places(session: Session, person: Person, data: PersonIn) -> None:
+    """Ortsnamen → Orte (Plan 19); ein neuer Name legt einen Ort an."""
+    person.birth_place_ref = resolve_place(session, data.birth_place)
+    person.death_place_ref = resolve_place(session, data.death_place)
 
 
 def list_persons(session: Session) -> list[Person]:
@@ -32,6 +43,7 @@ def get_person(session: Session, person_id: int) -> Person:
 
 def create_person(session: Session, data: PersonIn) -> Person:
     person = Person(**_fields(data))
+    _apply_places(session, person, data)
     session.add(person)
     session.commit()
     return person
@@ -41,6 +53,7 @@ def update_person(session: Session, person_id: int, data: PersonIn) -> Person:
     person = get_person(session, person_id)
     for name, value in _fields(data).items():
         setattr(person, name, value)
+    _apply_places(session, person, data)
     session.commit()
     return person
 

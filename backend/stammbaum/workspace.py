@@ -19,7 +19,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from stammbaum.config import Settings, TreePaths
-from stammbaum.db.migrate import upgrade_to_head
+from stammbaum.db.migrate import database_revision, head_revision, upgrade_to_head
 from stammbaum.db.session import make_engine
 from stammbaum.errors import DomainError
 from stammbaum.services import testfamily
@@ -52,9 +52,27 @@ class Workspace:
     sessionmaker: sessionmaker[Session]
 
 
+def backup_before_update(paths: TreePaths) -> Path | None:
+    """Sicherung, bevor eine neue Programmversion die Datenbank umbaut (Anlass „vor-update“).
+
+    Eine Migration kann Daten umformen (Plan 19: Ortstexte → Orte); mit der Sicherung lässt sich
+    der alte Stand zurückholen – auch für die alte Programmversion. Keine Sicherung bei einem
+    neuen, leeren Baum oder wenn die Datenbank schon aktuell ist.
+    """
+    revision = database_revision(paths.db_path)
+    if revision is None or revision == head_revision():
+        return None
+    engine = make_engine(paths.db_url)
+    try:
+        return create_backup(engine, paths.backup_dir, paths.photo_dir, reason="vor-update")
+    finally:
+        engine.dispose()
+
+
 def open_workspace(tree: TreeInfo) -> Workspace:
     """Bringt die Datenbank des Baums auf den neuesten Stand und öffnet sie."""
     paths = TreePaths(tree.path)
+    backup_before_update(paths)
     upgrade_to_head(paths.db_url)  # legt eine fehlende Datenbank an (neuer, leerer Baum)
     engine = make_engine(paths.db_url)
     return Workspace(tree=tree, paths=paths, engine=engine, sessionmaker=sessionmaker(engine))

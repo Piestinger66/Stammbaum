@@ -10,6 +10,7 @@ from stammbaum.db.models import Family, FamilyChild, Person
 from stammbaum.domain.rules import would_create_cycle
 from stammbaum.errors import DomainError, NotFoundError
 from stammbaum.schemas import FamilyIn
+from stammbaum.services.places import resolve_place
 from stammbaum.services.warnings import display_name
 
 _SCALAR_FIELDS = (
@@ -17,7 +18,6 @@ _SCALAR_FIELDS = (
     "partner2_id",
     "kind",
     "marriage_date",
-    "marriage_place",
     "end_date",
 )
 
@@ -52,10 +52,11 @@ def _validate(session: Session, data: FamilyIn) -> None:
             )
 
 
-def _apply(family: Family, data: FamilyIn) -> None:
+def _apply(session: Session, family: Family, data: FamilyIn) -> None:
     values: dict[str, Any] = {name: getattr(data, name) for name in _SCALAR_FIELDS}
     for name, value in values.items():
         setattr(family, name, value)
+    family.marriage_place_ref = resolve_place(session, data.marriage_place)
     family.children = [
         FamilyChild(child_id=link.child_id, relation=link.relation, position=index)
         for index, link in enumerate(data.children)
@@ -76,7 +77,7 @@ def get_family(session: Session, family_id: int) -> Family:
 def create_family(session: Session, data: FamilyIn) -> Family:
     _validate(session, data)
     family = Family()
-    _apply(family, data)
+    _apply(session, family, data)
     session.add(family)
     session.commit()
     return family
@@ -89,7 +90,7 @@ def update_family(session: Session, family_id: int, data: FamilyIn) -> Family:
     # Löschen der alten einfügen → Primärschlüssel-Konflikt bei unverändertem Kind.
     family.children.clear()
     session.flush()
-    _apply(family, data)
+    _apply(session, family, data)
     session.commit()
     return family
 

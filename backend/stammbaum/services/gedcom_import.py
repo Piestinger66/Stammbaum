@@ -38,6 +38,7 @@ from stammbaum.services.photos import (
     default_crop,
     store_photo,
 )
+from stammbaum.services.places import PlaceResolver
 from stammbaum.services.scans import store_scan
 
 LABELS = {
@@ -276,6 +277,7 @@ class _Importer:
         self, session: Session, file: GedcomFile, media: MediaSource, photo_dir: Path | None
     ) -> None:
         self.session = session
+        self.places = PlaceResolver(session)  # Orte (Plan 19): gleicher Name → gleicher Ort
         self.file = file
         self.media = media
         self.photo_dir = photo_dir
@@ -740,12 +742,12 @@ class _Importer:
             elif tag == "BIRT" and not seen_birth:
                 seen_birth = True
                 person.birth_date, place = self._main_event(node, draft, "Geburt", "birth")
-                person.birth_place = place or None
+                person.birth_place_ref = self.places.resolve(place)
             elif tag == "DEAT" and not seen_death:
                 seen_death = True
                 person.deceased = True
                 person.death_date, place = self._main_event(node, draft, "Tod", "death")
-                person.death_place = place or None
+                person.death_place_ref = self.places.resolve(place)
             elif tag == "OCCU" and _plain(node.value):
                 occupations.append(_clean(node.value))
                 for sour in node.all("SOUR"):
@@ -915,7 +917,9 @@ class _Importer:
                 current.kind = "marriage"
                 parsed, extras = self._field_date(node, self._couple(fam), "Hochzeit")
                 current.marriage_date = parsed
-                current.marriage_place = _clean(node.value_of("PLAC") or "") or None
+                current.marriage_place_ref = self.places.resolve(
+                    _clean(node.value_of("PLAC") or "")
+                )
                 extras += self._details(node, fam.xref, cites=(cites_of(current), "marriage"))
                 if extras:
                     lines.append(("Hochzeit", ", ".join(extras)))
@@ -934,10 +938,11 @@ class _Importer:
                 # Beginn/Ende einer Familie ohne Ehe aus dem eigenen Export
                 label = _clean(node.value_of("TYPE") or "") or LABELS["EVEN"]
                 parsed, extras = self._field_date(node, self._couple(fam), label)
-                place = _clean(node.value_of("PLAC") or "") or None
+                place = _clean(node.value_of("PLAC") or "")
                 start = node.value_of(FIELD_TAG).strip() == "start"
                 if start:
-                    family.marriage_date, family.marriage_place = parsed, place
+                    family.marriage_date = parsed
+                    family.marriage_place_ref = self.places.resolve(place)
                 else:
                     family.end_date = parsed
                 fact = "marriage" if start else "end"

@@ -174,7 +174,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 - [x] Quellenverwaltung (Herkunft jeder Angabe) – Plan 18 (2026-11-21): Quelle + Beleg mit
       Fundstelle je Angabe, Scans, Übersicht „Quellen“, GEDCOM in beide Richtungen
-- [ ] Orte als eigene Einträge (Koordinaten, Kirchengemeinde)
+- [~] Orte als eigene Einträge (Koordinaten, Kirchengemeinde) – Plan 19 (Entwurf 2026-11-22)
 - [ ] Rechercheaufgaben je Person
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
 - [ ] KI-generierte Hintergrundbilder
