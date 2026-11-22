@@ -7,7 +7,18 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from stammbaum.api import backups, families, files, persons, photos, sources, tree, trees, views
+from stammbaum.api import (
+    backups,
+    families,
+    files,
+    persons,
+    photos,
+    places,
+    sources,
+    tree,
+    trees,
+    views,
+)
 from stammbaum.api import settings as settings_api
 from stammbaum.api.files import OpenDialog, SaveDialog
 from stammbaum.config import ICON_PATH, Settings, load_settings
@@ -114,6 +125,7 @@ def create_app(
     app.include_router(backups.router)
     app.include_router(trees.router)
     app.include_router(sources.router)
+    app.include_router(places.router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
         # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.

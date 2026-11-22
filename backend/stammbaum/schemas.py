@@ -392,3 +392,46 @@ class SourceUse(BaseModel):
     fact: str
     page: str | None
     owner_name: str
+
+
+# --- Orte (Plan 19) ---------------------------------------------------------------------
+PlaceFact = Literal["birth", "death", "marriage"]
+
+
+class PlaceIn(BaseModel):
+    name: Annotated[str, BeforeValidator(_place_text), StringConstraints(max_length=200)]
+    parish: ShortText | None = None  # Kirchengemeinde
+    latitude: Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)] | None = None
+    longitude: Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)] | None = None
+    note: LongText | None = None
+
+    @field_validator("parish", "note")
+    @classmethod
+    def _empty(cls, value: str | None) -> str | None:
+        return _blank_to_none(value)
+
+    @model_validator(mode="after")
+    def _both_coordinates(self) -> "PlaceIn":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Breite und Länge nur gemeinsam angeben.")
+        return self
+
+
+class PlaceOut(PlaceIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uses: int = 0
+
+
+class PlaceUse(BaseModel):
+    """Eine Verwendung eines Orts: Geburt/Tod einer Person oder Heirat einer Familie."""
+
+    person_id: int | None
+    family_id: int | None
+    fact: PlaceFact
+    owner_name: str
+
+
+class PlaceMerge(BaseModel):
+    into: int  # Zielort; der Ort aus der Adresse geht darin auf
