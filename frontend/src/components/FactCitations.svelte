@@ -1,6 +1,7 @@
 <script lang="ts">
   // Belege zu einer Angabe (Plan 18): Symbol „📎 n“, Klick klappt die Liste auf.
   // Alles wird sofort gespeichert – das Formular drumherum bleibt unberührt.
+  import { untrack } from 'svelte';
   import {
     citationsOf,
     createCitation,
@@ -24,8 +25,10 @@
     label: string;
     /** Anzahl aus dem Baum – gilt, bis die Liste einmal geladen ist. */
     count: number;
+    /** Neue Anzahl nach Laden/Anlegen/Löschen – damit die Baumdaten aktuell bleiben. */
+    oncount?: (count: number) => void;
   }
-  let { owner, fact, label, count }: Props = $props();
+  let { owner, fact, label, count, oncount }: Props = $props();
 
   let open = $state(false);
   let citations = $state<Citation[] | null>(null);
@@ -41,6 +44,13 @@
   let busy = $state(false);
   let viewing = $state<{ src: string; alt: string } | null>(null);
   const shown = $derived(citations ? citations.length : count);
+
+  // Belege werden sofort gespeichert, die Zahl am Symbol stammt aber aus den Baumdaten –
+  // ohne Rückmeldung zeigte das Formular nach erneutem Öffnen die alte Zahl.
+  $effect(() => {
+    const n = citations?.length;
+    if (n !== undefined && n !== untrack(() => count)) untrack(() => oncount?.(n));
+  });
 
   async function run(task: () => Promise<void>) {
     busy = true;

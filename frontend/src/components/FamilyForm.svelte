@@ -16,8 +16,10 @@
     onsaved: () => void;
     ondeleted: () => void;
     onclose: () => void;
+    /** Anzahl Belege einer Angabe hat sich geändert (Belege speichern sofort). */
+    oncitationcount?: (fact: FamilyFact, count: number) => void;
   }
-  let { family, tree, onsaved, ondeleted, onclose }: Props = $props();
+  let { family, tree, onsaved, ondeleted, onclose, oncitationcount }: Props = $props();
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<FamilyInput>(untrack(() => familyToInput(family)));
@@ -95,6 +97,7 @@
       {fact}
       label={FAMILY_FACT_LABELS[fact]}
       count={family.citation_counts?.[fact] ?? 0}
+      oncount={(n) => oncitationcount?.(fact, n)}
     />
   {/snippet}
 

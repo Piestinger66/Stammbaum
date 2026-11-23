@@ -34,8 +34,10 @@
     onclose: () => void;
     /** Kurzer Hinweis oben (z. B. Dateiname der Sicherung nach dem Löschen). */
     onnotice?: (message: string) => void;
+    /** Anzahl Belege einer Angabe hat sich geändert (Belege speichern sofort). */
+    oncitationcount?: (fact: PersonFact, count: number) => void;
   }
-  let { person, tree, onchanged, onclose, onnotice }: Props = $props();
+  let { person, tree, onchanged, onclose, onnotice, oncitationcount }: Props = $props();
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<PersonInput>(
@@ -231,6 +233,7 @@
         {fact}
         label={FACT_LABELS[fact]}
         count={person.citation_counts?.[fact] ?? 0}
+        oncount={(n) => oncitationcount?.(fact, n)}
       />
     {/if}
   {/snippet}

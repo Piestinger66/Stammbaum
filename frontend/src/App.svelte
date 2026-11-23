@@ -802,6 +802,11 @@
             onchanged={reload}
             onnotice={showNotice}
             onclose={() => (selection = null)}
+            oncitationcount={(fact, n) => {
+              // direkt in die Baumdaten statt reload() – das baute das Formular neu auf
+              // (key) und verwürfe ungespeicherte Eingaben
+              selectedPerson.citation_counts = { ...selectedPerson.citation_counts, [fact]: n };
+            }}
           />
         </aside>
       {/key}
@@ -814,6 +819,9 @@
             onsaved={() => reload()}
             ondeleted={() => reload(null)}
             onclose={() => (selection = null)}
+            oncitationcount={(fact, n) => {
+              selectedFamily.citation_counts = { ...selectedFamily.citation_counts, [fact]: n };
+            }}
           />
         </aside>
       {/key}
