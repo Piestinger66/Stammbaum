@@ -76,18 +76,26 @@
   {:else}
     <!-- svelte-ignore a11y_autofocus -->
     <input placeholder={L.sourceSearch} bind:value={query} autofocus />
-    <ul>
-      {#each hits as source (source.id)}
-        <li>
-          <button type="button" class="hit" onclick={() => onpick(source)}>
-            <strong>{source.title}</strong>
-            {#if source.repository || source.call_number}
-              <small>{[source.repository, source.call_number].filter(Boolean).join(', ')}</small>
-            {/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
+    {#if hits.length}
+      <div class="hint">{L.existingSources}</div>
+      <ul>
+        {#each hits as source (source.id)}
+          <li>
+            <button type="button" class="hit" onclick={() => onpick(source)}>
+              <span class="text">
+                <span>{source.title}</span>
+                {#if source.repository || source.call_number}
+                  <small>{[source.repository, source.call_number].filter(Boolean).join(', ')}</small>
+                {/if}
+              </span>
+              <span class="arrow" aria-hidden="true">›</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else if query.trim() && sources.length}
+      <div class="hint">{L.noSourceHits}</div>
+    {/if}
     <div class="row">
       <button type="button" onclick={startNew}>{L.newSource(query.trim())}</button>
       <button type="button" onclick={oncancel}>{L.cancel}</button>
@@ -98,19 +106,33 @@
 
 <style>
   .picker { display: flex; flex-direction: column; gap: 0.3rem; }
-  ul { list-style: none; padding: 0; margin: 0; max-height: 14rem; overflow-y: auto; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+  /* Auswahlliste – bewusst anders als die fett gesetzten Titel vorhandener Belege */
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 14rem;
+    overflow-y: auto;
+    border: 1px solid var(--card-stroke);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  li + li { border-top: 1px solid var(--card-stroke); }
   .hit {
     width: 100%;
     text-align: left;
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
     background: none;
     border: none;
-    border-bottom: 1px solid var(--card-stroke);
     border-radius: 0;
-    padding: 0.3rem 0.2rem;
+    padding: 0.35rem 0.5rem;
   }
+  .hit .text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .hit:hover, .hit:focus-visible { background: var(--bg); }
   .hit small { color: var(--muted); }
+  .arrow { color: var(--muted); font-size: 1.1rem; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 </style>

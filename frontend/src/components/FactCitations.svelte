@@ -6,13 +6,15 @@
     createCitation,
     deleteCitation,
     deleteScan,
+    listSources,
     updateCitation,
+    updateSource,
     uploadScan,
     type CitationOwner,
   } from '../lib/api/sources';
   import { L } from '../lib/labels.de';
   import { citationBadge } from '../lib/sources';
-  import type { Citation, Fact, Source } from '../lib/types';
+  import type { Citation, Fact, Source, SourceInput } from '../lib/types';
   import ImageViewer from './ImageViewer.svelte';
   import SourcePicker from './SourcePicker.svelte';
 
@@ -28,7 +30,13 @@
   let open = $state(false);
   let citations = $state<Citation[] | null>(null);
   let adding = $state<{ source: Source | null; page: string; note: string } | null>(null);
-  let editing = $state<{ id: number; page: string; note: string } | null>(null);
+  let editing = $state<{
+    id: number;
+    page: string;
+    note: string;
+    /** null, solange die Quelle noch lädt */
+    source: { form: SourceInput; original: string; uses: number } | null;
+  } | null>(null);
   let error = $state('');
   let busy = $state(false);
   let viewing = $state<{ src: string; alt: string } | null>(null);
@@ -78,10 +86,42 @@
     });
   }
 
+  const sourceInput = (s: Source): SourceInput => ({
+    title: s.title,
+    author: s.author,
+    repository: s.repository,
+    call_number: s.call_number,
+    url: s.url,
+    note: s.note,
+  });
+
+  /** Bearbeiten zeigt Beleg- und Quellenfelder; die Quelle wird dafür nachgeladen. */
+  function startEdit(citation: Citation) {
+    editing = { id: citation.id, page: citation.page ?? '', note: citation.note ?? '', source: null };
+    run(async () => {
+      const source = (await listSources()).find((s) => s.id === citation.source_id);
+      if (source && editing?.id === citation.id) {
+        editing.source = {
+          form: sourceInput(source),
+          original: JSON.stringify(sourceInput(source)),
+          uses: source.uses,
+        };
+      }
+    });
+  }
+
   function saveEdit(citation: Citation) {
     const draft = editing;
     if (!draft) return;
     run(async () => {
+      // Quelle nur speichern, wenn sich dort etwas geändert hat – sie gilt für alle ihre Belege.
+      const src = draft.source;
+      if (src && JSON.stringify(src.form) !== src.original) {
+        const saved = await updateSource(citation.source_id, src.form);
+        citations = (citations ?? []).map((c) =>
+          c.source_id === saved.id ? { ...c, source_title: saved.title } : c,
+        );
+      }
       replace(
         await updateCitation(citation.id, {
           ...owner,
@@ -146,10 +186,24 @@
       <article>
         <strong>{citation.source_title}</strong>
         {#if editing?.id === citation.id}
+          <h5>{L.thisCitation}</h5>
           <label>{L.page}<input bind:value={editing.page} placeholder={L.pageHint} /></label>
           <label>{L.citationNote}<textarea rows="2" bind:value={editing.note}></textarea></label>
+          {#if editing.source}
+            <h5>{L.sourcePart(editing.source.uses)}</h5>
+            <label>{L.sourceTitle}<input bind:value={editing.source.form.title} required /></label>
+            <label>{L.sourceAuthor}<input bind:value={editing.source.form.author} /></label>
+            <label>{L.sourceRepository}<input bind:value={editing.source.form.repository} /></label>
+            <label>{L.sourceCallNumber}<input bind:value={editing.source.form.call_number} /></label>
+            <label>{L.sourceUrl}<input type="url" bind:value={editing.source.form.url} /></label>
+            <label>{L.sourceNote}<textarea rows="2" bind:value={editing.source.form.note}></textarea></label>
+          {/if}
           <div class="row">
-            <button type="button" disabled={busy} onclick={() => saveEdit(citation)}>{L.save}</button>
+            <button
+              type="button"
+              disabled={busy || !editing.source || !editing.source.form.title.trim()}
+              onclick={() => saveEdit(citation)}>{L.save}</button
+            >
             <button type="button" onclick={() => (editing = null)}>{L.cancel}</button>
           </div>
         {:else}
@@ -195,8 +249,7 @@
             <button
               type="button"
               disabled={busy}
-              onclick={() =>
-                (editing = { id: citation.id, page: citation.page ?? '', note: citation.note ?? '' })}
+              onclick={() => startEdit(citation)}
             >
               {L.editCitation}
             </button>
@@ -209,14 +262,17 @@
     {/each}
 
     {#if adding}
-      {#if adding.source === null}
-        <SourcePicker
-          onpick={(source) => adding && (adding.source = source)}
-          oncancel={() => (adding = null)}
-        />
-      {:else}
-        <article>
-          <strong>{adding.source.title}</strong>
+      <!-- eigener Kasten, damit Quellen-Treffer nicht wie vorhandene Belege aussehen -->
+      <div class="new" role="group" aria-label={L.newCitation}>
+        {#if adding.source === null}
+          <h5>{L.newCitationPickSource}</h5>
+          <SourcePicker
+            onpick={(source) => adding && (adding.source = source)}
+            oncancel={() => (adding = null)}
+          />
+        {:else}
+          <h5>{L.newCitation}</h5>
+          <div>{L.citationSource}: <strong>{adding.source.title}</strong></div>
           <!-- svelte-ignore a11y_autofocus -->
           <label>{L.page}<input bind:value={adding.page} placeholder={L.pageHint} autofocus /></label>
           <label>{L.citationNote}<textarea rows="2" bind:value={adding.note}></textarea></label>
@@ -224,8 +280,8 @@
             <button type="button" disabled={busy} onclick={saveNew}>{L.save}</button>
             <button type="button" onclick={() => (adding = null)}>{L.cancel}</button>
           </div>
-        </article>
-      {/if}
+        {/if}
+      </div>
     {:else if citations !== null}
       <button type="button" onclick={() => (adding = { source: null, page: '', note: '' })}>
         {L.addCitation}
@@ -265,6 +321,16 @@
     border-bottom: 1px solid var(--card-stroke);
   }
   .note { white-space: pre-wrap; font-size: 0.85rem; }
+  .new {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.5rem 0.6rem 0.6rem;
+    border: 1px solid var(--card-stroke);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  h5 { margin: 0.3rem 0 0.2rem; font-size: 0.85rem; }
   .scans { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .scan { position: relative; }
   .scan img {

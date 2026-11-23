@@ -405,7 +405,10 @@ dann mit Scrollen) und wieder zurück. Schließen mit **×**, der **Esc-Taste** 
 auf den dunklen Rand. Ein eigenes Browserfenster gibt es dafür bewusst nicht: Es wäre nicht bei
 Ahnengrün angemeldet und zeigte nur „Keine gültige Sitzung“.
 
-**Bearbeiten** ändert Fundstelle und Notiz eines Belegs, **Löschen** entfernt den Beleg samt
+**Bearbeiten** zeigt zwei Teile: **„Dieser Beleg“** (Fundstelle, Notiz) und **„Quelle“** (Titel,
+Autor, Archiv, Signatur, Link, Notiz zur Quelle). Nutzen mehrere Belege dieselbe Quelle, steht
+dort z. B. „Änderungen gelten für alle 3 Belege“ – eine Änderung an der Quelle wirkt überall, wo
+sie verwendet wird. **„Speichern“** sichert beides. **Löschen** entfernt den Beleg samt
 Scans (die Quelle bleibt). Wird eine Person oder Familie gelöscht, verschwinden ihre Belege mit.
 
 ### Die Übersicht „Quellen“
