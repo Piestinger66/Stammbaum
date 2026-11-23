@@ -266,7 +266,8 @@
   }
   .scan button { position: absolute; top: -6px; right: -6px; padding: 0 0.3rem; line-height: 1.2; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
-  .file { cursor: pointer; }
+  /* hebt `.panel label` aus app.css auf (kleinere Schrift, Abstand unten) */
+  .file { cursor: pointer; display: inline-block; margin: 0; font-size: inherit; color: inherit; }
   /* wie button in app.css – das Dateifeld selbst ist versteckt */
   .file .button {
     display: inline-block;
