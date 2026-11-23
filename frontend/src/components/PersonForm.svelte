@@ -22,6 +22,7 @@
   import CropEditor from './CropEditor.svelte';
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
+  import ImageViewer from './ImageViewer.svelte';
   import PlaceInput from './PlaceInput.svelte';
   import SearchBox from './SearchBox.svelte';
 
@@ -93,6 +94,7 @@
   const savedForm = untrack(() => JSON.stringify(form));
   const dirty = $derived(JSON.stringify(form) !== savedForm);
   let fileInput = $state<HTMLInputElement>();
+  let viewingPhoto = $state(false);
   let cropping = $state(false); // Ausschnitt-Editor offen (nach dem Speichern: neues Formular)
 
   function onPhotoChosen(e: Event) {
@@ -179,10 +181,17 @@
   {:else}
   <section class="photo" aria-label={L.photo}>
     {#if person?.photo_url}
-      <!-- Vorschaubild = gewählter Ausschnitt; Klick öffnet das Original -->
-      <a href={person.photo_url} target="_blank" rel="noopener">
+      <!-- Vorschaubild = gewählter Ausschnitt; Klick zeigt das Original groß -->
+      <button type="button" class="thumb" onclick={() => (viewingPhoto = true)}>
         <img src={thumbUrl(person.photo_url)} alt={L.photoAlt(fullName(person))} />
-      </a>
+      </button>
+      {#if viewingPhoto}
+        <ImageViewer
+          src={person.photo_url}
+          alt={L.photoAlt(fullName(person))}
+          onclose={() => (viewingPhoto = false)}
+        />
+      {/if}
     {:else}
       <div class="placeholder" aria-hidden="true">{person ? initials(person) : '?'}</div>
     {/if}
@@ -344,6 +353,7 @@
   .general { font-size: 0.85rem; color: var(--muted); margin-top: 0.3rem; }
   .choice input { width: auto; }
   .photo { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.8rem; }
+  .thumb { padding: 0; border: none; background: none; cursor: zoom-in; }
   .photo img, .placeholder {
     width: 120px;
     height: 120px;

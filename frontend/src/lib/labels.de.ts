@@ -170,6 +170,8 @@ Vorher wird automatisch eine Sicherung angelegt.`,
     'Gilt nur für diese Ansicht. Strg+Z nimmt Ausrichten/Verteilen zurück, eine Farbe entfernst du mit „Farbe entfernen“. Esc hebt die Markierung auf.',
   exportImageHint: 'Ganze Ansicht als Bild speichern (ohne Hervorhebung und Schalter)',
   close: 'Schließen',
+  viewFull: 'Klicken für Originalgröße',
+  viewFit: 'Klicken zum Einpassen ins Fenster',
   save: 'Speichern',
   delete: 'Löschen',
   confirmDeletePerson: (name: string) =>

@@ -13,6 +13,7 @@
   import { L } from '../lib/labels.de';
   import { citationBadge } from '../lib/sources';
   import type { Citation, Fact, Source } from '../lib/types';
+  import ImageViewer from './ImageViewer.svelte';
   import SourcePicker from './SourcePicker.svelte';
 
   interface Props {
@@ -30,6 +31,7 @@
   let editing = $state<{ id: number; page: string; note: string } | null>(null);
   let error = $state('');
   let busy = $state(false);
+  let viewing = $state<{ src: string; alt: string } | null>(null);
   const shown = $derived(citations ? citations.length : count);
 
   async function run(task: () => Promise<void>) {
@@ -158,9 +160,13 @@
           <div class="scans">
             {#each citation.images as image, i (image.id)}
               <span class="scan">
-                <a href={image.url} target="_blank" rel="noopener noreferrer">
+                <button
+                  type="button"
+                  class="thumb"
+                  onclick={() => (viewing = { src: image.url, alt: L.scanAlt(i + 1) })}
+                >
                   <img src={image.thumb_url} alt={L.scanAlt(i + 1)} />
-                </a>
+                </button>
                 <button
                   type="button"
                   class="icon"
@@ -229,6 +235,10 @@
   </section>
 {/if}
 
+{#if viewing}
+  <ImageViewer src={viewing.src} alt={viewing.alt} onclose={() => (viewing = null)} />
+{/if}
+
 <style>
   .fact { display: flex; justify-content: flex-end; margin: -0.2rem 0 0.3rem; }
   .badge {
@@ -264,7 +274,8 @@
     border-radius: 4px;
     display: block;
   }
-  .scan button { position: absolute; top: -6px; right: -6px; padding: 0 0.3rem; line-height: 1.2; }
+  .thumb { padding: 0; border: none; background: none; display: block; cursor: zoom-in; }
+  .scan button.icon { position: absolute; top: -6px; right: -6px; padding: 0 0.3rem; line-height: 1.2; }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
   /* hebt `.panel label` aus app.css auf (kleinere Schrift, Abstand unten) */
   .file { cursor: pointer; display: inline-block; margin: 0; font-size: inherit; color: inherit; }

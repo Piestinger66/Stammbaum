@@ -359,7 +359,8 @@ Jede Person kann ein Foto haben. Es erscheint rund auf der Karte und im Formular
   den Pfeiltasten, seine Größe änderst du mit Mausrad, **+**/**−** oder dem Regler. Die Vorschau
   zeigt das Ergebnis, **„Ausschnitt übernehmen“** speichert es. Das Original bleibt vollständig
   erhalten.
-- Ein Klick auf das Vorschaubild im Formular öffnet das **Original** in voller Größe.
+- Ein Klick auf das Vorschaubild im Formular zeigt das **Original** groß im Programmfenster
+  (siehe [Großansicht](#großansicht-von-fotos-und-scans) bei den Scans).
 - Fotos liegen im Ordner `photos` des Stammbaums (siehe
   [Wo die Daten liegen](#wo-die-daten-liegen)) und sind in jeder Sicherung enthalten.
 
@@ -395,6 +396,14 @@ Speichern.
 WebP, je höchstens 20 MB). Sie werden in voller Auflösung gespeichert, damit die Schrift lesbar
 bleibt; ein Klick auf das Vorschaubild öffnet den Scan groß. **×** entfernt einen Scan.
 Ortsangaben und andere Metadaten aus der Kamera werden – wie beim Personenfoto – entfernt.
+
+#### Großansicht von Fotos und Scans
+
+Die Großansicht öffnet sich **im Programmfenster** über allem anderen. Zuerst ist das Bild ins
+Fenster eingepasst; ein **Klick aufs Bild** schaltet auf Originalgröße (zum Lesen kleiner Schrift,
+dann mit Scrollen) und wieder zurück. Schließen mit **×**, der **Esc-Taste** oder einem Klick
+auf den dunklen Rand. Ein eigenes Browserfenster gibt es dafür bewusst nicht: Es wäre nicht bei
+Ahnengrün angemeldet und zeigte nur „Keine gültige Sitzung“.
 
 **Bearbeiten** ändert Fundstelle und Notiz eines Belegs, **Löschen** entfernt den Beleg samt
 Scans (die Quelle bleibt). Wird eine Person oder Familie gelöscht, verschwinden ihre Belege mit.
