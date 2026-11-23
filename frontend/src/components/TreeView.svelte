@@ -33,6 +33,8 @@
     flashPersonId?: number | null;
     /** Darstellung: Klassisch = rechtwinklige Linien, Äste = geschwungene Astlinien. */
     variant?: StyleId;
+    /** Kartenzeichen für offene Rechercheaufgaben zeigen (Plan 20, Schalter in „Darstellung“). */
+    showResearch?: boolean;
     /** Hintergrundbild der Ansicht – wird über alle Karten gelegt (Plan 6, Schritt 5). */
     background?: { url: string; opacity: number } | null;
     toggleState: (personId: number, direction: Direction) => ToggleState | null;
@@ -70,6 +72,7 @@
     selectedFamilyId,
     flashPersonId = null,
     variant = 'classic',
+    showResearch = true,
     background = null,
     toggleState,
     onselectperson,
@@ -352,6 +355,7 @@
           flash={node.id === flashPersonId}
           dimmed={focus !== null && !focus.persons.has(node.id)}
           {variant}
+          openTasks={showResearch ? (person.open_tasks ?? 0) : 0}
           up={toggleState(node.id, 'up')}
           down={toggleState(node.id, 'down')}
           marked={marked.has(node.id)}

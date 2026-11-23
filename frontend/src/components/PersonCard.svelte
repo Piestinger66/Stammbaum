@@ -33,6 +33,8 @@
     /** Klapp-Schalter oben/unten; null = dort gibt es nichts zum Einklappen. */
     up?: ToggleState | null;
     down?: ToggleState | null;
+    /** Offene Rechercheaufgaben (Plan 20) – 0 = kein Zeichen (auch wenn abgeschaltet). */
+    openTasks?: number;
     onselect: () => void;
     ontoggle?: (direction: 'up' | 'down') => void;
   }
@@ -48,6 +50,7 @@
     variant = 'classic',
     up = null,
     down = null,
+    openTasks = 0,
     onselect,
     ontoggle,
   }: Props = $props();
@@ -101,6 +104,15 @@
       return [{ direction, ty, label, title, collapsed: state.collapsed, w }];
     }),
   );
+
+  // Recherche-Zeichen (Plan 20): Kapsel auf der Oberkante wie die Klapp-Schalter – ändert die
+  // Kartenhöhe nicht; rechts endet sie vor dem Platz des oberen Schalters.
+  const research = $derived.by(() => {
+    if (openTasks <= 0) return null;
+    const label = `🔍 ${openTasks}`;
+    const w = 26 + 7 * String(openTasks).length;
+    return { label, w, x: TOGGLE_X - 26 - w, title: L.openTasksTitle(openTasks) };
+  });
 
   function toggle(e: Event, direction: 'up' | 'down') {
     e.stopPropagation(); // nicht zusätzlich die Karte auswählen
@@ -164,6 +176,14 @@
     </text>
   {/if}
 
+  {#if research}
+    <g class="research" transform="translate({research.x} 0)">
+      <title>{research.title}</title>
+      <rect y="-9" width={research.w} height="18" rx="9" />
+      <text x={research.w / 2} y="4" text-anchor="middle">{research.label}</text>
+    </g>
+  {/if}
+
   {#each toggles as t (t.direction)}
     <g
       class="toggle"
@@ -203,6 +223,8 @@
   .name { font-size: 14px; font-weight: 600; fill: var(--text); }
   .line { font-size: 12px; fill: var(--muted); }
   .warn { font-size: 15px; fill: var(--warning); }
+  .research rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; }
+  .research text { font-size: 11px; font-weight: 600; fill: var(--text); }
   .toggle { outline: none; }
   .toggle rect { fill: var(--panel); stroke: var(--card-stroke); stroke-width: 1; }
   .toggle text { font-size: 13px; font-weight: 700; fill: var(--muted); }

@@ -5,6 +5,7 @@
     isCustom,
     resetStyle,
     resolveColors,
+    showsResearch,
     SLOT_IDS,
     STYLES,
     withColor,
@@ -114,6 +115,17 @@
       {L.resetColors}
     </button>
   </div>
+
+  <h3>{L.research}</h3>
+  <label class="choice">
+    <input
+      type="checkbox"
+      checked={showsResearch(appearance)}
+      onchange={(e) => onsave({ ...appearance, show_research: e.currentTarget.checked })}
+    />
+    {L.researchOnCards}
+  </label>
+  <p class="muted hint">{L.researchOnCardsHint}</p>
 
   <h3>{L.background}</h3>
   <p class="muted hint">{L.backgroundHint}</p>

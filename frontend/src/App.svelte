@@ -33,6 +33,7 @@
   import {
     cssVars,
     DEFAULT_APPEARANCE,
+    showsResearch,
     resolveColors,
     STYLE_LAYOUT,
     type Appearance,
@@ -678,6 +679,7 @@
         selectedFamilyId={selection?.kind === 'family' ? selection.id : null}
         {flashPersonId}
         variant={style}
+        showResearch={showsResearch(appearance)}
         {toggleState}
         onselectperson={selectPerson}
         onselectfamily={(id) => select({ kind: 'family', id })}

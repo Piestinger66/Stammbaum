@@ -7,6 +7,7 @@ import {
   isCustom,
   resetStyle,
   resolveColors,
+  showsResearch,
   SLOT_IDS,
   STYLES,
   withColor,
@@ -64,5 +65,19 @@ describe('Darstellungen und Farben', () => {
       ].map((m) => m[1]);
     expect(literal('StyleId')).toEqual([...STYLES]);
     expect(literal('ColorSlot')).toEqual(SLOT_IDS);
+  });
+});
+
+describe('showsResearch (Plan 20)', () => {
+  it('Standard an, ältere Werte ohne Feld ebenfalls an', () => {
+    expect(showsResearch(DEFAULT_APPEARANCE)).toBe(true);
+    expect(showsResearch({ colors: {} })).toBe(true);
+    expect(showsResearch({ colors: {}, show_research: false })).toBe(false);
+  });
+
+  it('Farbänderungen lassen den Schalter stehen', () => {
+    const off = { ...DEFAULT_APPEARANCE, show_research: false };
+    expect(withColor(off, 'classic', 'edge', '#123456').show_research).toBe(false);
+    expect(resetStyle(off, 'classic').show_research).toBe(false);
   });
 });

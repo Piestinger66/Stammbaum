@@ -25,9 +25,15 @@ export type Colors = Record<ColorSlot, string>;
 /** Farben je Darstellung (nur Abweichungen). Welche Darstellung gilt, legt die Ansicht fest. */
 export interface Appearance {
   colors: Partial<Record<StyleId, Partial<Colors>>>;
+  /** Kartenzeichen „🔍 n“ für offene Rechercheaufgaben (Plan 20); fehlt → an. */
+  show_research?: boolean;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { colors: {} };
+export const DEFAULT_APPEARANCE: Appearance = { colors: {}, show_research: true };
+
+/** Kartenzeichen für Rechercheaufgaben zeigen? Ältere Werte ohne das Feld: ja. */
+export const showsResearch = (appearance: Appearance): boolean =>
+  appearance.show_research !== false;
 
 export const DEFAULT_COLORS: Record<StyleId, Colors> = {
   // Die bisherigen Werte aus app.css.

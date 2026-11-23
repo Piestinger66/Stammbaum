@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportFrame, imageFileName, pdfPage, styleText } from './image';
+import { EXPORT_REMOVE, exportFrame, imageFileName, pdfPage, styleText } from './image';
 
 describe('exportFrame', () => {
   it('legt einen Rand um den Inhalt und rundet nach außen', () => {
@@ -41,5 +41,12 @@ describe('styleText', () => {
     );
     const plain = { 'paint-order': 'normal', 'stroke-linejoin': 'miter' };
     expect(styleText((p) => plain[p as keyof typeof plain] ?? '')).toBe('');
+  });
+});
+
+describe('EXPORT_REMOVE', () => {
+  it('lässt Bedienelemente und das Recherche-Zeichen weg (Plan 20)', () => {
+    const selectors = EXPORT_REMOVE.split(',').map((s) => s.trim());
+    expect(selectors).toEqual(expect.arrayContaining(['.toggle', '.warn', '.research']));
   });
 });

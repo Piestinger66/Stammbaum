@@ -437,6 +437,11 @@ Vorher wird automatisch eine Sicherung angelegt.`,
   noPersonTasks: 'Noch keine Aufgaben bei Personen – anlegen im Personenformular unter „Recherche“.',
   addGeneralTask: '+ Allgemeine Aufgabe',
   openPerson: 'Person öffnen',
+  openTasksTitle: (n: number) =>
+    n === 1 ? '1 offene Rechercheaufgabe' : `${n} offene Rechercheaufgaben`,
+  researchOnCards: 'Rechercheaufgaben auf Karten zeigen',
+  researchOnCardsHint:
+    'Karten von Personen mit offenen Aufgaben tragen oben ein „🔍 n“. Gilt für diesen Stammbaum; im Bild-Export erscheint es nie.',
   openLink: 'Link öffnen',
   allSources: 'Alle Quellen',
   noSources: 'Noch keine Quellen. Quellen entstehen beim Anlegen eines Belegs im Formular einer Person oder Familie – oder hier.',

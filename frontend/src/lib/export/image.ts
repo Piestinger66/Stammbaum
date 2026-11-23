@@ -69,7 +69,7 @@ export function styleText(get: (prop: string) => string): string {
 }
 
 // Nur Bedienelemente und Zustände der App – gehören nicht ins Bild.
-const REMOVE = '.toggle, .warn, .band, .text-hit:not(.framed), title';
+export const EXPORT_REMOVE = '.toggle, .warn, .research, .band, .text-hit:not(.framed), title';
 const STATE_CLASSES = ['dimmed', 'selected', 'marked', 'flash', 'hl-up', 'hl-down', 'focused'];
 
 async function toDataUrl(url: string): Promise<string> {
@@ -85,7 +85,7 @@ async function toDataUrl(url: string): Promise<string> {
 /** Eigenständiges SVG der ganzen Ansicht (ohne Fokus, Markierung, Schalter). */
 export async function buildExportSvg(svg: SVGSVGElement): Promise<{ svg: SVGSVGElement; frame: Frame }> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.querySelectorAll(REMOVE).forEach((el) => el.remove());
+  clone.querySelectorAll(EXPORT_REMOVE).forEach((el) => el.remove());
   for (const el of [clone, ...clone.querySelectorAll('*')]) el.classList.remove(...STATE_CLASSES);
   const content = clone.querySelector(':scope > g') as SVGGElement;
   content.removeAttribute('transform'); // Zoom/Verschiebung der Ansicht spielen keine Rolle

@@ -8,6 +8,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
     field_validator,
     model_validator,
@@ -135,6 +136,8 @@ class Appearance(BaseModel):
     """
 
     colors: dict[StyleId, dict[ColorSlot, HexColor]] = {}
+    # Kartenzeichen „🔍 n“ für offene Rechercheaufgaben (Plan 20); fehlt bei älteren Werten → an
+    show_research: StrictBool = True
 
     @model_validator(mode="after")
     def _drop_empty(self) -> "Appearance":

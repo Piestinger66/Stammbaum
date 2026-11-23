@@ -5,7 +5,8 @@ Tranche B umgesetzt (Abschnitt „Recherche“ im Personenformular; Zahl offener
 bei den Belegen direkt in die Baumdaten übernommen statt den Baum neu zu laden – sonst gingen
 ungespeicherte Eingaben verloren; angefangene Aufgaben zählen für die Abfrage „ungespeichert“) · Tranche C umgesetzt (Übersicht
 „Recherche“; Aufgabenzeile `TaskItem` und Eingabekasten `TaskEditor` gemeinsam für Formular und
-Übersicht)
+Übersicht) · Tranche D umgesetzt (Kartenzeichen als Kapsel auf der Oberkante, links vom
+Platz des Klapp-Schalters; Schalter in „Darstellung“ gilt je Stammbaum)
 
 **Ziel:** Festhalten, was noch herauszufinden ist – je Person oder für den ganzen Stammbaum –,
 mit Status, Priorität und „wo suchen“; offene Aufgaben auf einen Blick in der Übersicht und auf
