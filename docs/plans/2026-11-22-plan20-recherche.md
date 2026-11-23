@@ -1,6 +1,6 @@
 # Plan 20: Rechercheaufgaben (Phase 5, Teil 3)
 
-Stand: 2026-11-22 · Entwurf, noch nicht begonnen
+Stand: 2026-11-23 · Tranche A umgesetzt (Datenmodell, Migration `7d2e4f1a9c35`, `/api/research`)
 
 **Ziel:** Festhalten, was noch herauszufinden ist – je Person oder für den ganzen Stammbaum –,
 mit Status, Priorität und „wo suchen“; offene Aufgaben auf einen Blick in der Übersicht und auf

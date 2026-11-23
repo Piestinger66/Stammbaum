@@ -1,6 +1,6 @@
 """Ein- und Ausgabemodelle der API (Pydantic). Werden auch von services/ und seed.py genutzt."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -74,6 +74,8 @@ class PersonOut(PersonIn):
     photo_crop: PhotoCrop | None = None
     # Anzahl Belege je Angabe (Plan 18), z. B. {"birth": 2}
     citation_counts: dict[str, int] = {}
+    # Anzahl offener Rechercheaufgaben (Plan 20) – für das Kartenzeichen
+    open_tasks: int = 0
 
 
 class ChildLink(BaseModel):
@@ -435,3 +437,32 @@ class PlaceUse(BaseModel):
 
 class PlaceMerge(BaseModel):
     into: int  # Zielort; der Ort aus der Adresse geht darin auf
+
+
+# --- Rechercheaufgaben (Plan 20) ---------------------------------------------------------
+Priority = Literal["high", "normal", "low"]
+
+
+class ResearchTaskIn(BaseModel):
+    """Ohne person_id: allgemeine Aufgabe. `done_at` setzt nur das Programm."""
+
+    person_id: int | None = None
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    done: bool = False
+    location: ShortText | None = None  # „wo suchen“
+    priority: Priority = "normal"
+    note: LongText | None = None
+
+    @field_validator("location", "note")
+    @classmethod
+    def _empty(cls, value: str | None) -> str | None:
+        return _blank_to_none(value)
+
+
+class ResearchTaskOut(ResearchTaskIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    done_at: date | None = None
+    created_at: datetime
+    person_name: str | None = None

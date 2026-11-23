@@ -14,6 +14,7 @@ from stammbaum.api import (
     persons,
     photos,
     places,
+    research,
     sources,
     tree,
     trees,
@@ -126,6 +127,7 @@ def create_app(
     app.include_router(trees.router)
     app.include_router(sources.router)
     app.include_router(places.router)
+    app.include_router(research.router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
         # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.

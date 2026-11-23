@@ -404,3 +404,26 @@ def test_restore_backup_from_before_places(client, tree_paths, make_person, tmp_
     (person,) = client.get("/api/tree").json()["persons"]
     assert (person["birth_place"], person["death_place"]) == ("Ried", "Linz")
     assert person["birth_place_id"] is not None
+
+
+def test_restore_backup_from_before_research(client, tree_paths, make_person, tmp_path):
+    """Plan 20: Eine Sicherung ohne Aufgaben-Tabelle wird beim Wiederherstellen ergänzt."""
+    make_person("Karl", "Berger")
+    backup = backup_now(client, tree_paths)
+    old_db = tmp_path / "alt" / "stammbaum.db"
+    old_db.parent.mkdir()
+    with zipfile.ZipFile(backup) as archive:
+        old_db.write_bytes(archive.read("stammbaum.db"))
+    command.downgrade(alembic_config(f"sqlite:///{old_db.as_posix()}"), "26a14c3d44a9")
+    con = sqlite3.connect(old_db)
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    con.close()
+    assert "research_task" not in tables
+    old_zip = make_zip(tmp_path / "alt.zip", {"stammbaum.db": old_db.read_bytes()})
+
+    restore_now(client, tree_paths, old_zip)
+
+    (person,) = client.get("/api/tree").json()["persons"]
+    assert person["open_tasks"] == 0
+    created = client.post("/api/research", json={"title": "A", "person_id": person["id"]})
+    assert created.status_code == 201

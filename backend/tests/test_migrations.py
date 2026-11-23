@@ -1,3 +1,4 @@
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 
@@ -218,3 +219,28 @@ def test_places_migration_merges_texts_and_goes_back(tmp_path):
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
     con.close()
     assert "place" not in tables
+
+
+def test_research_migration_down_and_up(tmp_path):
+    """Plan 20: Aufgaben-Tabelle lässt sich entfernen und wieder anlegen."""
+    import sqlite3
+
+    from alembic import command
+
+    from stammbaum.db.migrate import alembic_config
+
+    db = tmp_path / "r.db"
+    config = alembic_config(f"sqlite:///{db.as_posix()}")
+    command.upgrade(config, "head")
+    command.downgrade(config, "26a14c3d44a9")
+    tables = {r[0] for r in sqlite3.connect(db).execute("SELECT name FROM sqlite_master")}
+    assert "research_task" not in tables
+    command.upgrade(config, "head")
+    con = sqlite3.connect(db)
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+    assert "research_task" in tables
+    # Prüfregel: nur bekannte Prioritäten
+    insert = "INSERT INTO research_task (title, priority, created_at) VALUES ('x', ?, '2026-01-01')"
+    con.execute(insert, ("low",))
+    with pytest.raises(sqlite3.IntegrityError):
+        con.execute(insert, ("eilig",))

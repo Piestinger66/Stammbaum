@@ -1,8 +1,9 @@
 """Datenbankmodell – orientiert sich an GEDCOM (Person + Familie)."""
 
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, String, Text, false
+from sqlalchemy import JSON, CheckConstraint, Date, DateTime, ForeignKey, String, Text, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from stammbaum.db.types import FuzzyDateType
@@ -264,3 +265,25 @@ class CitationImage(Base):
     )
     file: Mapped[str] = mapped_column(String(100))
     position: Mapped[int] = mapped_column(default=0)
+
+
+class ResearchTask(Base):
+    """Rechercheaufgabe (Plan 20): was noch herauszufinden ist – an einer Person oder allgemein."""
+
+    __tablename__ = "research_task"
+    __table_args__ = (
+        CheckConstraint("priority IN ('high', 'normal', 'low')", name="research_task_priority"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # NULL = allgemeine Aufgabe (ganzer Stammbaum); Person gelöscht → ihre Aufgaben mit
+    person_id: Mapped[int | None] = mapped_column(
+        ForeignKey("person.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(300))
+    done: Mapped[bool] = mapped_column(default=False, server_default=false())
+    done_at: Mapped[date | None] = mapped_column(Date)  # setzt das Programm beim Abhaken
+    location: Mapped[str | None] = mapped_column(String(300))  # „wo suchen“
+    priority: Mapped[str] = mapped_column(String(10), default="normal", server_default="normal")
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
