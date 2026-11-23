@@ -23,6 +23,7 @@
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
   import ImageViewer from './ImageViewer.svelte';
+  import { trackUnsaved } from '../lib/unsaved';
   import PlaceInput from './PlaceInput.svelte';
   import SearchBox from './SearchBox.svelte';
 
@@ -95,6 +96,7 @@
   // Eingaben gingen verloren. Deshalb erst nach dem Speichern erlaubt.
   const savedForm = untrack(() => JSON.stringify(form));
   const dirty = $derived(JSON.stringify(form) !== savedForm);
+  $effect(() => trackUnsaved(() => dirty));
   let fileInput = $state<HTMLInputElement>();
   let viewingPhoto = $state(false);
   let cropping = $state(false); // Ausschnitt-Editor offen (nach dem Speichern: neues Formular)

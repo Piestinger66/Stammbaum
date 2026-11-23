@@ -8,6 +8,7 @@
   import type { Family, FamilyFact, FamilyInput, FuzzyDate, Place, Tree } from '../lib/types';
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
+  import { trackUnsaved } from '../lib/unsaved';
   import PlaceInput from './PlaceInput.svelte';
 
   interface Props {
@@ -23,6 +24,8 @@
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<FamilyInput>(untrack(() => familyToInput(family)));
+  const savedForm = untrack(() => JSON.stringify(form));
+  $effect(() => trackUnsaved(() => JSON.stringify(form) !== savedForm));
   let invalid = $state({ marriage_date: false, end_date: false });
   let error = $state('');
   let busy = $state(false);

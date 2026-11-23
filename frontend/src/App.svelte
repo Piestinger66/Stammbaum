@@ -57,6 +57,7 @@
   import { EMPTY_LAYOUT } from './lib/tree/layout';
   import { maxCardHeight } from './lib/tree/cardContent';
   import { visibleBackground } from './lib/background';
+  import { confirmLeave } from './lib/unsaved';
   import {
     buildLayout,
     flip,
@@ -87,6 +88,14 @@
 
   let tree = $state<Tree>({ persons: [], families: [] });
   let selection = $state<Selection>(null);
+  /** Seitenleiste wechseln – vorher nachfragen, wenn dort etwas ungespeichert ist.
+   *  false = Nutzer bleibt lieber. (Nach dem Speichern setzt reload() direkt.) */
+  function select(next: Selection): boolean {
+    if (JSON.stringify(next) === JSON.stringify(selection)) return true;
+    if (!confirmLeave()) return false;
+    selection = next;
+    return true;
+  }
   let error = $state('');
   const showError = (e: unknown) => (error = e instanceof Error ? e.message : String(e));
   // Kurzer Hinweis (z. B. „Gespeichert als …“), verschwindet von selbst.
@@ -337,6 +346,7 @@
     }
   }
   async function addText() {
+    if (!confirmLeave()) return;
     const id = viewId;
     const center = treeView?.viewCenter() ?? { x: 0, y: 0 };
     if (id === null) return;
@@ -474,7 +484,7 @@
     return sel?.kind === 'person' && !focusDismissed ? focusOf(tree, sel.id) : null;
   });
   function selectPerson(id: number) {
-    selection = { kind: 'person', id };
+    if (!select({ kind: 'person', id })) return;
     focusDismissed = false;
     clearMarks(); // normaler Klick hebt die Gruppenmarkierung auf
   }
@@ -618,21 +628,21 @@
     persons={tree.persons}
     {trees}
     onopentree={switchTree}
-    ontreeaction={(mode) => (selection = { kind: 'trees', mode })}
+    ontreeaction={(mode) => select({ kind: 'trees', mode })}
     ontestfamily={openTestfamily}
     {views}
     {viewId}
     onselectview={selectView}
-    onviews={() => (selection = { kind: 'views' })}
+    onviews={() => select({ kind: 'views' })}
     onrearrange={() => arrange(true)}
     onaddtext={addText}
     canExpandAll={!isEmpty(collapse)}
-    onnewperson={() => (selection = { kind: 'new' })}
-    onappearance={() => (selection = { kind: 'appearance' })}
-    onrestore={() => (selection = { kind: 'restore' })}
-    ongedcom={() => (selection = { kind: 'gedcom' })}
-    onsources={() => (selection = { kind: 'sources' })}
-    onplaces={() => (selection = { kind: 'places' })}
+    onnewperson={() => select({ kind: 'new' })}
+    onappearance={() => select({ kind: 'appearance' })}
+    onrestore={() => select({ kind: 'restore' })}
+    ongedcom={() => select({ kind: 'gedcom' })}
+    onsources={() => select({ kind: 'sources' })}
+    onplaces={() => select({ kind: 'places' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -667,7 +677,7 @@
         variant={style}
         {toggleState}
         onselectperson={selectPerson}
-        onselectfamily={(id) => (selection = { kind: 'family', id })}
+        onselectfamily={(id) => select({ kind: 'family', id })}
         ontoggle={(id, direction) => setCollapse(toggle(collapse, id, direction))}
         ondragmove={onmove}
         ondragend={onmoved}
@@ -682,7 +692,7 @@
         onmarktoggle={(id) => (marked = toggleMark(marked, id))}
         {texts}
         selectedTextId={selection?.kind === 'text' ? selection.id : null}
-        onselecttext={(id) => (selection = { kind: 'text', id })}
+        onselecttext={(id) => select({ kind: 'text', id })}
         ontextmove={(id, x, y) => (texts = texts.map((t) => (t.id === id ? { ...t, x, y } : t)))}
         ontextmoved={(id, from, to) => {
           history.push({ before: { texts: new Map([[id, from]]) }, after: { texts: new Map([[id, to]]) } });
@@ -726,7 +736,7 @@
           {backgroundShown}
           onbackgroundshown={(shown) => (backgroundShown = shown)}
           onopacity={setOpacity}
-          onclose={() => (selection = null)}
+          onclose={() => select(null)}
         />
       </aside>
     {:else if selectedText}
@@ -735,29 +745,29 @@
           text={selectedText}
           onchange={saveText}
           ondelete={() => removeText(selectedText.id)}
-          onclose={() => (selection = null)}
+          onclose={() => select(null)}
         />
       </aside>
     {:else if selection?.kind === 'sources'}
       <aside>
         <SourcesPanel
           onpickperson={onsearchpick}
-          onpickfamily={(id) => (selection = { kind: 'family', id })}
-          onclose={() => (selection = null)}
+          onpickfamily={(id) => select({ kind: 'family', id })}
+          onclose={() => select(null)}
         />
       </aside>
     {:else if selection?.kind === 'places'}
       <aside>
         <PlacesPanel
           onpickperson={onsearchpick}
-          onpickfamily={(id) => (selection = { kind: 'family', id })}
+          onpickfamily={(id) => select({ kind: 'family', id })}
           onchanged={() => reload()}
-          onclose={() => (selection = null)}
+          onclose={() => select(null)}
         />
       </aside>
     {:else if selection?.kind === 'gedcom'}
       <aside>
-        <GedcomPanel onclose={() => (selection = null)} onnotice={showNotice} />
+        <GedcomPanel onclose={() => select(null)} onnotice={showNotice} />
       </aside>
     {:else if selection?.kind === 'trees'}
       <aside>
@@ -765,7 +775,7 @@
           <TreePanel
             mode={selection.mode}
             {trees}
-            onclose={() => (selection = null)}
+            onclose={() => select(null)}
             onchanged={loadTrees}
             onnotice={showNotice}
           />
@@ -773,7 +783,7 @@
       </aside>
     {:else if selection?.kind === 'restore'}
       <aside>
-        <RestorePanel onclose={() => (selection = null)} />
+        <RestorePanel onclose={() => select(null)} />
       </aside>
     {:else if selection?.kind === 'views'}
       <aside>
@@ -785,12 +795,12 @@
           oncopy={(view) => createView(view)}
           onrename={renameView}
           ondelete={deleteView}
-          onclose={() => (selection = null)}
+          onclose={() => select(null)}
         />
       </aside>
     {:else if selection?.kind === 'new'}
       <aside>
-        <PersonForm person={null} {tree} onchanged={reload} onclose={() => (selection = null)} />
+        <PersonForm person={null} {tree} onchanged={reload} onclose={() => select(null)} />
       </aside>
     {:else if selectedPerson}
       <!-- {#key} außen: neuer Datensatz → neues Formular und Seitenleiste wieder oben -->
@@ -801,7 +811,7 @@
             {tree}
             onchanged={reload}
             onnotice={showNotice}
-            onclose={() => (selection = null)}
+            onclose={() => select(null)}
             oncitationcount={(fact, n) => {
               // direkt in die Baumdaten statt reload() – das baute das Formular neu auf
               // (key) und verwürfe ungespeicherte Eingaben
@@ -818,7 +828,7 @@
             {tree}
             onsaved={() => reload()}
             ondeleted={() => reload(null)}
-            onclose={() => (selection = null)}
+            onclose={() => select(null)}
             oncitationcount={(fact, n) => {
               selectedFamily.citation_counts = { ...selectedFamily.citation_counts, [fact]: n };
             }}

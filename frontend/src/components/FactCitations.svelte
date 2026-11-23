@@ -15,6 +15,7 @@
   } from '../lib/api/sources';
   import { L } from '../lib/labels.de';
   import { citationBadge } from '../lib/sources';
+  import { trackUnsaved } from '../lib/unsaved';
   import type { Citation, Fact, Source, SourceInput } from '../lib/types';
   import ImageViewer from './ImageViewer.svelte';
   import SourcePicker from './SourcePicker.svelte';
@@ -44,6 +45,20 @@
   let busy = $state(false);
   let viewing = $state<{ src: string; alt: string } | null>(null);
   const shown = $derived(citations ? citations.length : count);
+
+  // Ungespeichert: Beleg mit gewählter Quelle noch nicht gesichert, oder Bearbeiten mit
+  // Änderungen. Ein nur geöffnetes „+ Beleg“ ohne Quelle zählt nicht.
+  const editingDirty = () => {
+    const e = editing;
+    const c = e && citations?.find((x) => x.id === e.id);
+    if (!e || !c) return false;
+    return (
+      e.page !== (c.page ?? '') ||
+      e.note !== (c.note ?? '') ||
+      (e.source !== null && JSON.stringify(e.source.form) !== e.source.original)
+    );
+  };
+  $effect(() => trackUnsaved(() => adding?.source != null || editingDirty()));
 
   // Belege werden sofort gespeichert, die Zahl am Symbol stammt aber aus den Baumdaten –
   // ohne Rückmeldung zeigte das Formular nach erneutem Öffnen die alte Zahl.

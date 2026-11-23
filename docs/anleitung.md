@@ -427,6 +427,16 @@ Belege werden **sofort gespeichert** – unabhängig vom „Speichern“ des For
 Eingaben im Formular bleiben dabei erhalten. Bei einer neuen Person geht das erst nach dem ersten
 Speichern.
 
+Wichtig: Ein neuer Beleg entsteht erst mit **„Speichern“ im Kasten „Neuer Beleg“** – das Wählen
+oder Anlegen der Quelle allein reicht nicht (eine neu angelegte Quelle bleibt aber erhalten).
+
+**Ungespeicherte Änderungen:** Schließt du ein Personen- oder Familienformular, klickst du eine
+andere Karte an oder wählst du einen anderen Punkt in der Seitenleiste, während noch etwas
+ungespeichert ist, fragt Ahnengrün nach: „Es gibt ungespeicherte Änderungen … Verwerfen und
+fortfahren?“. **Abbrechen** bleibt im Formular, nichts geht verloren. Das gilt für geänderte
+Felder im Formular, für einen neuen Beleg, dessen Quelle schon gewählt ist, und für einen Beleg in
+Bearbeitung mit Änderungen. Ein nur geöffnetes „+ Beleg“ ohne gewählte Quelle zählt nicht.
+
 **Scans:** **„Scan hinzufügen“** unter einem Beleg lädt ein oder mehrere Bilder (JPEG, PNG oder
 WebP, je höchstens 20 MB). Sie werden in voller Auflösung gespeichert, damit die Schrift lesbar
 bleibt; ein Klick auf das Vorschaubild öffnet den Scan groß. **×** entfernt einen Scan.
