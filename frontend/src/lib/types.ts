@@ -52,6 +52,8 @@ export interface Person extends PersonInput {
   photo_crop: Crop | null;
   /** Anzahl Belege je Angabe (Plan 18), z. B. { birth: 2 }. Nur lesend. */
   citation_counts?: Partial<Record<PersonFact, number>>;
+  /** Anzahl offener Rechercheaufgaben (Plan 20). Nur lesend. */
+  open_tasks?: number;
 }
 
 /** Quadratischer Bildausschnitt in Pixeln des Originalfotos. */
@@ -215,4 +217,25 @@ export interface ViewText extends TextInput {
 export interface ViewDetail extends View {
   positions: ViewPositionOut[];
   texts: ViewText[];
+}
+
+/** Rechercheaufgabe (Plan 20): an einer Person oder allgemein (person_id null). */
+export type Priority = 'high' | 'normal' | 'low';
+
+export interface ResearchTaskInput {
+  person_id: number | null;
+  title: string;
+  done: boolean;
+  /** „wo suchen“ */
+  location: string | null;
+  priority: Priority;
+  note: string | null;
+}
+
+export interface ResearchTask extends ResearchTaskInput {
+  id: number;
+  /** ISO-Datum, setzt das Programm beim Abhaken. Nur lesend. */
+  done_at: string | null;
+  created_at: string;
+  person_name: string | null;
 }

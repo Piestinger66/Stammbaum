@@ -23,6 +23,7 @@
   import DateInput from './DateInput.svelte';
   import FactCitations from './FactCitations.svelte';
   import ImageViewer from './ImageViewer.svelte';
+  import ResearchList from './ResearchList.svelte';
   import { trackUnsaved } from '../lib/unsaved';
   import PlaceInput from './PlaceInput.svelte';
   import SearchBox from './SearchBox.svelte';
@@ -37,8 +38,11 @@
     onnotice?: (message: string) => void;
     /** Anzahl Belege einer Angabe hat sich geändert (Belege speichern sofort). */
     oncitationcount?: (fact: PersonFact, count: number) => void;
+    /** Anzahl offener Rechercheaufgaben hat sich geändert (Plan 20, sofort gespeichert). */
+    onopentasks?: (count: number) => void;
   }
-  let { person, tree, onchanged, onclose, onnotice, oncitationcount }: Props = $props();
+  let { person, tree, onchanged, onclose, onnotice, oncitationcount, onopentasks }: Props =
+    $props();
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<PersonInput>(
@@ -276,6 +280,18 @@
     <p class="muted">{L.citationsAfterSave}</p>
   {/if}
 
+  <!-- Rechercheaufgaben (Plan 20) – sofort gespeichert wie die Belege -->
+  <h3 class="research-head">{L.research}</h3>
+  {#if person}
+    <ResearchList
+      personId={person.id}
+      count={person.open_tasks ?? 0}
+      oncount={(n) => onopentasks?.(n)}
+    />
+  {:else}
+    <p class="muted">{L.researchAfterSave}</p>
+  {/if}
+
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <div class="buttons">
@@ -356,6 +372,7 @@
 <style>
   label.choice { display: flex; align-items: center; gap: 0.5rem; }
   .general { font-size: 0.85rem; color: var(--muted); margin-top: 0.3rem; }
+  .research-head { margin: 1rem 0 0.4rem; }
   .choice input { width: auto; }
   .photo { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.8rem; }
   .thumb { padding: 0; border: none; background: none; cursor: zoom-in; }

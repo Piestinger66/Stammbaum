@@ -817,6 +817,7 @@
               // (key) und verwürfe ungespeicherte Eingaben
               selectedPerson.citation_counts = { ...selectedPerson.citation_counts, [fact]: n };
             }}
+            onopentasks={(n) => (selectedPerson.open_tasks = n)}
           />
         </aside>
       {/key}
