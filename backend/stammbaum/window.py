@@ -13,6 +13,7 @@ am Fenster (pywebview setzt `icon` unter WinForms tatsächlich, obwohl die Doku 
 """
 
 import ctypes
+import os
 import socket
 import sys
 import threading
@@ -128,6 +129,105 @@ def _windows_shell32():
     return ctypes.windll.shell32 if sys.platform == "win32" else None
 
 
+# --- Fenster nach vorne holen --------------------------------------------------------
+# Windows lässt ein neues Fenster nur nach vorne, wenn sein Programm dazu berechtigt ist
+# („Vordergrund-Sperre“). Beim Doppelklick aufs Desktop-Symbol startet erst uvw, dann Python;
+# dauert der Start länger (Datenbank-Update, Sicherung) oder klickt man inzwischen woanders
+# hin, verfällt die Berechtigung – das Fenster blinkt dann nur in der Taskleiste.
+
+SW_RESTORE = 9
+HWND_TOPMOST = -1
+HWND_NOTOPMOST = -2
+_SWP_NOSIZE_NOMOVE_SHOW = 0x0001 | 0x0002 | 0x0040
+
+
+def bring_to_front(user32, hwnd: int) -> bool:
+    """Fenster sichtbar nach vorne holen; True, wenn es danach im Vordergrund ist.
+
+    `user32` ist ctypes.windll.user32 (oder ein Ersatz im Test), None außerhalb von Windows.
+    Trick: kurz an die Eingabe des bisherigen Vordergrund-Fensters anhängen – dann erlaubt
+    Windows SetForegroundWindow. Klappt es trotzdem nicht, wenigstens kurz „immer oben“,
+    damit das Fenster nicht hinter anderen versteckt bleibt.
+    """
+    if user32 is None or not hwnd:
+        return False
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+    foreground = user32.GetForegroundWindow()
+    if foreground == hwnd:
+        return True
+    other = user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+    own = user32.GetWindowThreadProcessId(hwnd, None)
+    attached = bool(other and own and other != own and user32.AttachThreadInput(other, own, True))
+    try:
+        user32.BringWindowToTop(hwnd)
+        in_front = bool(user32.SetForegroundWindow(hwnd))
+    finally:
+        if attached:
+            user32.AttachThreadInput(other, own, False)
+    if not in_front:
+        for after in (HWND_TOPMOST, HWND_NOTOPMOST):
+            user32.SetWindowPos(hwnd, after, 0, 0, 0, 0, _SWP_NOSIZE_NOMOVE_SHOW)
+    return in_front
+
+
+def _windows_user32():
+    """user32 mit Typangaben (Fenster-Handles sind unter 64 Bit Zeiger, kein int)."""
+    if sys.platform != "win32":
+        return None
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    hwnd, dword, boolean = wintypes.HWND, wintypes.DWORD, wintypes.BOOL
+    signatures = {
+        "IsIconic": ([hwnd], boolean),
+        "ShowWindow": ([hwnd, ctypes.c_int], boolean),
+        "GetForegroundWindow": ([], hwnd),
+        "GetWindowThreadProcessId": ([hwnd, ctypes.POINTER(dword)], dword),
+        "AttachThreadInput": ([dword, dword, boolean], boolean),
+        "BringWindowToTop": ([hwnd], boolean),
+        "SetForegroundWindow": ([hwnd], boolean),
+        "SetWindowPos": (
+            [hwnd, hwnd, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT],
+            boolean,
+        ),
+        "IsWindowVisible": ([hwnd], boolean),
+    }
+    for name, (args, result) in signatures.items():
+        function = getattr(user32, name)
+        function.argtypes, function.restype = args, result
+    return user32
+
+
+def _own_window(user32) -> int:
+    """Sichtbares Hauptfenster dieses Prozesses (pywebview verrät das Handle nicht threadsicher)."""
+    from ctypes import wintypes
+
+    pid = ctypes.c_ulong(os.getpid()).value
+    found: list[int] = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd, _lparam):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd):
+            found.append(hwnd)
+            return False
+        return True
+
+    user32.EnumWindows(visit, 0)
+    return found[0] if found else 0
+
+
+def front_when_shown(window) -> None:
+    """Läuft in eigenem Thread (webview.start(func)): wartet aufs Fenster, holt es nach vorne."""
+    if not window.events.shown.wait(30):
+        return
+    user32 = _windows_user32()
+    if user32 is not None:
+        bring_to_front(user32, _own_window(user32))
+
+
 def title_setter(window) -> Callable[[str], None]:
     """Fenstertitel setzen, ohne zu blockieren: pywebview wartet beim Setzen, bis das Fenster
     geladen ist – der erste Aufruf kommt aber schon aus create_app, VOR webview.start."""
@@ -169,7 +269,8 @@ def run_window() -> None:
         time.sleep(0.05)
 
     set_app_user_model_id(_windows_shell32())
-    webview.start(icon=str(ICON_PATH))  # blockiert, bis das Fenster geschlossen wird
+    # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread
+    webview.start(front_when_shown, (window,), icon=str(ICON_PATH))
     server.should_exit = True
     thread.join(timeout=5)
 
