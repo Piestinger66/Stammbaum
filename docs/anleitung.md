@@ -376,7 +376,42 @@ Ried 1880–1900, S. 12, Nr. 47“. Dabei gibt es zwei Dinge:
   genau** in der Quelle es steht (Fundstelle, z. B. „S. 12, Nr. 47“), dazu eine Notiz und auf
   Wunsch **Scans** (Fotos der Kirchenbuchseite, der Urkunde …).
 
-**Belege anlegen:** Im Personenformular steht neben **Name**, **Geburt**, **Tod** und **Beruf**
+### Was in die Felder gehört
+
+Faustregel: Die **Quelle** beantwortet „welches Dokument und wo liegt es?“, der **Beleg**
+„wo genau darin?“. Nur der Titel ist Pflicht – alles andere hilft dir (oder anderen) später,
+das Dokument wiederzufinden.
+
+**Felder der Quelle** (gelten für alle Belege, die sie verwenden):
+
+| Feld | Wozu | Beispiel |
+|---|---|---|
+| **Titel** | Name des Dokuments, so dass du es in der Liste wiedererkennst | Taufbuch Rihenberk 1890–1900 |
+| **Autor / Herausgeber** | Wer es verfasst oder herausgegeben hat – bei Büchern, Ortschroniken, Zeitungen, Briefen | Pfarramt Rihenberk; Gemeinde Bad Goisern |
+| **Archiv** | **Wo das Original aufbewahrt wird** – Pfarr-, Diözesan-, Landes- oder Staatsarchiv, Standesamt, Bibliothek, Familienbesitz | Diözesanarchiv Koper; Familienbesitz Licen |
+| **Signatur** | **Die Kennnummer, unter der das Archiv das Stück führt** – damit lässt es sich dort bestellen oder online aufrufen; steht meist auf dem Buchrücken, im Archivkatalog oder in der Bildunterschrift bei Matricula u. Ä. | Taufbuch Tom. IV; 03-12/2 |
+| **Link** | Adresse einer Online-Fassung (Matricula, FamilySearch, Archivportal); nur `http(s)://` | https://data.matricula-online.eu/… |
+| **Notiz zur Quelle** | Alles, was zur ganzen Quelle gehört: Sprache, Schrift, Zustand, Lücken, wann und wie du sie eingesehen hast | Latein, Kurrent; Jahrgang 1893 fehlt |
+
+**Archiv und Signatur** gehören zusammen: Das Archiv sagt, *wo* du suchen musst, die Signatur,
+*was* du dort verlangst – wie Bibliothek und Regalnummer. Beide sind auch über die Quellensuche
+auffindbar. Bei einem Foto oder Brief aus der Familie trägst du als Archiv z. B. „Familienbesitz“
+und den Besitzer ein; eine Signatur gibt es dann meist nicht.
+
+**Felder des Belegs** (nur für diese eine Angabe):
+
+| Feld | Wozu | Beispiel |
+|---|---|---|
+| **Fundstelle** | Wo genau in der Quelle die Angabe steht – Seite, Eintragsnummer, Blatt, Bild-Nr. im Online-Archiv | S. 47, Nr. 112; Bild 23 |
+| **Notiz** | Was du dort gelesen hast oder wie sicher es ist – z. B. Abschrift des Eintrags, Taufpaten, Zweifel | Pate: Josef Luznik; Datum schwer lesbar |
+| **Scans** | Bilder der Stelle selbst | Foto der Kirchenbuchseite |
+
+Beim **GEDCOM-Export** wird das Archiv zu einem eigenen Archiv-Eintrag (`REPO`), die Signatur
+zur Aufbewahrungsnummer (`CALN`); andere Programme zeigen sie dort an.
+
+### Belege anlegen
+
+Im Personenformular steht neben **Name**, **Geburt**, **Tod** und **Beruf**
 ein kleines **📎** – mit der Zahl der Belege, z. B. „📎 2“. Ein Klick klappt die Belege dieser
 Angabe darunter auf. Unter den Anmerkungen gibt es dasselbe für **„Person allgemein“** (Belege,
 die die Person als Ganzes betreffen). Im Familienformular stehen die Symbole bei **Heirat**,
