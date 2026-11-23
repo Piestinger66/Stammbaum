@@ -3,7 +3,9 @@
 Stand: 2026-11-23 · Tranche A umgesetzt (Datenmodell, Migration `7d2e4f1a9c35`, `/api/research`) ·
 Tranche B umgesetzt (Abschnitt „Recherche“ im Personenformular; Zahl offener Aufgaben wird wie
 bei den Belegen direkt in die Baumdaten übernommen statt den Baum neu zu laden – sonst gingen
-ungespeicherte Eingaben verloren; angefangene Aufgaben zählen für die Abfrage „ungespeichert“)
+ungespeicherte Eingaben verloren; angefangene Aufgaben zählen für die Abfrage „ungespeichert“) · Tranche C umgesetzt (Übersicht
+„Recherche“; Aufgabenzeile `TaskItem` und Eingabekasten `TaskEditor` gemeinsam für Formular und
+Übersicht)
 
 **Ziel:** Festhalten, was noch herauszufinden ist – je Person oder für den ganzen Stammbaum –,
 mit Status, Priorität und „wo suchen“; offene Aufgaben auf einen Blick in der Übersicht und auf

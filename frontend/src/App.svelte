@@ -10,6 +10,7 @@
   import RestorePanel from './components/RestorePanel.svelte';
   import GedcomPanel from './components/GedcomPanel.svelte';
   import PlacesPanel from './components/PlacesPanel.svelte';
+  import ResearchPanel from './components/ResearchPanel.svelte';
   import SourcesPanel from './components/SourcesPanel.svelte';
   import TextPanel from './components/TextPanel.svelte';
   import TreePanel from './components/TreePanel.svelte';
@@ -82,6 +83,7 @@
     | { kind: 'gedcom' }
     | { kind: 'sources' }
     | { kind: 'places' }
+    | { kind: 'research' }
     | { kind: 'trees'; mode: TreeAction }
     | { kind: 'text'; id: number }
     | null;
@@ -643,6 +645,7 @@
     ongedcom={() => select({ kind: 'gedcom' })}
     onsources={() => select({ kind: 'sources' })}
     onplaces={() => select({ kind: 'places' })}
+    onresearch={() => select({ kind: 'research' })}
     onfit={() => treeView?.fit()}
     onexpandall={() => setCollapse(EMPTY_COLLAPSE)}
     {onsearchpick}
@@ -761,6 +764,14 @@
         <PlacesPanel
           onpickperson={onsearchpick}
           onpickfamily={(id) => select({ kind: 'family', id })}
+          onchanged={() => reload()}
+          onclose={() => select(null)}
+        />
+      </aside>
+    {:else if selection?.kind === 'research'}
+      <aside>
+        <ResearchPanel
+          onpickperson={onsearchpick}
           onchanged={() => reload()}
           onclose={() => select(null)}
         />
