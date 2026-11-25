@@ -12,9 +12,10 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 19 – Orte](docs/plans/2026-11-22-plan19-orte.md) ·
 [Plan 20 – Recherche](docs/plans/2026-11-22-plan20-recherche.md).
 
-**Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben →
-KI-Hintergrundbilder), danach Phase 4 (Installer, Programmfenster als Standardstart,
-Veröffentlichung). Alles Weitere kommt in eine Folgeversion.
+**Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben),
+danach Phase 4 (Installer, Programmfenster als Standardstart, Veröffentlichung). Alles Weitere
+kommt in eine Folgeversion. Phase 5 ist abgeschlossen (2026-11-25); KI-Hintergrundbilder sind
+gestrichen (Nutzerwahl 2026-11-25).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -172,7 +173,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [x] Sicherheitsprüfung 2026-11-15 (Claude Security, 7 LOW-Befunde) abgearbeitet (2026-11-17): ReDoS/quadratische Laufzeit beim GEDCOM-Import (F3–F5), fremde Sicherungen vor der Migration prüfen (F6), Pflicht-Header gegen fremde localhost-Seiten (F2), Sitzungsgeheimnis gegen andere lokale Prozesse/Konten (F1/F7, Plan 15)
 - [ ] Veröffentlichung auf GitHub
 
-## Phase 5 – Ausbau
+## Phase 5 – Ausbau (abgeschlossen 2026-11-25)
 
 - [x] Quellenverwaltung (Herkunft jeder Angabe) – Plan 18 (2026-11-21): Quelle + Beleg mit
       Fundstelle je Angabe, Scans, Übersicht „Quellen“, GEDCOM in beide Richtungen
@@ -183,4 +184,5 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
       „wo suchen“ und Erledigt-Datum; Abschnitt im Personenformular, Übersicht „Recherche“,
       Kartenzeichen „🔍 n“ (abschaltbar), GEDCOM in beide Richtungen
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
-- [ ] KI-generierte Hintergrundbilder
+- ~~KI-generierte Hintergrundbilder~~ – gestrichen (Nutzerwahl 2026-11-25); eigene
+      Hintergrundbilder lassen sich weiterhin hochladen
