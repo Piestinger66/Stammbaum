@@ -18,12 +18,21 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 from sqlalchemy.orm import Session
 
-from stammbaum.db.models import Citation, Family, FamilyChild, Person, Place, Source
+from stammbaum.db.models import (
+    Citation,
+    Family,
+    FamilyChild,
+    Person,
+    Place,
+    ResearchTask,
+    Source,
+)
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.rules import would_create_cycle
 from stammbaum.errors import DomainError
@@ -96,6 +105,13 @@ URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
 PARISH_TAG = "_SB_PARISH"  # Plan 19: Kirchengemeinde eines Orts
 PARISH_NOTE = "Kirchengemeinde: "  # lesbare Fassung aus dem eigenen Export (wird übersprungen)
 MAX_COORDINATE_LENGTH = 30  # „N48.210712“ – längere Werte gar nicht erst auswerten
+# Rechercheaufgaben (Plan 20), wie gedcom_export
+TASK_TAG = "_SB_TASK"
+PRIO_TAG = "_SB_PRIO"
+DONE_TAG = "_SB_DONE"
+WHERE_TAG = "_SB_WHERE"
+PRIORITIES = {"high", "normal", "low"}
+TASK_NOTE_MAX = 5000  # wie LongText in schemas.py
 
 
 def parse_coordinate(text: str, positive: str, negative: str, limit: float) -> float | None:
@@ -146,6 +162,7 @@ class ImportReport:
     sources: int = 0  # übernommene Quellen (Plan 18)
     citations: int = 0  # übernommene Belege
     scans: int = 0  # übernommene Scans zu Belegen
+    tasks: int = 0  # übernommene Rechercheaufgaben (Plan 20)
 
 
 CropMaker = Callable[[int, int], Crop]  # (Breite, Höhe des gespeicherten Bildes) → Ausschnitt
@@ -219,6 +236,7 @@ class _Draft:
     lines: list[str] = field(default_factory=list)  # übernommene Angaben ohne eigenes Feld
     media: list[_MediaRef] = field(default_factory=list)  # Dateiverweise der Person
     cites: list[_Cite] = field(default_factory=list)  # Belege (Plan 18)
+    tasks: list[ResearchTask] = field(default_factory=list)  # Rechercheaufgaben (Plan 20)
 
 
 # Längen wie in db/models.py (Source, Citation); was übersteht, kommt in die Notiz.
@@ -845,6 +863,9 @@ class _Importer:
                     self._line(draft, "Quelle", f"Quelle: {text}")
             elif tag == "OBJE":
                 draft.media += self._media(node)  # Foto oder Anmerkung: entscheidet _photos
+            elif tag == TASK_TAG:
+                if task := self._task(node, owner):
+                    draft.tasks.append(task)
             elif tag.startswith("_"):
                 value = _plain(node.value)
                 if value:
@@ -1084,6 +1105,55 @@ class _Importer:
         names = [self._owner(self.drafts[p]) for p in fam.partners if p is not None]
         return " & ".join(names) or f"Familie {fam.xref}"
 
+    # --- Rechercheaufgaben (Plan 20) ----------------------------------------------------------
+
+    def _task(self, node: Node, owner: str) -> ResearchTask | None:
+        """ "_SB_TASK <Titel>" mit _SB_PRIO, _SB_DONE, _SB_WHERE, NOTE → Aufgabe (ohne Person).
+
+        Unbekannte Priorität → normal; _SB_DONE mit Y oder unlesbarem Datum → erledigt ohne
+        Datum; Überlanges gekürzt, der volle Text steht dann in der Notiz."""
+        title, long_title = _cut(_clean(node.value))
+        if not title:
+            self.report.not_imported.append(f"{owner}: Rechercheaufgabe ohne Titel")
+            return None
+        location, long_location = _cut(_clean(node.value_of(WHERE_TAG) or ""))
+        priority = (node.value_of(PRIO_TAG) or "").strip().casefold()
+        task = ResearchTask(
+            title=title,
+            location=location or None,
+            priority=priority if priority in PRIORITIES else "normal",
+            done=False,
+            done_at=None,
+            created_at=datetime.now(),
+        )
+        done = node.first(DONE_TAG)
+        if done is not None:
+            task.done = True
+            value = done.value.strip()
+            if len(value) == 10:  # nur JJJJ-MM-TT auswerten (Fremdeingabe)
+                try:
+                    task.done_at = date.fromisoformat(value)
+                except ValueError:
+                    pass
+            if task.done_at is None and value.upper() not in ("", "Y"):
+                self.report.problems.append(
+                    f"{owner}: Rechercheaufgabe „{title}“ – Datum „{value[:40]}“ unlesbar, "
+                    "als erledigt ohne Datum übernommen."
+                )
+        notes = [self._note_text(n, owner) for n in node.children if n.tag in NOTE_TAGS]
+        note = _join(*notes, long_title, long_location and f"Wo suchen: {long_location}")
+        if note is not None and len(note) > TASK_NOTE_MAX:
+            note = note[: TASK_NOTE_MAX - 1] + "…"
+        task.note = note
+        return task
+
+    def _general_tasks(self) -> None:
+        """Allgemeine Aufgaben: eigene Datensätze "0 @T1@ _SB_TASK <Titel>"."""
+        for record in self.file.records_of(TASK_TAG):
+            if task := self._task(record, "Allgemeine Rechercheaufgabe"):
+                self.session.add(task)
+                self.report.tasks += 1
+
     # --- Fotos (Plan 14) ---------------------------------------------------------------------
 
     def _photos(self, draft: _Draft) -> None:
@@ -1219,6 +1289,15 @@ class _Importer:
             self._scans(row, cite, owner)
         self.session.flush()
         self.report.citations = len(made)
+
+        # Rechercheaufgaben (Plan 20)
+        for draft in self.drafts.values():
+            for task in draft.tasks:
+                task.person_id = draft.person.id
+                self.session.add(task)
+            self.report.tasks += len(draft.tasks)
+        self._general_tasks()
+        self.session.flush()
 
         self.report.persons = len(self.drafts)
         self.report.families = len(families)

@@ -74,6 +74,7 @@ def test_create_from_gedcom(client, settings):
         "sources": 0,
         "citations": 0,
         "scans": 0,
+        "tasks": 0,
     }
 
     paths = TreePaths(get_tree(settings, tree["id"]).path)

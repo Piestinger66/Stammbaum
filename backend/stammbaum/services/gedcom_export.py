@@ -35,10 +35,16 @@ und 7.0 gleich), Kirchengemeinde als lesbare "3 NOTE Kirchengemeinde: …" plus 
 die Notiz des Orts als "3 NOTE". GEDCOM kennt keine Ortsdatensätze – die Angaben stehen deshalb
 bei jeder Verwendung des Orts.
 
+Rechercheaufgaben (Plan 20): je Aufgabe einer Person "1 _SB_TASK <was ist zu tun>" am INDI, eine
+allgemeine Aufgabe als eigener Datensatz "0 @T1@ _SB_TASK <was ist zu tun>"; darunter jeweils
+"_SB_PRIO high|low" (normal entfällt), "_SB_DONE <JJJJ-MM-TT>" bzw. "_SB_DONE Y" (nur erledigt),
+"_SB_WHERE <wo suchen>" und "NOTE". In 5.5.1 und 7.0 gleich; andere Programme übergehen alles.
+
 Datenschutz-Filter (Plan 9): Mit anonymize_living werden Lebende (siehe domain/living.py) zu
 Platzhaltern "Lebend /Nachname/" – nur Geschlecht und Verknüpfungen bleiben, damit der Baum im
 Zielprogramm zusammenhängt. Kein Foto. Familien mit lebendem Partner verlieren
-Heirats-/Scheidungsdaten. Belege von Lebenden und solchen Familien bleiben ganz draußen.
+Heirats-/Scheidungsdaten. Belege von Lebenden und solchen Familien bleiben ganz draußen, ebenso
+Rechercheaufgaben von Lebenden und alle allgemeinen Aufgaben (Freitext könnte Lebende nennen).
 """
 
 from collections import defaultdict
@@ -47,7 +53,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from stammbaum.db.models import Citation, Family, Person, Place, Source
+from stammbaum.db.models import Citation, Family, Person, Place, ResearchTask, Source
 from stammbaum.domain.fuzzy_date import FuzzyDate
 from stammbaum.domain.living import is_living
 from stammbaum.services.gedcom_dates import format_gedcom_date
@@ -86,6 +92,10 @@ FACT_TAG = "_SB_FACT"  # Plan 18: Beleg am Datensatz gehört eigentlich zu diese
 URL_TAG = "_SB_URL"  # Plan 18: Link einer Quelle
 PARISH_TAG = "_SB_PARISH"  # Plan 19: Kirchengemeinde eines Orts
 PARISH_NOTE = "Kirchengemeinde: "  # lesbare Fassung für andere Programme (Import überspringt sie)
+TASK_TAG = "_SB_TASK"  # Plan 20: Rechercheaufgabe
+PRIO_TAG = "_SB_PRIO"
+DONE_TAG = "_SB_DONE"
+WHERE_TAG = "_SB_WHERE"
 
 
 def format_coordinate(value: float, positive: str, negative: str) -> str:
@@ -124,6 +134,10 @@ def _source_ref(source_id: int) -> str:
     return f"@S{source_id}@"
 
 
+def _task_ref(task_id: int) -> str:
+    return f"@T{task_id}@"
+
+
 # Belege je Besitzer: ("person"|"family", id) → Angabe → Belege
 CiteMap = dict[tuple[str, int], dict[str, list[Citation]]]
 
@@ -138,6 +152,7 @@ class _Writer:
     media: list[str] = field(default_factory=list)  # 7.0: OBJE-Datensätze, am Ende geschrieben
     used: list[str] = field(default_factory=list)
     cites: CiteMap = field(default_factory=dict)
+    tasks: dict[int, list[ResearchTask]] = field(default_factory=dict)  # Person → Aufgaben
 
     def esc(self, text: str) -> str:
         """5.5.1: jedes '@' verdoppeln. 7.0: nur ein '@' am Anfang des Werts."""
@@ -248,6 +263,24 @@ class _Writer:
         if source.note:
             self.note(source.note)
 
+    # --- Rechercheaufgaben (Plan 20) ----------------------------------------------------------
+
+    def task(self, level: int, task: ResearchTask) -> None:
+        """Aufgabe einer Person (level 1) oder allgemeine Aufgabe als Datensatz (level 0)."""
+        if level == 0:
+            self.lines.append(f"0 {_task_ref(task.id)} {TASK_TAG} {self.esc(task.title)}")
+        else:
+            self.add(level, TASK_TAG, task.title)
+        if task.priority in ("high", "low"):
+            self.lines.append(f"{level + 1} {PRIO_TAG} {task.priority}")
+        if task.done:
+            done = task.done_at.isoformat() if task.done_at is not None else "Y"
+            self.lines.append(f"{level + 1} {DONE_TAG} {done}")
+        if task.location:
+            self.add(level + 1, WHERE_TAG, task.location)
+        if task.note:
+            self.note(task.note, level + 1)
+
     def sex(self, sex: str) -> None:
         if self.seven:
             self.lines.append(f"1 SEX {SEX_7.get(sex, 'U')}")
@@ -302,6 +335,8 @@ class _Writer:
         if person.notes:
             self.note(person.notes)
         self.cite_record(cites, missing)
+        for task in self.tasks.get(person.id, []):
+            self.task(1, task)
         self.photo(person)
         self.links(person.id, spouse_in, child_in)
 
@@ -435,6 +470,7 @@ def build_gedcom(
     today: date | None = None,
     sources: Collection[Source] = (),
     citations: Collection[Citation] = (),
+    tasks: Collection[ResearchTask] = (),
 ) -> GedcomExport:
     """GEDCOM-Text samt Liste der verwiesenen Fotos und Scans. photos: vorhandene Dateien."""
     if version not in VERSIONS:
@@ -473,7 +509,17 @@ def build_gedcom(
         # mit Filter nur Quellen, die ein exportierter Beleg braucht (samt deren Archiven).
         sources = [s for s in sources if s.id in cited]
 
-    writer = _Writer(seven=seven, photos=frozenset(photos or ()), cites=cites)
+    # Aufgaben in der gelieferten Reihenfolge (wie in der App sortiert); Datenschutz siehe oben
+    person_tasks: dict[int, list[ResearchTask]] = defaultdict(list)
+    general_tasks: list[ResearchTask] = []
+    for task in tasks:
+        if task.person_id is None:
+            if not anonymize_living:
+                general_tasks.append(task)
+        elif task.person_id not in living:
+            person_tasks[task.person_id].append(task)
+
+    writer = _Writer(seven=seven, photos=frozenset(photos or ()), cites=cites, tasks=person_tasks)
     writer.lines += HEADER_7 if seven else HEADER_551
     for person in persons:
         if person.id in living:
@@ -492,6 +538,8 @@ def build_gedcom(
     for name, ref in repositories.items():
         writer.lines.append(f"0 {ref} REPO")
         writer.add(1, "NAME", name)
+    for task in general_tasks:
+        writer.task(0, task)
     writer.lines += writer.media
     writer.lines += FOOTER_7 if seven else FOOTER_551
     lines = writer.lines if seven else [part for line in writer.lines for part in _wrap(line)]
@@ -508,6 +556,7 @@ def export_gedcom(
     today: date | None = None,
     sources: Collection[Source] = (),
     citations: Collection[Citation] = (),
+    tasks: Collection[ResearchTask] = (),
 ) -> str:
     """Nur der GEDCOM-Text (siehe build_gedcom)."""
     return build_gedcom(
@@ -519,6 +568,7 @@ def export_gedcom(
         today=today,
         sources=sources,
         citations=citations,
+        tasks=tasks,
     ).text
 
 

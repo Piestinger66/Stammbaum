@@ -65,6 +65,8 @@ export interface GedcomReport {
   sources?: number;
   citations?: number;
   scans?: number;
+  /** übernommene Rechercheaufgaben (Plan 20) */
+  tasks?: number;
 }
 
 /** Vorschlag für den Baumnamen: Dateiname ohne Endung, gekürzt auf die erlaubte Länge. */
@@ -100,7 +102,8 @@ export function reportSummary(report: GedcomReport): {
       L.gedcomImported(report.persons, report.families, report.photos) +
       (sources > 0 || citations > 0
         ? ' ' + L.gedcomImportedSources(sources, citations, report.scans ?? 0)
-        : ''),
+        : '') +
+      ((report.tasks ?? 0) > 0 ? ' ' + L.gedcomImportedTasks(report.tasks ?? 0) : ''),
     origin: L.gedcomOrigin(report.source, report.encoding),
     sections: sections.filter((s) => s.items.length > 0),
   };

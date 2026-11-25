@@ -296,6 +296,7 @@ class GedcomReportOut(BaseModel):
     sources: int = 0  # übernommene Quellen (Plan 18)
     citations: int = 0  # übernommene Belege
     scans: int = 0  # übernommene Scans zu Belegen
+    tasks: int = 0  # übernommene Rechercheaufgaben (Plan 20)
 
 
 class GedcomImportOut(BaseModel):

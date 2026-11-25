@@ -346,6 +346,7 @@ Vorher wird automatisch eine Sicherung angelegt.`,
     (photos > 0 ? `, dazu ${photos} ${photos === 1 ? 'Foto' : 'Fotos'}.` : '.'),
   gedcomImportedSources: (sources: number, citations: number, scans: number) =>
     `Quellen: ${sources}, Belege: ${citations}` + (scans > 0 ? `, Scans: ${scans}.` : '.'),
+  gedcomImportedTasks: (tasks: number) => `Rechercheaufgaben: ${tasks}.`,
   gedcomOrigin: (source: string | null, encoding: string) =>
     source ? `Aus „${source}“, Zeichensatz ${encoding}.` : `Zeichensatz ${encoding}.`,
   gedcomInNotes: 'In die Anmerkungen übernommen',

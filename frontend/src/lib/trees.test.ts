@@ -170,3 +170,25 @@ describe('reportSummary mit Quellen (Plan 18)', () => {
     );
   });
 });
+
+describe('reportSummary mit Rechercheaufgaben (Plan 20)', () => {
+  const base = {
+    persons: 2,
+    families: 1,
+    encoding: 'UTF-8',
+    source: null,
+    in_notes: {},
+    dates: [],
+    not_imported: [],
+    problems: [],
+    photos: 0,
+  };
+  it('nennt die Zahl der Aufgaben', () => {
+    expect(reportSummary({ ...base, tasks: 4 }).headline).toBe(
+      `${L.gedcomImported(2, 1, 0)} Rechercheaufgaben: 4.`,
+    );
+  });
+  it('schweigt ohne Aufgaben', () => {
+    expect(reportSummary({ ...base, tasks: 0 }).headline).toBe(L.gedcomImported(2, 1, 0));
+  });
+});

@@ -25,6 +25,7 @@ from stammbaum.services.gedcom_package import (
     write_package,
 )
 from stammbaum.services.persons import list_persons
+from stammbaum.services.research import list_tasks
 from stammbaum.services.scans import is_scan_name
 from stammbaum.services.sources import all_citations, list_sources
 
@@ -82,6 +83,7 @@ def _gedcom(
         anonymize_living=anonymize_living,
         sources=list_sources(session),
         citations=citations,
+        tasks=list_tasks(session),
     )
     return _Export(result.text, result.photos, PACKAGE_KIND[version] if photos else None)
 
