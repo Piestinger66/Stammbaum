@@ -25,12 +25,13 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 | **Neu anordnen** | alle Karten der Ansicht automatisch anordnen | [Neu anordnen](#neu-anordnen) |
 | **Quellen** | alle Quellen ansehen, bearbeiten, sehen wo sie verwendet werden | [Quellen und Belege](#quellen-und-belege) |
 | **Orte** | Ortsverzeichnis: Kirchengemeinde, Koordinaten, doppelte Orte zusammenführen | [Orte](#orte) |
+| **Recherche** | alle Rechercheaufgaben: offene auf einen Blick, allgemeine Aufgaben anlegen | [Recherche](#recherche) |
 | ***Ansicht*** | | |
 | Auswahlliste (Name der Ansicht) | zwischen gespeicherten Ansichten wechseln | [Ansichten](#ansichten) |
 | **Ansichten** | Ansichten anlegen, kopieren, umbenennen, löschen | [Ansichten](#ansichten) |
 | **Alles zeigen** | ganzen Baum ins Fenster einpassen | [Navigieren](#navigieren-zoomen-ausschnitt-verschieben-alles-zeigen) |
 | **Alle Zweige einblenden** | alle eingeklappten Zweige wieder zeigen | [Zweige ein- und ausblenden](#zweige-ein--und-ausblenden) |
-| **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild | [Darstellung und Farben](#darstellung-wechseln) |
+| **Darstellung** | Klassisch/Äste, Farben, Hintergrundbild, Recherche-Zeichen auf Karten | [Darstellung und Farben](#darstellung-wechseln) |
 | ***Export und Sicherung*** | | |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
 | **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern (5.5.1 oder 7.0, auf Wunsch mit Fotos), Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
@@ -239,9 +240,11 @@ nicht wann – etwa Urgroßeltern. Das Häkchen ändert nichts an der Karte; es
 sorgt dafür, dass die Person beim [GEDCOM-Export](#gedcom-exportieren) nicht als lebend gilt.
 Ist ein Sterbedatum eingetragen, ist das Häkchen automatisch gesetzt und gesperrt.
 
-**Gespeichert wird erst mit „Speichern“** (oder Enter in einem Eingabefeld). Wer das Formular
-ohne Speichern schließt oder eine andere Karte anklickt, verliert die Eingaben. Das ist anders als
-beim Verschieben von Karten, das sofort gespeichert wird.
+**Gespeichert wird erst mit „Speichern“** (oder Enter in einem Eingabefeld). Schließt du das
+Formular ohne Speichern oder klickst eine andere Karte an, fragt die App vorher nach (siehe
+[Ungespeicherte Änderungen](#belege-anlegen)). Das ist anders als beim Verschieben von Karten, das
+sofort gespeichert wird. Belege und [Rechercheaufgaben](#recherche) im Formular werden ebenfalls
+sofort gespeichert.
 
 **„Löschen“** entfernt die Person nach einer Rückfrage **aus allen Ansichten**, samt Foto.
 Familien, die danach ohne Partner und mit höchstens einem Kind dastehen, werden mit aufgeräumt.
@@ -436,6 +439,7 @@ ungespeichert ist, fragt Ahnengrün nach: „Es gibt ungespeicherte Änderungen 
 fortfahren?“. **Abbrechen** bleibt im Formular, nichts geht verloren. Das gilt für geänderte
 Felder im Formular, für einen neuen Beleg, dessen Quelle schon gewählt ist, und für einen Beleg in
 Bearbeitung mit Änderungen. Ein nur geöffnetes „+ Beleg“ ohne gewählte Quelle zählt nicht.
+Ebenso zählt eine [Rechercheaufgabe](#recherche), die angefangen, aber noch nicht gespeichert ist.
 
 **Scans:** **„Scan hinzufügen“** unter einem Beleg lädt ein oder mehrere Bilder (JPEG, PNG oder
 WebP, je höchstens 20 MB). Sie werden in voller Auflösung gespeichert, damit die Schrift lesbar
@@ -534,6 +538,68 @@ Vorher legt die App eine **Sicherung** an (`…-vor-zusammenfuehren.zip`) – da
 Versehen zurücknehmen.
 
 Orte sind in jeder **Sicherung** enthalten. Zum **GEDCOM-Austausch** siehe
+[Was im Export steht](#was-im-export-steht) und [GEDCOM importieren](#gedcom-importieren).
+
+## Recherche
+
+Hier hältst du fest, **was noch herauszufinden ist** – etwa „Taufeintrag suchen“ oder „Sterbeort
+klären“. Eine Rechercheaufgabe gehört entweder zu **einer Person** oder ist **allgemein** und
+betrifft den ganzen Stammbaum (z. B. „Auswanderungslisten Hamburg prüfen“). Jede Aufgabe hat:
+
+- **Was ist zu tun?** – der Titel, das einzige Pflichtfeld,
+- **Wo suchen** – Archiv, Portal oder Kirchenbuch, z. B. „Matricula, Pfarre Ried“,
+- **Priorität** – hoch, normal oder niedrig; in den Listen zeigt **▲** hoch und **▼** niedrig,
+  normal bleibt ohne Zeichen,
+- **Notiz / Ergebnis** – Gedanken vorab oder später, was du gefunden hast,
+- **offen oder erledigt** – das Häkchen vorne. Beim Abhaken merkt sich die App das Datum
+  („erledigt am 23.11.2026“); öffnest du die Aufgabe wieder, verschwindet es.
+
+Sortiert wird überall gleich: offene vor erledigten, dann nach Priorität (hoch zuerst), dann in der
+Reihenfolge des Anlegens.
+
+### Aufgaben bei einer Person
+
+Im **Personenformular** steht unter den Belegen der Abschnitt **„Recherche“**:
+
+- **„+ Aufgabe“** öffnet ein kleines Eingabefeld; **„Speichern“** legt die Aufgabe an. Enter in
+  diesem Feld speichert nicht das ganze Personenformular.
+- Das **Häkchen** hakt eine Aufgabe ab bzw. öffnet sie wieder.
+- Ein **Klick auf den Titel** klappt die Notiz auf, dazu **„Bearbeiten“** und **„Löschen“**
+  (mit Rückfrage).
+
+Aufgaben werden – wie Belege – **sofort gespeichert**, unabhängig vom „Speichern“ des
+Personenformulars. Bei einer **neuen Person** geht das erst nach dem ersten Speichern; das
+Formular weist darauf hin. Ist eine Aufgabe angefangen, aber noch nicht gespeichert, fragt die App
+nach, bevor du das Formular schließt.
+
+Wird eine Person **gelöscht**, verschwinden ihre Aufgaben mit. Die Sicherung, die die App vor
+jedem Löschen anlegt, enthält sie.
+
+### Die Übersicht „Recherche“
+
+**Recherche** in der Seitenleiste (unter *Bearbeiten*) zeigt alle Aufgaben des Stammbaums:
+oben die **allgemeinen**, darunter die Aufgaben **je Person**. Ein Klick auf den Namen öffnet die
+Person.
+
+- **Filter:** Vorgabe ist **„nur offene“**; „alle (auch erledigte)“ zeigt auch Abgehaktes. Daneben
+  lässt sich nach Priorität filtern.
+- **Suche** oben: findet Aufgaben über Titel, „wo suchen“, Notiz und den Namen der Person – etwa
+  alle Aufgaben mit „Matricula“, um einen Archivbesuch vorzubereiten.
+- **„+ Allgemeine Aufgabe“** legt eine Aufgabe für den ganzen Stammbaum an. Aufgaben einer
+  Person legst du im Personenformular an.
+- Abhaken, Bearbeiten und Löschen funktionieren wie im Personenformular.
+
+### Das Zeichen „🔍 n“ auf den Karten
+
+Hat eine Person offene Aufgaben, trägt ihre Karte oben eine kleine Kapsel **„🔍 2“** – die Zahl
+der offenen Aufgaben (erledigte zählen nicht). Fährst du mit der Maus darüber, steht dort z. B.
+„2 offene Rechercheaufgaben“. Die Karte wird dadurch nicht größer, und im
+[Bild-Export](#bild-der-ansicht-exportieren) erscheint das Zeichen nie.
+
+Ausschalten lässt es sich unter **Darstellung** → **„Rechercheaufgaben auf Karten zeigen“**. Der
+Schalter gilt für den ganzen Stammbaum, also für alle Ansichten.
+
+Rechercheaufgaben sind in jeder **Sicherung** enthalten. Zum **GEDCOM-Austausch** siehe
 [Was im Export steht](#was-im-export-steht) und [GEDCOM importieren](#gedcom-importieren).
 
 ## Personen suchen
@@ -846,6 +912,10 @@ Bilddateien ins Leere zeigen.
   App) und der **Notiz** des Orts. GEDCOM kennt keine eigenen Ortseinträge – diese Angaben stehen
   deshalb bei jeder Geburt, jedem Tod und jeder Heirat an diesem Ort. Bei anonymisierten Lebenden
   fehlen auch die Orte.
+- **Rechercheaufgaben** gehen mit allen Angaben (Titel, wo suchen, Priorität, Notiz, erledigt am)
+  als eigene Kennzeichen mit, die nur diese App wieder liest – andere Programme übergehen sie.
+  Mit **„Lebende Personen anonymisieren“** fehlen die Aufgaben Lebender **und alle allgemeinen
+  Aufgaben**: Ihr freier Text könnte lebende Personen nennen.
 - Den umgekehrten Weg beschreibt [GEDCOM importieren](#gedcom-importieren).
 
 GEDCOM eignet sich zum Weitergeben an andere Programme, **nicht als Sicherung** dieser App. Dafür
@@ -870,7 +940,8 @@ stimmen (Großeltern → Platzhalter → Enkel). Statt des Namens steht dort **�
 Nachnamen**. Vorname, Geburtsname, Titel, Geburt und Tod mit Orten, Beruf, Anmerkungen und Foto
 fallen weg; Geschlecht und Familienverbindungen (auch Adoption, Pflege) bleiben. Ist ein Partner
 einer Familie lebend, fehlen auch Heirats- und Scheidungsdatum und -ort – eine Ehe bleibt nur als
-„verheiratet“ erkennbar. Mit **„Fotos mitgeben“** kommt das Foto einer anonymisierten Person auch
+„verheiratet“ erkennbar. Belege und Rechercheaufgaben Lebender fehlen ganz, allgemeine
+Rechercheaufgaben ebenso. Mit **„Fotos mitgeben“** kommt das Foto einer anonymisierten Person auch
 nicht ins Archiv.
 
 **Grenzen:** Nachname und Stellung im Baum können eine lebende Person trotzdem erkennbar machen
@@ -919,6 +990,11 @@ Heirat, Scheidung oder bei der Person bzw. Familie allgemein. Ein mitgeliefertes
 steht in der Notiz des Belegs („Text: …“), Bilder zum Beleg werden Scans, wenn sie im Archiv
 liegen.
 
+**Rechercheaufgaben** aus Dateien dieser App kommen als [Aufgaben](#recherche) zurück – bei der
+Person bzw. allgemein, mit Priorität, „wo suchen“, Notiz und Erledigt-Datum. Eine Aufgabe ohne
+Titel wird übersprungen („Nicht übernommen“), ein unlesbares Erledigt-Datum macht sie zu
+„erledigt ohne Datum“ (Hinweis im Bericht), eine unbekannte Priorität wird „normal“.
+
 **Nichts geht still verloren:** Was kein eigenes Feld hat, steht danach als Zeile in den
 **Anmerkungen** der Person, z. B. „Taufe: 12.03.1890 in Augsburg“, „Wohnort: …“, die Quelle zu
 einer Taufe („Taufe: Quelle: Kirchenbuch Ried, S. 12“), weitere Namen oder ein Datum, das sich
@@ -932,8 +1008,8 @@ kommen z. B. auch „Nicht stattgefunden: Hochzeit“, „Externe Kennung: KWCB-
 Daten vor Christus („560 BC“) und Daten anderer Kalender (jüdisch, französisch-republikanisch)
 kann das Datumsfeld nicht aufnehmen – sie stehen im Originaltext in den Anmerkungen.
 
-**Der Importbericht** nennt, wie viele Personen, Familien, Fotos, Quellen, Belege und Scans
-angelegt wurden, aus welchem
+**Der Importbericht** nennt, wie viele Personen, Familien, Fotos, Quellen, Belege, Scans und
+Rechercheaufgaben angelegt wurden, aus welchem
 Programm die Datei stammt und welcher Zeichensatz erkannt wurde. Darunter, jeweils aufklappbar:
 
 - **In die Anmerkungen übernommen** – wie viele Zeilen je Art (Taufe, Quelle, Datei …).
@@ -999,7 +1075,7 @@ Was dabei passiert:
 ## Sicherung und Wiederherstellung
 
 **„Sicherung erstellen“** packt alle Daten des **geöffneten** Stammbaums in eine ZIP-Datei: die Datenbank (Personen, Familien,
-Ansichten, Positionen, Texte, Farben) und den Ordner mit Fotos und Hintergrundbildern. Die Datei
+Quellen, Orte, Rechercheaufgaben, Ansichten, Positionen, Texte, Farben) und den Ordner mit Fotos und Hintergrundbildern. Die Datei
 heißt nach Datum und Uhrzeit, z. B. `stammbaum-20261112-054704.zip`.
 
 - Eine Kopie bleibt immer im Ordner `backups` des Stammbaums (siehe

@@ -1,6 +1,6 @@
 # Plan 20: Rechercheaufgaben (Phase 5, Teil 3)
 
-Stand: 2026-11-23 · Tranche A umgesetzt (Datenmodell, Migration `7d2e4f1a9c35`, `/api/research`) ·
+Stand: 2026-11-25 · **FERTIG** (Tranchen A–F; 870 pytest, 287 vitest) · Tranche A umgesetzt (Datenmodell, Migration `7d2e4f1a9c35`, `/api/research`) ·
 Tranche B umgesetzt (Abschnitt „Recherche“ im Personenformular; Zahl offener Aufgaben wird wie
 bei den Belegen direkt in die Baumdaten übernommen statt den Baum neu zu laden – sonst gingen
 ungespeicherte Eingaben verloren; angefangene Aufgaben zählen für die Abfrage „ungespeichert“) · Tranche C umgesetzt (Übersicht
@@ -8,7 +8,10 @@ ungespeicherte Eingaben verloren; angefangene Aufgaben zählen für die Abfrage 
 Übersicht) · Tranche D umgesetzt (Kartenzeichen als Kapsel auf der Oberkante, links vom
 Platz des Klapp-Schalters; Schalter in „Darstellung“ gilt je Stammbaum) · Tranche E umgesetzt
 (GEDCOM: erledigt als `_SB_DONE JJJJ-MM-TT` bzw. `_SB_DONE Y` ohne Datum; unlesbares Datum meldet
-der Bericht unter „Probleme“; überlanger Titel/„wo suchen“ gekürzt, voller Text in der Notiz)
+der Bericht unter „Probleme“; überlanger Titel/„wo suchen“ gekürzt, voller Text in der Notiz) · Tranche F umgesetzt (Anleitung „Recherche“, design.md, ROADMAP)
+· Sicherheitsprüfung 2026-11-25 ohne Befund (Nebenbefund, schon vor Plan 20 überall: Ids über
+2^63 in Pfad oder Body führten zu einem unbehandelten OverflowError → Antwort 500; behoben:
+zentrale Behandlung in `main.py` → 422 `number_too_large`, Test `test_big_numbers.py`)
 
 **Ziel:** Festhalten, was noch herauszufinden ist – je Person oder für den ganzen Stammbaum –,
 mit Status, Priorität und „wo suchen“; offene Aufgaben auf einen Blick in der Übersicht und auf

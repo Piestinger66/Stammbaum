@@ -321,6 +321,33 @@ früheren Beziehungen lassen sich nur so sauber abbilden – und es entspricht G
 - Bewusst nicht in Version 1: Ortshierarchie (Ort ⊂ Kreis ⊂ Land), eingebaute Karte, Geocoding,
   Belege an Orten, Orte für weitere Ereignisse (Taufe, Wohnort – bleiben Text in den Anmerkungen).
 
+### Rechercheaufgaben (Plan 20, 2026-11-25)
+- **Aufgabe** (`research_task`): Titel (Pflicht, ≤ 300), offen/erledigt, „erledigt am“ (setzt
+  das Programm beim Abhaken, Wieder-Öffnen löscht es), „wo suchen“ (≤ 300), Priorität
+  `high|normal|low` (CHECK-Constraint), Notiz (≤ 5000), Anlegezeitpunkt. Gehört zu **einer
+  Person** (`person_id`, ON DELETE CASCADE) oder ist **allgemein** (`person_id` NULL). Keine
+  Aufgaben an Familien. Eigene Tabelle statt Text in den Anmerkungen (Nutzerwahl „Weg A“).
+- **Sortierung** überall gleich (Service, nicht Oberfläche): offen vor erledigt, Priorität, dann
+  Anlegezeitpunkt und Id.
+- **Schnittstelle:** `/api/research` (Liste, Filter `?open=true`, anlegen, ändern, löschen),
+  `/api/persons/{id}/research`. `GET /api/tree` liefert je Person `open_tasks` aus einer
+  GROUP-BY-Abfrage – die Karte braucht keine Zusatzabfrage.
+- **Bedienung:** Abschnitt „Recherche“ im Personenformular und Übersicht „Recherche“ in der
+  Seitenleiste mit gemeinsamen Bausteinen (`TaskItem`, `TaskEditor`); Aufgaben werden sofort
+  gespeichert, die Zahl offener Aufgaben wird direkt in die Baumdaten übernommen (kein
+  Neuladen, das ungespeicherte Formulareingaben verwerfen würde); angefangene Aufgaben zählen
+  für die Nachfrage „ungespeichert“. Kartenzeichen „🔍 n“ als Kapsel auf der Oberkante (ändert
+  die Kartenhöhe nicht, fehlt im Bild-Export), abschaltbar je Stammbaum
+  (`Appearance.show_research`).
+- **GEDCOM:** `1 _SB_TASK <Titel>` an der Person bzw. Datensatz `0 @T1@ _SB_TASK <Titel>`, darunter
+  `_SB_PRIO high|low`, `_SB_DONE <JJJJ-MM-TT>|Y`, `_SB_WHERE`, `NOTE`; in 5.5.1 und 7.0 gleich,
+  andere Programme übergehen es. Import ohne Regex, Längen gekürzt (voller Text in die Notiz),
+  unbekannte Priorität → normal, unlesbares Datum → erledigt ohne Datum (Bericht).
+- **Datenschutz-Filter:** keine Aufgaben Lebender und **keine allgemeinen Aufgaben** – deren
+  Freitext könnte Lebende nennen (wie bei den Quellentiteln).
+- Bewusst nicht in Version 1: Aufgaben an Familien, weitere Status (in Arbeit, wartet),
+  Fälligkeitsdatum, Verweis auf Quellen, Erinnerungen.
+
 ### Unscharfes Datum (eigener Datentyp)
 - Qualifier: exakt / um / vor / nach / zwischen
 - Datum 1 und Datum 2 als Teildatum (nur Jahr · Jahr+Monat · vollständig)
@@ -539,7 +566,8 @@ Verweise stehen als „Datei: …“ in den Anmerkungen.
 
 Nur eingeschränkt möglich: Websuche und öffentliche Seiten ja; Kirchenbuch-Portale (Matricula,
 Archion) bieten überwiegend nicht durchsuchbare Scans (oft Kurrentschrift), FamilySearch erfordert
-Registrierung/Login. Daher kein Kernfeature – allenfalls später „Rechercheaufgaben je Person“ (Phase 5).
+Registrierung/Login. Daher kein Kernfeature – stattdessen „Rechercheaufgaben“ zum Festhalten, was
+noch zu suchen ist (umgesetzt in Plan 20, siehe „Rechercheaufgaben“ in Abschnitt 4).
 
 ### Ansichten und gespeicherte Positionen (Plan 5, 2026-11-11)
 

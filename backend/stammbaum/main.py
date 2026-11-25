@@ -87,6 +87,15 @@ def create_app(
             status_code=422, content={"detail": {"code": exc.code, "message": exc.message}}
         )
 
+    @app.exception_handler(OverflowError)
+    async def _too_large(_request: Request, _exc: OverflowError) -> JSONResponse:
+        # SQLite kennt nur 64-Bit-Ganzzahlen; eine größere Id (Pfad oder Daten) bricht im
+        # Datenbanktreiber ab, bevor etwas gespeichert ist – klare Meldung statt Fehler 500.
+        return JSONResponse(
+            status_code=422,
+            content={"detail": {"code": "number_too_large", "message": "Eine Zahl ist zu groß."}},
+        )
+
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> FileResponse:
         return FileResponse(ICON_PATH, media_type="image/x-icon")

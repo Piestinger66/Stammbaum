@@ -179,6 +179,8 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [x] Orte als eigene Einträge – Plan 19 (2026-11-22): Ortsverzeichnis mit Kirchengemeinde,
       Koordinaten und Kartenlink, Vorschläge im Formular, Zusammenführen, GEDCOM in beide
       Richtungen; Sicherung vor Datenbank-Updates
-- [~] Rechercheaufgaben je Person – Plan 20 (Entwurf 2026-11-22)
+- [x] Rechercheaufgaben – Plan 20 (2026-11-25): je Person oder allgemein, mit Priorität,
+      „wo suchen“ und Erledigt-Datum; Abschnitt im Personenformular, Übersicht „Recherche“,
+      Kartenzeichen „🔍 n“ (abschaltbar), GEDCOM in beide Richtungen
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
 - [ ] KI-generierte Hintergrundbilder
