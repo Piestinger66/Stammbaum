@@ -1,13 +1,141 @@
 # Ahnengrün
 
-Lokale App zum Erfassen, Verwalten und Darstellen eines Familienstammbaums.
-Läuft komplett auf dem eigenen Rechner (Server + Datenbank), Bedienung im Browser.
+Ahnengrün ist ein Programm, mit dem du deinen Familienstammbaum erfasst, verwaltest und
+gestaltest. Es läuft **komplett auf deinem eigenen Rechner**: Deine Daten gehen an keinen Server
+und in keine Cloud, und es gibt kein Benutzerkonto.
 
-- Entscheidungen und Architektur: [docs/design.md](docs/design.md)
-- **Bedienung: [docs/anleitung.md](docs/anleitung.md)** (was die Knöpfe und Aktionen bewirken)
-- Funktionsumfang und Fortschritt: [ROADMAP.md](ROADMAP.md)
+![Ahnengrün mit der Testfamilie: Seitenleiste links, Stammbaum rechts](docs/bilder/uebersicht.png)
+
+![Ausschnitt: Karten mit Foto, Lebensdaten und Orten, Hochzeitsringe mit Datum](docs/bilder/karten.png)
+
+*Die Bilder zeigen die mitgelieferte, erfundene „Testfamilie“. Die drei Porträtfotos darin sind
+KI-generiert.*
+
+## Was Ahnengrün kann
+
+- **Personen und Familien** erfassen – auch mit ungefähren Angaben („um 1890“, „vor 1945“,
+  Zeitspannen), Fotos mit Bildausschnitt und Warnzeichen bei Angaben, die nicht zusammenpassen
+- **Gestalten:** Karten frei verschieben, eigene Ansichten, freie Texte, Darstellungen, Farben,
+  Hintergrundbild, Zweige ein- und ausblenden
+- **Quellen und Belege** mit Scans der Urkunden, ein **Ortsverzeichnis** und
+  **Rechercheaufgaben** („Taufeintrag im Pfarrarchiv suchen“)
+- **Austausch mit anderen Ahnenprogrammen** per GEDCOM 5.5.1 und 7.0 (Import und Export, auch
+  mit Fotos als ZIP/GEDZIP); beim Export können lebende Personen anonymisiert werden
+- **Bild-Export** als PNG, SVG oder PDF
+- **Mehrere Stammbäume**, **Sicherungen** und Wiederherstellen per Knopf
+
+Was jeder Knopf bewirkt, steht in der **[Benutzeranleitung](docs/anleitung.md)**.
+
+## Schnellstart (Windows 10/11)
+
+Ahnengrün wird nicht als fertiges Setup verteilt, sondern du baust es mit zwei kostenlosen
+Werkzeugen selbst. Das dauert beim ersten Mal etwa 10 Minuten. Alle Befehle gibst du in
+**PowerShell** ein (Startmenü → „PowerShell“ eintippen).
+
+### 1. Werkzeuge installieren (einmalig)
+
+```powershell
+winget install --id astral-sh.uv -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Git.Git -e
+```
+
+- **uv** richtet Python und alle Python-Bausteine ein (Python selbst musst du nicht installieren).
+- **Node.js** baut die Oberfläche.
+- **Git** lädt Ahnengrün herunter und später Aktualisierungen.
+
+Danach PowerShell **schließen und neu öffnen**, damit die neuen Befehle gefunden werden.
+
+### 2. Ahnengrün herunterladen
+
+```powershell
+cd $HOME\Documents
+git clone https://github.com/Piestinger66/Stammbaum.git Ahnengruen
+```
+
+Ohne Git geht es auch: auf der GitHub-Seite „Code“ → „Download ZIP“ und entpacken. Dann
+funktioniert das Aktualisieren unten aber nicht mit einem Befehl.
+
+### 3. Einrichten und starten
+
+```powershell
+cd $HOME\Documents\Ahnengruen\frontend
+npm ci
+npm run build
+cd ..\backend
+uv sync
+uv run stammbaum-verknuepfung
+```
+
+Der letzte Befehl legt auf dem Desktop das Symbol **„Ahnengrün“** an. Ein Doppelklick darauf
+öffnet das Programm. Zum Ausprobieren: oben links auf den Baumnamen klicken →
+**„Testfamilie laden …“**.
+
+### Aktualisieren
+
+```powershell
+cd $HOME\Documents\Ahnengruen
+git pull
+cd backend
+uv sync
+```
+
+Beim nächsten Doppelklick baut Ahnengrün die Oberfläche bei Bedarf selbst neu. Ändert eine neue
+Version den Aufbau der Datenbank, legt das Programm vorher automatisch eine Sicherung an.
+
+## Mit einem KI-Assistenten einrichten
+
+Wer mit PowerShell nicht vertraut ist, kann sich von einem KI-Assistenten (Claude, ChatGPT o. ä.)
+durch die Einrichtung führen lassen. Zum Beispiel so:
+
+> Ich möchte das Programm Ahnengrün von https://github.com/Piestinger66/Stammbaum auf meinem
+> Windows-PC einrichten. Ich bin kein Programmierer. Führe mich Schritt für Schritt durch den
+> „Schnellstart“ aus der README, frage nach jedem Schritt, was ich auf dem Bildschirm sehe, und
+> erkläre mir Fehlermeldungen in einfachen Worten.
+
+KI-Werkzeuge, die selbst Befehle ausführen können (z. B. Claude Code), finden in
+[AGENTS.md](AGENTS.md) eine Beschreibung des Projekts mit allen Befehlen und Regeln.
+
+## Wo deine Daten liegen
+
+Alle Stammbäume liegen im Ordner **`data`** innerhalb des Ahnengrün-Ordners (bei der Anleitung
+oben: `Dokumente\Ahnengruen\data`). Diesen Ordner **nicht löschen** – auch nicht beim
+Aktualisieren. Git rührt ihn nicht an.
+
+Sichere deine Arbeit regelmäßig mit **„Sicherung erstellen“** (Seitenleiste) und bewahre die
+ZIP-Datei auch außerhalb des Rechners auf, z. B. auf einem USB-Stick.
+
+## Plattformen
+
+Entwickelt und getestet unter **Windows 10/11**. Das Programmfenster nutzt dort das bei Windows
+vorinstallierte Edge WebView2. Linux und macOS sind **ungetestet**: Der Betrieb im Browser
+(`uv run python -m stammbaum`, siehe „Entwicklung“) sollte laufen; das Programmfenster braucht
+dort zusätzlich GTK bzw. Qt, die Desktop-Verknüpfung gibt es nur unter Windows.
+
+## Bekannte Grenzen
+
+- Ahnengrün ist für **eine Person an einem Rechner** gedacht. Es gibt keine Benutzerverwaltung
+  und kein gleichzeitiges Arbeiten mehrerer Personen am selben Stammbaum.
+- Die App lauscht nur auf `127.0.0.1`. Ein Geheimnis je Programmstart schützt die Daten vor
+  anderen Programmen und Windows-Konten auf demselben PC, ersetzt aber keine Anmeldung. **Nicht
+  auf einem Server im Netz oder Internet betreiben.**
+- Kein Installer, keine automatische Update-Prüfung: Aktualisieren geht wie oben beschrieben.
+- Sicherungen musst du selbst außerhalb des Rechners aufbewahren.
+
+## Fehler melden
+
+Fehler und Wünsche bitte als [Issue auf GitHub](https://github.com/Piestinger66/Stammbaum/issues)
+melden – mit Windows-Version, was du getan hast und was passiert ist. Hilfreich ist das
+Startprotokoll `data\logs\start.log`. **Bitte keine echten Familiendaten anhängen.**
+
+**Sicherheitslücken** bitte nicht öffentlich als Issue, sondern vertraulich über
+„Security“ → „Report a vulnerability“ auf der GitHub-Seite melden.
 
 ## Entwicklung
+
+- Entscheidungen und Architektur: [docs/design.md](docs/design.md)
+- Funktionsumfang und Fortschritt: [ROADMAP.md](ROADMAP.md), Umsetzungspläne in [docs/plans](docs/plans)
+- Hinweise für KI-Werkzeuge: [AGENTS.md](AGENTS.md)
 
 Voraussetzungen: [uv](https://docs.astral.sh/uv/) und Node.js (LTS) mit npm
 
@@ -65,7 +193,7 @@ Angaben: 5.5.1, ohne Fotos, Lebende anonymisiert. Mit `photos=true` kommt ein Ar
 
 Die API-Dokumentation zum Ausprobieren liegt unter `http://127.0.0.1:8000/docs`.
 
-## Daten und Sicherung
+### Daten und Sicherung im Detail
 
 Alle Daten liegen im Ordner `data/` (änderbar über die Umgebungsvariable `STAMMBAUM_DATA_DIR`).
 Jeder Stammbaum ist ein eigener Ordner `data/baeume/<name-kennung>/` (folgt beim Umbenennen dem
@@ -84,16 +212,10 @@ geprüft, ganz oder gar nicht, mit Sicherheitskopie des vorherigen Stands. Detai
 [Mehrere Stammbäume](docs/anleitung.md#mehrere-stammbäume) und
 [Sicherung, Wiederherstellen, Notweg von Hand](docs/anleitung.md#sicherung-und-wiederherstellung).
 
-## Bekannte Grenzen
-
-Die App hat **keine Benutzeranmeldung** und lauscht nur auf `127.0.0.1`. Ein Geheimnis je
-Programmstart schützt die Daten vor anderen Programmen und Windows-Konten auf demselben PC, ersetzt
-aber keine Benutzerverwaltung. Sie darf in dieser Form nicht auf einem öffentlich erreichbaren
-Server betrieben werden.
-
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE).
+MIT – siehe [LICENSE](LICENSE). Die Beispielbilder der Testfamilie (`seed/fotos`) sind
+KI-generiert und zeigen keine realen Personen.
 
 ### Verwendete Bibliotheken mit abweichender Lizenz
 

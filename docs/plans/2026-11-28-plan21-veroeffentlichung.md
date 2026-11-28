@@ -1,6 +1,6 @@
 # Plan 21: Veröffentlichung von Version 1.0 auf GitHub (Phase 4)
 
-Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort)
+Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten)
 
 **Ziel:** Ahnengrün als Version 1.0 öffentlich auf GitHub. Jeder kann den Quellcode
 herunterladen und das Programm selbst bauen und starten – von Hand nach README oder mit einem
