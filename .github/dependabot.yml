@@ -1,0 +1,28 @@
+# Wöchentliche Hinweise auf neue Versionen der verwendeten Pakete – als Pull-Request, den der
+# Betreuer selbst prüft und mergt oder schließt. Nichts wird automatisch übernommen.
+# Sicherheitsupdates kommen unabhängig davon, sobald GitHub eine Lücke meldet.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

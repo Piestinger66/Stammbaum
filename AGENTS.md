@@ -59,6 +59,8 @@ cd backend;  uv run ruff check stammbaum tests; uv run ruff format stammbaum tes
 - Python wird mit **ruff** formatiert. Im Frontend gibt es **keinen** Formatierer – insbesondere
   **nicht `prettier` laufen lassen** (würde fremde Dateien umformatieren).
 - Neue Funktionen testgetrieben: erst ein fehlschlagender Test, dann der Code.
+- Dieselben Prüfungen laufen auf GitHub bei jedem Push und Pull-Request
+  (`.github/workflows/tests.yml`, Windows). Ein Pull-Request sollte dort grün sein.
 
 ## Daten des Nutzers – unbedingt beachten
 

@@ -508,6 +508,16 @@ Ein Seed-Skript lädt die Datei in eine frische Datenbank.
 | Frontend | Vitest | Layout (gegen die Testfamilie), Linien, Zoom, Schnellaktionen, Formatierung |
 | Python-Pakete | uv | schnell, Lockfile |
 | Frontend-Build | Vite + Node | nur zur Entwicklung; ausgeliefert werden statische Dateien |
+| Automatische Tests | GitHub Actions | bei jedem Push auf `main` und jedem Pull-Request |
+| Paket-Updates | Dependabot | wöchentlich, als Pull-Request |
+
+**Automatische Tests (2026-11-28, nach der Veröffentlichung):** `.github/workflows/tests.yml`
+führt auf `windows-latest` zwei Jobs aus – Backend (`uv sync --locked`, ruff check/format,
+pytest) und Frontend (`npm ci`, vitest, svelte-check, Build). Nur Windows, weil das die einzige
+getestete Plattform ist. Sicherheit: `permissions: contents: read`, kein `pull_request_target`
+(Pull-Requests Fremder laufen ohne Zugriff aufs Repo), `persist-credentials: false`, keine
+Geheimnisse. `.github/dependabot.yml` schlägt wöchentlich gebündelte Updates für uv, npm und die
+Actions vor; nichts wird automatisch gemergt.
 
 ### GEDCOM-Import: getestet mit
 

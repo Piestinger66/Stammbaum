@@ -1,5 +1,7 @@
 # Ahnengrün
 
+[![Tests](https://github.com/Piestinger66/Stammbaum/actions/workflows/tests.yml/badge.svg)](https://github.com/Piestinger66/Stammbaum/actions/workflows/tests.yml)
+
 Ahnengrün ist ein Programm, mit dem du deinen Familienstammbaum erfasst, verwaltest und
 gestaltest. Es läuft **komplett auf deinem eigenen Rechner**: Deine Daten gehen an keinen Server
 und in keine Cloud, und es gibt kein Benutzerkonto.
