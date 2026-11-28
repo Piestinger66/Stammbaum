@@ -1,6 +1,6 @@
 # Plan 21: Veröffentlichung von Version 1.0 auf GitHub (Phase 4)
 
-Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort)
+Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort) · Tranche D umgesetzt (Sicherheitsprüfung ohne Befund – Ergebnis dort)
 
 **Ziel:** Ahnengrün als Version 1.0 öffentlich auf GitHub. Jeder kann den Quellcode
 herunterladen und das Programm selbst bauen und starten – von Hand nach README oder mit einem
@@ -99,6 +99,12 @@ Desktop-Verknüpfung überschrieben). Die prüfbaren Befehle aus `AGENTS.md` lau
 - `/security-review` bzw. Claude Security über den Stand anbieten (Checkliste
   „sicheres Programmieren“, Punkt 4). Befunde beheben, eigener Commit je Befund.
 - Zusätzlich: Suche nach Geheimnissen im Repo und in der Historie (Token, Schlüssel, `.env`).
+
+**Ergebnis (2026-11-28):** Claude Security, „Scan changes“ über die 48 Commits seit dem letzten
+Vollscan (`e83d34b..31a123b`, 137 Dateien, Stufe medium): 7 von 7 Prüfern zurück, **0 Befunde**,
+Status „verified“, Dauer 105 s. Bericht lokal in `CLAUDE-SECURITY-20261128-152342/` (nicht im
+Repo). Geheimnis-Suche (Token, Schlüssel, `.env`, Datenbanken, Sicherungen) über Dateien und ganze
+Historie schon in Tranche A ohne Treffer.
 
 ### E – Version 1.0.0 und Abschluss der Doku
 
