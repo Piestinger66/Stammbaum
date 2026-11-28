@@ -863,14 +863,10 @@ dependencies = [
     { name = "fastapi" },
     { name = "pillow" },
     { name = "pydantic" },
+    { name = "pywebview" },
     { name = "send2trash" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-fenster = [
-    { name = "pywebview" },
 ]
 
 [package.dev-dependencies]
@@ -886,7 +882,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "pywebview", marker = "extra == 'fenster'", specifier = ">=6.2.1" },
+    { name = "pywebview", specifier = ">=6.2.1" },
     { name = "send2trash", specifier = ">=2.2.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "uvicorn", specifier = ">=0.32" },

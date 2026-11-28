@@ -9,6 +9,7 @@ Prozessende immer frei – auch nach einem Absturz. Es bleiben also keine verwai
 Sperren zurück, die einen Neustart verhindern.
 """
 
+import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,6 +17,9 @@ from pathlib import Path
 from typing import IO
 
 LOCK_NAME = "stammbaum.lock"
+# Prozessnummer der laufenden Instanz – damit ein zweiter Start deren Fenster nach vorne
+# holen kann. Eigene Datei, weil Windows den gesperrten Bereich der Sperrdatei nicht lesen lässt.
+PID_NAME = "stammbaum.pid"
 ALREADY_RUNNING_MESSAGE = (
     "Ahnengrün ist bereits geöffnet (siehe Taskleiste).\n"
     "Das Programm kann immer nur einmal gleichzeitig laufen."
@@ -61,8 +65,19 @@ def single_instance(data_dir: Path) -> Iterator[None]:
     except OSError as exc:
         handle.close()
         raise AlreadyRunning from exc
+    pid_file = data_dir / PID_NAME
     try:
+        pid_file.write_text(str(os.getpid()), encoding="ascii")
         yield
     finally:
+        pid_file.unlink(missing_ok=True)
         _unlock(handle)
         handle.close()
+
+
+def running_pid(data_dir: Path) -> int | None:
+    """Prozessnummer der laufenden Instanz; None, wenn unbekannt (Start läuft gerade an)."""
+    try:
+        return int((data_dir / PID_NAME).read_text(encoding="ascii").strip())
+    except (OSError, ValueError):
+        return None

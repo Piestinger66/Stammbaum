@@ -16,8 +16,8 @@ Voraussetzungen: [uv](https://docs.astral.sh/uv/) und Node.js (LTS) mit npm
     uv sync                              # Abhängigkeiten installieren
     uv run pytest                        # Tests
     uv run python -m stammbaum.seed      # Testdaten in den zuletzt geöffneten (leeren) Baum laden
-    uv run python -m stammbaum           # Server starten → http://127.0.0.1:8000
-    uv run --extra fenster stammbaum-fenster   # alternativ als Programmfenster (pywebview)
+    uv run stammbaum-fenster             # Programm starten (Programmfenster, Standard)
+    uv run python -m stammbaum           # alternativ Browserbetrieb → http://127.0.0.1:8000
     uv run stammbaum-verknuepfung        # Desktop-Verknüpfung „Ahnengrün“ anlegen (Windows)
 
 Die Verknüpfung startet das Programmfenster ohne Konsole (`uvw run … stammbaum-start`) und

@@ -1,6 +1,6 @@
 """Bequemer Start per Doppelklick (ROADMAP Phase 4).
 
-Die Desktop-Verknüpfung ruft `uvw run --project <backend> --extra fenster stammbaum-start`
+Die Desktop-Verknüpfung ruft `uvw run --project <backend> stammbaum-start`
 auf. uvw ist uv ohne Konsolenfenster, und stammbaum-start ist ein gui-script (pythonw) –
 beides zusammen sorgt dafür, dass kein schwarzes Fenster aufgeht.
 
@@ -23,7 +23,12 @@ from pathlib import Path
 from typing import TextIO
 
 from stammbaum.config import ICON_PATH, PROJECT_ROOT, load_settings
-from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
+from stammbaum.instance import (
+    ALREADY_RUNNING_MESSAGE,
+    AlreadyRunning,
+    running_pid,
+    single_instance,
+)
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
@@ -176,6 +181,12 @@ def open_window() -> None:
     run_window()
 
 
+def bring_running_to_front(pid: int) -> bool:
+    from stammbaum.window import bring_process_to_front
+
+    return bring_process_to_front(pid)
+
+
 def main() -> None:
     data_dir = load_settings().data_dir
     # Sperre zuerst: Ein zweiter Start darf weder bauen noch das Protokoll der laufenden
@@ -184,7 +195,11 @@ def main() -> None:
         with single_instance(data_dir):
             _start(data_dir)
     except AlreadyRunning:
-        show_info(ALREADY_RUNNING_MESSAGE)
+        # Am liebsten das laufende Fenster nach vorne holen; der Hinweis ist nur Notlösung
+        # (Browserbetrieb, Fenster öffnet sich noch) – er kann hinter anderen Fenstern landen.
+        pid = running_pid(data_dir)
+        if pid is None or not bring_running_to_front(pid):
+            show_info(ALREADY_RUNNING_MESSAGE)
 
 
 def _start(data_dir: Path) -> None:
@@ -221,7 +236,7 @@ def _start(data_dir: Path) -> None:
 
 
 def shortcut_arguments(backend_dir: Path) -> str:
-    return f'run --project "{backend_dir}" --extra fenster stammbaum-start'
+    return f'run --project "{backend_dir}" stammbaum-start'
 
 
 def find_uvw(env: Mapping[str, str]) -> Path:

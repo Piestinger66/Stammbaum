@@ -55,8 +55,10 @@ Baum-Symbol.
   Update oder wenn sie noch nie erzeugt wurde –, übersetzt das Programm sie beim Start neu. In
   dieser Zeit ist noch nichts zu sehen – bitte nicht ein zweites Mal klicken. Wer nur mit der App
   arbeitet und keinen Code ändert, bemerkt davon nichts.
-- **„Ahnengrün ist bereits geöffnet“?** Das Programm kann immer nur einmal gleichzeitig
-  laufen, denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht
+- **Doppelklick, obwohl Ahnengrün schon läuft?** Dann kommt einfach das offene Fenster nach
+  vorne (auch wenn es minimiert war). Nur wenn das Programm im Browser läuft oder sich das Fenster
+  gerade erst öffnet, erscheint stattdessen der Hinweis **„Ahnengrün ist bereits geöffnet“**.
+  Das Programm kann immer nur einmal gleichzeitig laufen, denn zwei Fenster auf denselben Daten würden die Änderungen des jeweils anderen nicht
   sehen und sich gegenseitig überschreiben. Zwischen mehreren Stammbäumen wechselst du im
   laufenden Programm (siehe [Mehrere Stammbäume](#mehrere-stammbäume)). Das offene Fenster findest du in der Taskleiste. Das gilt
   auch für den Betrieb im Browser (`uv run python -m stammbaum`): Server und Programmfenster

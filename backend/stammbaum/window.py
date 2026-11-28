@@ -1,6 +1,7 @@
 """Natives Programmfenster (pywebview, Option D aus docs/design.md).
 
-Start: uv run --extra fenster stammbaum-fenster
+Start: uv run stammbaum-fenster (Standardstart; der Browserbetrieb `python -m stammbaum` bleibt
+für die Entwicklung)
 
 Der Server läuft wie im Browserbetrieb auf 127.0.0.1 – nur auf einem freien Port und in
 einem Hintergrund-Thread; das Fenster zeigt die gewohnte Oberfläche. Das Frontend spricht
@@ -24,7 +25,12 @@ from pathlib import Path
 import uvicorn
 
 from stammbaum.config import HOST, ICON_PATH, load_settings
-from stammbaum.instance import ALREADY_RUNNING_MESSAGE, AlreadyRunning, single_instance
+from stammbaum.instance import (
+    ALREADY_RUNNING_MESSAGE,
+    AlreadyRunning,
+    running_pid,
+    single_instance,
+)
 from stammbaum.main import create_app
 from stammbaum.security import new_session_token, session_url
 
@@ -108,7 +114,9 @@ def main() -> None:
         with single_instance(load_settings().data_dir):
             run_window()
     except AlreadyRunning:
-        sys.exit(ALREADY_RUNNING_MESSAGE)
+        pid = running_pid(load_settings().data_dir)
+        if pid is None or not bring_process_to_front(pid):
+            sys.exit(ALREADY_RUNNING_MESSAGE)
 
 
 APP_USER_MODEL_ID = "Stammbaum.Programm"
@@ -201,9 +209,14 @@ def _windows_user32():
 
 def _own_window(user32) -> int:
     """Sichtbares Hauptfenster dieses Prozesses (pywebview verrät das Handle nicht threadsicher)."""
+    return _window_of_process(user32, os.getpid())
+
+
+def _window_of_process(user32, pid: int) -> int:
+    """Erstes sichtbares Fenster des Prozesses; 0, wenn er (noch) keines hat."""
     from ctypes import wintypes
 
-    pid = ctypes.c_ulong(os.getpid()).value
+    pid = ctypes.c_ulong(pid).value
     found: list[int] = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -217,6 +230,19 @@ def _own_window(user32) -> int:
 
     user32.EnumWindows(visit, 0)
     return found[0] if found else 0
+
+
+def bring_process_to_front(pid: int) -> bool:
+    """Fenster einer anderen (laufenden) Instanz nach vorne holen; False, wenn es keins gibt
+    (z. B. Browserbetrieb oder das Fenster öffnet sich gerade erst)."""
+    user32 = _windows_user32()
+    if user32 is None:
+        return False
+    hwnd = _window_of_process(user32, pid)
+    if not hwnd:
+        return False
+    bring_to_front(user32, hwnd)  # klappt der Fokus nicht, liegt es wenigstens kurz oben
+    return True
 
 
 def front_when_shown(window) -> None:
@@ -244,7 +270,7 @@ def run_window() -> None:
     try:
         import webview
     except ImportError:
-        sys.exit("pywebview fehlt. Start mit: uv run --extra fenster stammbaum-fenster")
+        sys.exit("pywebview fehlt. Bitte im Ordner backend „uv sync“ ausführen.")
 
     port = free_port()
     # Sitzungsgeheimnis (Plan 15): Das Fenster öffnet die Anmelde-Adresse, bekommt dort das

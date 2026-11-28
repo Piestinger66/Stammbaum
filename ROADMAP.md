@@ -163,10 +163,11 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [x] GEDCOM-7.0-Import (Plan 13, 2026-11-14) – getestet mit allen 23 offiziellen Testdateien von FamilySearch (nur lokal; siehe docs/design.md, Abschnitt 8)
 - [x] Fotos beim GEDCOM-Import + GEDZIP-Import (`.gdz`) – Plan 14 (2026-11-15): Fotos aus ZIP/GEDZIP oder (im Programmfenster) aus dem Ordner neben der `.ged`; ein Hauptbild je Person (`_PRIM`, sonst erstes Bild), übrige Dateien in den Anmerkungen; getestet mit den offiziellen GEDZIP-Dateien und am echten Fenster-Dialog
 - [x] Datenschutz-Filter beim GEDCOM-Export (Lebende anonymisiert, Häkchen „verstorben“; Plan 9) – Bildexport bewusst ohne Filter
-- [ ] Natives Programmfenster (pywebview) als Standardstart
+- [x] Natives Programmfenster (pywebview) als Standardstart (2026-11-28: pywebview feste Abhängigkeit, `uv run stammbaum-fenster`; Verknüpfung ohne `--extra fenster`)
 - [x] Bequemer Start per Doppelklick (Desktop-Verknüpfung ohne Konsole, baut das Frontend nur bei Bedarf; `uv run stammbaum-verknuepfung`)
 - [x] Schutz gegen doppelten Start (Sperre je Datenordner; Fenster und Server schließen sich aus)
-- [ ] Hinweis „bereits geöffnet“ erscheint hinter anderen Fenstern, trotz MB_TOPMOST/MB_SETFOREGROUND. Ideen: Fenster der laufenden Instanz nach vorne holen statt Hinweis, oder AttachThreadInput/AllowSetForegroundWindow
+- [x] Hinweis „bereits geöffnet“ erschien hinter anderen Fenstern → zweiter Start holt jetzt das Fenster der laufenden Instanz nach vorne (Prozessnummer in `data/stammbaum.pid`, 2026-11-28); Hinweis nur noch als Notlösung
+- [x] `index.html` mit `Cache-Control: no-cache`, damit nach Updates die neue Oberfläche lädt (2026-11-28)
 - [x] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
 - [x] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)

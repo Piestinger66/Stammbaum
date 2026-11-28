@@ -142,8 +142,17 @@ folgt als Roadmap-Punkt (Phase 2 zum Ausprobieren, Phase 4 im Installer).
 
 ### Programmfenster (Option D, Plan 4, 2026-11-11)
 
-Start: `uv run --extra fenster stammbaum-fenster` (`backend/stammbaum/window.py`). pywebview ist eine
-*optionale* Abhängigkeit (Extra `fenster`); unter Windows nutzt es das vorinstallierte Edge WebView2.
+Start: `uv run stammbaum-fenster` (`backend/stammbaum/window.py`). Seit 2026-11-28 ist das
+Programmfenster der Standardstart und pywebview eine feste Abhängigkeit (vorher Extra `fenster`;
+das leere Extra bleibt für alte Verknüpfungen). Unter Windows nutzt es das vorinstallierte Edge WebView2.
+
+- **Zweiter Start (2026-11-28):** Die laufende Instanz schreibt ihre Prozessnummer nach
+  `data/stammbaum.pid` (neben der Sperre `stammbaum.lock`). Ein zweiter Start holt deren Fenster
+  mit `bring_to_front` nach vorne (AttachThreadInput-Trick, notfalls kurz „immer oben“). Nur wenn
+  es keins gibt (Browserbetrieb, Fenster öffnet sich noch), erscheint der Hinweis „bereits geöffnet“.
+- **Cache (2026-11-28):** `index.html` wird mit `Cache-Control: no-cache` ausgeliefert, damit nach
+  einem Programm-Update sofort die neue Oberfläche lädt; `assets/` (Hash im Dateinamen) mit
+  `immutable` (`main.FrontendFiles`).
 
 - **Programmsymbol (2026-11-13):** eine Quelle `backend/stammbaum/assets/stammbaum.ico`
   (`config.ICON_PATH`) für Desktop-Verknüpfung, Fenster (`webview.start(icon=…)` – wirkt unter

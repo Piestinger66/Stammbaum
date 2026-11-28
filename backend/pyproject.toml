@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2.9",
     "pillow>=13.0.0",
     "send2trash>=2.2.0",
+    "pywebview>=6.2.1",
 ]
 
 [project.scripts]
@@ -22,10 +23,10 @@ stammbaum-verknuepfung = "stammbaum.launcher:create_shortcut"
 [project.gui-scripts]
 stammbaum-start = "stammbaum.launcher:main"
 
+# Früher war pywebview optional (Extra „fenster“). Das Programmfenster ist jetzt der Standard;
+# das leere Extra bleibt, damit ältere Desktop-Verknüpfungen (`--extra fenster`) weiter starten.
 [project.optional-dependencies]
-fenster = [
-    "pywebview>=6.2.1",
-]
+fenster = []
 
 [dependency-groups]
 dev = [

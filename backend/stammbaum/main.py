@@ -39,6 +39,24 @@ from stammbaum.trees import TreeInfo
 from stammbaum.workspace import TreeManager
 
 
+class FrontendFiles(StaticFiles):
+    """Gebaute Oberfläche mit passenden Cache-Regeln.
+
+    index.html muss jedes Mal neu geprüft werden – sonst zeigt das Fenster nach einem
+    Programm-Update die alte Oberfläche. Die Dateien unter assets/ tragen einen Hash im
+    Namen (Vite), ändern sich also nie unter demselben Namen und dürfen dauerhaft im Cache
+    bleiben.
+    """
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200 and path.replace("\\", "/").startswith("assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(
     settings: Settings | None = None,
     save_dialog: SaveDialog | None = None,
@@ -140,5 +158,5 @@ def create_app(
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
         # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+        app.mount("/", FrontendFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app

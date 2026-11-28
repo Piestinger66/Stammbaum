@@ -166,6 +166,7 @@ def test_main_refuses_second_start_and_keeps_log(start_env, monkeypatch, tmp_pat
     infos, opened = [], []
     monkeypatch.setattr(launcher, "show_info", infos.append)
     monkeypatch.setattr(launcher, "open_window", lambda: opened.append(True))
+    monkeypatch.setattr(launcher, "bring_running_to_front", lambda _pid: False)
 
     with single_instance(tmp_path / "data"):  # erste Instanz läuft
         launcher.main()
@@ -173,6 +174,25 @@ def test_main_refuses_second_start_and_keeps_log(start_env, monkeypatch, tmp_pat
     assert opened == []
     assert len(infos) == 1 and "bereits" in infos[0]
     assert log_path.read_text(encoding="utf-8") == "Protokoll der laufenden Instanz"
+
+
+def test_second_start_brings_running_window_to_front(start_env, monkeypatch, tmp_path):
+    """Statt eines Hinweises, der hinter anderen Fenstern verschwinden kann, kommt das
+    laufende Programmfenster nach vorne."""
+    import os
+
+    from stammbaum.instance import single_instance
+
+    infos, fronted = [], []
+    monkeypatch.setattr(launcher, "show_info", infos.append)
+    monkeypatch.setattr(launcher, "open_window", lambda: None)
+    monkeypatch.setattr(launcher, "bring_running_to_front", lambda pid: fronted.append(pid) or True)
+
+    with single_instance(tmp_path / "data"):
+        launcher.main()
+
+    assert fronted == [os.getpid()]
+    assert infos == []
 
 
 def test_message_boxes_stay_on_top():
@@ -191,7 +211,7 @@ def test_shortcut_arguments_point_to_backend(tmp_path):
     args = launcher.shortcut_arguments(tmp_path / "mit Leerzeichen" / "backend")
     assert args == (
         f'run --project "{tmp_path / "mit Leerzeichen" / "backend"}" '
-        "--extra fenster stammbaum-start"
+        "stammbaum-start"
     )
 
 
