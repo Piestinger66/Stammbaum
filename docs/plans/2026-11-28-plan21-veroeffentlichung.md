@@ -1,6 +1,6 @@
 # Plan 21: Veröffentlichung von Version 1.0 auf GitHub (Phase 4)
 
-Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten)
+Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort)
 
 **Ziel:** Ahnengrün als Version 1.0 öffentlich auf GitHub. Jeder kann den Quellcode
 herunterladen und das Programm selbst bauen und starten – von Hand nach README oder mit einem
@@ -81,6 +81,18 @@ ordnereigene Regeln außen vor).
 - **Frischtest:** Repo in einen leeren Ordner klonen, genau nach README einrichten, mit leerem
   Datenordner starten, Testfamilie laden. Alles, was hakt, in README/AGENTS.md nachbessern.
   Ergebnis im Plan festhalten.
+
+**Ergebnis Frischtest (2026-11-28):** Repo (Stand bc3144d) in leeren Scratchpad-Ordner geklont
+(per SSH, solange privat; HTTPS ohne Anmeldung geht erst nach dem Öffentlichstellen), dann genau
+die README-Befehle: `npm ci` (19 s), `npm run build`, `uv sync` (zusammen ~23 s), alle ohne Fehler.
+Start wie per Doppelklick (`.venv\Scripts\stammbaum-start.exe`): Fenster „Mein Stammbaum –
+Ahnengrün“, leerer Baum in `data/baeume` des Klons angelegt. Browserbetrieb aus dem Klon:
+„Testfamilie laden“ → 31 Personen, 3 Fotos, Baum gezeichnet. Nachgebessert: Hinweis, dass
+npm-Warnungen zu `install-scripts` harmlos sind. **Nicht geprüft** (auf diesem Rechner nicht
+nachstellbar): `winget`-Installation von uv/Node/Git auf einem leeren PC, `uv sync` ohne
+vorhandenes Python (uv lädt es dann selbst), `stammbaum-verknuepfung` (hätte die echte
+Desktop-Verknüpfung überschrieben). Die prüfbaren Befehle aus `AGENTS.md` laufen sauber
+(ruff check/format, `npm run check`: 0 Fehler).
 
 ### D – Sicherheitsprüfung vor dem Release
 

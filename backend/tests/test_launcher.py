@@ -209,10 +209,7 @@ def test_message_boxes_stay_on_top():
 
 def test_shortcut_arguments_point_to_backend(tmp_path):
     args = launcher.shortcut_arguments(tmp_path / "mit Leerzeichen" / "backend")
-    assert args == (
-        f'run --project "{tmp_path / "mit Leerzeichen" / "backend"}" '
-        "stammbaum-start"
-    )
+    assert args == (f'run --project "{tmp_path / "mit Leerzeichen" / "backend"}" stammbaum-start')
 
 
 def test_uvw_is_found_next_to_uv(tmp_path):

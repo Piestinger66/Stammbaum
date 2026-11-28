@@ -67,7 +67,7 @@ uv sync
 uv run stammbaum-verknuepfung
 ```
 
-Der letzte Befehl legt auf dem Desktop das Symbol **„Ahnengrün“** an. Ein Doppelklick darauf
+Gelbe Warnungen von `npm` (z. B. zu `install-scripts`) sind harmlos. Der letzte Befehl legt auf dem Desktop das Symbol **„Ahnengrün“** an. Ein Doppelklick darauf
 öffnet das Programm. Zum Ausprobieren: oben links auf den Baumnamen klicken →
 **„Testfamilie laden …“**.
 
