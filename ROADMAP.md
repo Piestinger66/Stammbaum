@@ -174,7 +174,7 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung – **verschoben** (2026-11-28); Vorüberlegungen: Inno-Setup-Setup.exe ohne Adminrechte, Daten in `%LOCALAPPDATA%\Ahnengrün`
 - [x] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)
 - [x] Sicherheitsprüfung 2026-11-15 (Claude Security, 7 LOW-Befunde) abgearbeitet (2026-11-17): ReDoS/quadratische Laufzeit beim GEDCOM-Import (F3–F5), fremde Sicherungen vor der Migration prüfen (F6), Pflicht-Header gegen fremde localhost-Seiten (F2), Sitzungsgeheimnis gegen andere lokale Prozesse/Konten (F1/F7, Plan 15)
-- [~] Veröffentlichung von Version 1.0 auf GitHub (Quellcode, README für Fremde, AGENTS.md) – Plan 21
+- [~] Veröffentlichung von Version 1.0 auf GitHub (Quellcode, README für Fremde, AGENTS.md) – Plan 21 – vorbereitet bis Version 1.0.0 (Datenschutz-Durchsicht, README, AGENTS.md + Frischtest, Sicherheitsprüfung ohne Befund); offen: Veröffentlichen (Tranche F)
 
 ## Phase 5 – Ausbau (abgeschlossen 2026-11-25)
 

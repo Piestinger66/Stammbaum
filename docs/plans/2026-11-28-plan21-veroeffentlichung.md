@@ -1,6 +1,6 @@
 # Plan 21: Veröffentlichung von Version 1.0 auf GitHub (Phase 4)
 
-Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort) · Tranche D umgesetzt (Sicherheitsprüfung ohne Befund – Ergebnis dort)
+Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort) · Tranche D umgesetzt (Sicherheitsprüfung ohne Befund – Ergebnis dort) · Tranche E umgesetzt (Version 1.0.0, Test `test_version.py` hält Paket, `__version__` und Oberfläche gleich; Release-Text unten)
 
 **Ziel:** Ahnengrün als Version 1.0 öffentlich auf GitHub. Jeder kann den Quellcode
 herunterladen und das Programm selbst bauen und starten – von Hand nach README oder mit einem
@@ -113,6 +113,34 @@ Historie schon in Tranche A ohne Treffer.
 - Text für die Release-Seite (was drin ist, Schnellstart-Verweis, bekannte Grenzen) als
   Entwurf in diesem Plan.
 - Tag `v1.0.0` erst anlegen, wenn E committet ist.
+
+**Entwurf Release-Text `v1.0.0`:**
+
+> ## Ahnengrün 1.0 – erste öffentliche Version
+>
+> Ahnengrün ist ein Programm für den eigenen Familienstammbaum, das komplett auf deinem Rechner
+> läuft – ohne Cloud, ohne Konto.
+>
+> **Was drin ist**
+> - Personen und Familien erfassen, auch mit ungefähren Daten; Fotos mit Bildausschnitt;
+>   Warnzeichen bei widersprüchlichen Angaben
+> - Stammbaum frei gestalten: Ansichten, Karten verschieben, Texte, Darstellungen, Farben,
+>   Hintergrundbild, Zweige ein- und ausblenden
+> - Quellen und Belege mit Scans, Ortsverzeichnis, Rechercheaufgaben
+> - GEDCOM 5.5.1 und 7.0 importieren und exportieren (auch mit Fotos als ZIP/GEDZIP), lebende
+>   Personen beim Export anonymisierbar
+> - Bild-Export (PNG, SVG, PDF), mehrere Stammbäume, Sicherung und Wiederherstellen
+> - „Testfamilie“ zum Ausprobieren
+>
+> **Installieren:** Es gibt (noch) kein Setup. Ahnengrün wird mit uv und Node.js selbst gebaut –
+> Schritt für Schritt im [Schnellstart im README](README.md#schnellstart-windows-1011), gern mit
+> Hilfe eines KI-Assistenten. Den Quellcode gibt es unten als ZIP; empfohlen ist `git clone`,
+> weil dann das Aktualisieren mit einem Befehl geht.
+>
+> **Bekannte Grenzen:** getestet unter Windows 10/11 (Linux/macOS ungetestet); für eine Person
+> an einem Rechner; nicht im Netz betreiben. Details im README.
+>
+> Fehler bitte als Issue melden, Sicherheitslücken vertraulich über „Report a vulnerability“.
 
 ### F – Veröffentlichen (nur mit ausdrücklicher Zustimmung)
 
