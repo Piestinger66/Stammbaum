@@ -1,6 +1,6 @@
 # Plan 21: Veröffentlichung von Version 1.0 auf GitHub (Phase 4)
 
-Stand: 2026-11-28 · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort) · Tranche D umgesetzt (Sicherheitsprüfung ohne Befund – Ergebnis dort) · Tranche E umgesetzt (Version 1.0.0, Test `test_version.py` hält Paket, `__version__` und Oberfläche gleich; Release-Text unten)
+Stand: 2026-11-28 · **FERTIG** – veröffentlicht als [v1.0.0](https://github.com/Piestinger66/Stammbaum/releases/tag/v1.0.0) · Tranche A umgesetzt (Datenschutz-Durchsicht, siehe Ergebnis dort) · Tranche B umgesetzt (README neu: Bilder in `docs/bilder/` per Headless-Edge aus der Testfamilie, Funktionsliste, Schnellstart mit winget/git/npm ci/uv, KI-Abschnitt mit Beispiel-Anfrage, Plattformen, Grenzen, Fehler melden; „Entwicklung“ nach hinten) · Tranche C umgesetzt (`AGENTS.md`, Frischtest bestanden – Ergebnis dort) · Tranche D umgesetzt (Sicherheitsprüfung ohne Befund – Ergebnis dort) · Tranche E umgesetzt (Version 1.0.0, Test `test_version.py` hält Paket, `__version__` und Oberfläche gleich; Release-Text unten)
 
 **Ziel:** Ahnengrün als Version 1.0 öffentlich auf GitHub. Jeder kann den Quellcode
 herunterladen und das Programm selbst bauen und starten – von Hand nach README oder mit einem
@@ -149,6 +149,13 @@ Historie schon in Tranche A ohne Treffer.
   reporting“ einschalten.
 - Release `v1.0.0` mit dem Text aus E anlegen (GitHub hängt den Quellcode als ZIP an).
 - Kontrolle: Repo-Seite ohne Anmeldung aufrufen, README und Bilder sichtbar, ZIP lädt.
+
+**Ergebnis (2026-11-28, mit Zustimmung des Nutzers):** Repo öffentlich, Beschreibung und Themen
+(genealogy, family-tree, gedcom, fastapi, svelte, desktop-app) gesetzt, „Private vulnerability
+reporting“ eingeschaltet. Tag `v1.0.0` (annotiert, auf 6a7ad0e) gepusht, Release „Ahnengrün 1.0“
+als „Latest“ mit dem Text aus Tranche E (Link zum Schnellstart als volle URL). Kontrolle ohne
+Anmeldung: Repo-Seite, Release-Seite, Bilder, `AGENTS.md` und ZIP (1,3 MB) liefern 200;
+`git clone` per HTTPS ohne Zugangsdaten klappt.
 
 ## Sicherheit
 
