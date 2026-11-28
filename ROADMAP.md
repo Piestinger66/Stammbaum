@@ -10,12 +10,14 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 17 – Karte mit dynamischer Höhe](docs/plans/2026-11-21-plan17-dynamische-karten.md) ·
 [Plan 18 – Quellenverwaltung](docs/plans/2026-11-21-plan18-quellen.md) ·
 [Plan 19 – Orte](docs/plans/2026-11-22-plan19-orte.md) ·
-[Plan 20 – Recherche](docs/plans/2026-11-22-plan20-recherche.md).
+[Plan 20 – Recherche](docs/plans/2026-11-22-plan20-recherche.md) ·
+[Plan 21 – Veröffentlichung](docs/plans/2026-11-28-plan21-veroeffentlichung.md).
 
 **Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben),
 danach Phase 4 (Installer, Programmfenster als Standardstart, Veröffentlichung). Alles Weitere
 kommt in eine Folgeversion. Phase 5 ist abgeschlossen (2026-11-25); KI-Hintergrundbilder sind
-gestrichen (Nutzerwahl 2026-11-25).
+gestrichen (Nutzerwahl 2026-11-25). Der Installer ist auf unbestimmte Zeit verschoben; Version 1.0
+erscheint als Quellcode auf GitHub (Nutzerwahl 2026-11-28, Plan 21).
 
 Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
@@ -169,10 +171,10 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [x] Hinweis „bereits geöffnet“ erschien hinter anderen Fenstern → zweiter Start holt jetzt das Fenster der laufenden Instanz nach vorne (Prozessnummer in `data/stammbaum.pid`, 2026-11-28); Hinweis nur noch als Notlösung
 - [x] `index.html` mit `Cache-Control: no-cache`, damit nach Updates die neue Oberfläche lädt (2026-11-28)
 - [x] Benutzeranleitung für neue Anwender ([docs/anleitung.md](docs/anleitung.md)): was jeder Knopf und jede Aktion bewirkt. Wächst laufend mit Verständnisfragen; zur Verteilung vollständig
-- [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung
+- [ ] Installer (PyInstaller) für Nutzer ohne Entwicklungsumgebung – **verschoben** (2026-11-28); Vorüberlegungen: Inno-Setup-Setup.exe ohne Adminrechte, Daten in `%LOCALAPPDATA%\Ahnengrün`
 - [x] README „Bekannte Grenzen“ (keine Auth → nicht öffentlich hosten)
 - [x] Sicherheitsprüfung 2026-11-15 (Claude Security, 7 LOW-Befunde) abgearbeitet (2026-11-17): ReDoS/quadratische Laufzeit beim GEDCOM-Import (F3–F5), fremde Sicherungen vor der Migration prüfen (F6), Pflicht-Header gegen fremde localhost-Seiten (F2), Sitzungsgeheimnis gegen andere lokale Prozesse/Konten (F1/F7, Plan 15)
-- [ ] Veröffentlichung auf GitHub
+- [~] Veröffentlichung von Version 1.0 auf GitHub (Quellcode, README für Fremde, AGENTS.md) – Plan 21
 
 ## Phase 5 – Ausbau (abgeschlossen 2026-11-25)
 

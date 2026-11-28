@@ -24,3 +24,7 @@ Thumbs.db
 
 # Öffentliche GEDCOM-Prüfdateien (Plan 12, Schritt 7) – Lizenz unklar, nur lokal
 /testdata/
+
+# Lokale Claude-Code-Einstellungen und Ergebnisse von Sicherheitsprüfungen
+.claude/settings.local.json
+CLAUDE-SECURITY-*/

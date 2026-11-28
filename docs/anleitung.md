@@ -393,7 +393,7 @@ das Dokument wiederzufinden.
 |---|---|---|
 | **Titel** | Name des Dokuments, so dass du es in der Liste wiedererkennst | Taufbuch Rihenberk 1890–1900 |
 | **Autor / Herausgeber** | Wer es verfasst oder herausgegeben hat – bei Büchern, Ortschroniken, Zeitungen, Briefen | Pfarramt Rihenberk; Gemeinde Bad Goisern |
-| **Archiv** | **Wo das Original aufbewahrt wird** – Pfarr-, Diözesan-, Landes- oder Staatsarchiv, Standesamt, Bibliothek, Familienbesitz | Diözesanarchiv Koper; Familienbesitz Licen |
+| **Archiv** | **Wo das Original aufbewahrt wird** – Pfarr-, Diözesan-, Landes- oder Staatsarchiv, Standesamt, Bibliothek, Familienbesitz | Diözesanarchiv Koper; Familienbesitz Berger |
 | **Signatur** | **Die Kennnummer, unter der das Archiv das Stück führt** – damit lässt es sich dort bestellen oder online aufrufen; steht meist auf dem Buchrücken, im Archivkatalog oder in der Bildunterschrift bei Matricula u. Ä. | Taufbuch Tom. IV; 03-12/2 |
 | **Link** | Adresse einer Online-Fassung (Matricula, FamilySearch, Archivportal); nur `http(s)://` | https://data.matricula-online.eu/… |
 | **Notiz zur Quelle** | Alles, was zur ganzen Quelle gehört: Sprache, Schrift, Zustand, Lücken, wann und wie du sie eingesehen hast | Latein, Kurrent; Jahrgang 1893 fehlt |
@@ -408,7 +408,7 @@ und den Besitzer ein; eine Signatur gibt es dann meist nicht.
 | Feld | Wozu | Beispiel |
 |---|---|---|
 | **Fundstelle** | Wo genau in der Quelle die Angabe steht – Seite, Eintragsnummer, Blatt, Bild-Nr. im Online-Archiv | S. 47, Nr. 112; Bild 23 |
-| **Notiz** | Was du dort gelesen hast oder wie sicher es ist – z. B. Abschrift des Eintrags, Taufpaten, Zweifel | Pate: Josef Luznik; Datum schwer lesbar |
+| **Notiz** | Was du dort gelesen hast oder wie sicher es ist – z. B. Abschrift des Eintrags, Taufpaten, Zweifel | Pate: Josef Lindner; Datum schwer lesbar |
 | **Scans** | Bilder der Stelle selbst | Foto der Kirchenbuchseite |
 
 Beim **GEDCOM-Export** wird das Archiv zu einem eigenen Archiv-Eintrag (`REPO`), die Signatur
