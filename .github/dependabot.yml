@@ -18,6 +18,11 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # svelte-check verlangt TypeScript 5 oder 6 – TypeScript 7 erst übernehmen,
+      # wenn svelte-check es unterstützt (dann diesen Eintrag entfernen).
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
