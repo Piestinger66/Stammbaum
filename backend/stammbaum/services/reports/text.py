@@ -25,7 +25,7 @@ MONTHS = (
 UNNAMED = "Unbenannt"  # wie im Frontend (labels.de.ts → unnamed)
 LIVING = "Lebende Person"  # Platzhalter beim Anonymisieren (Plan 22, Entscheidung 2)
 UNKNOWN_PARTNER = "Partner unbekannt"
-# Ehezeichen; Noto Sans hat kein „⚭“ – wie es im PDF erscheint, klärt Tranche C/D (pdf.py).
+# Ehezeichen; Noto Sans hat kein „⚭“ – pdf.py zeichnet an seiner Stelle zwei Ringe (Nutzerwahl).
 MARRIAGE = "⚭"
 # Art der Verbindung (Family.kind): Zeichen bzw. Wort vor Datum/Ort, Wort ohne Datum/Ort
 UNION_SYMBOL = {"marriage": MARRIAGE, "partnership": "Partnerschaft", "unknown": "Verbindung"}

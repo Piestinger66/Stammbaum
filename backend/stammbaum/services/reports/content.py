@@ -3,6 +3,11 @@
 Hier ist schon alles entschieden: anonymisiert, nummeriert, mit Fußnoten. pdf.py setzt nur noch,
 was hier steht – Daten eines anonymisierten Lebenden erreichen den PDF-Satz gar nicht.
 
+Ahnenliste (Kekule, Breitensuche) und Nachkommenliste (d'Aboville, Tiefensuche mit eigenem Stapel –
+keine Rekursion): Wer schon vorkam, erscheint nur noch als „siehe Nr. …“, ohne seine Vorfahren
+bzw. Nachkommen erneut aufzuführen. Das fängt Ahnenschwund ab und lässt auch Kreise aus
+fehlerhaften Importen enden.
+
 Personenblatt: ausführlich nur die Hauptperson (Lebensdaten, Foto, Anmerkungen, Belege) und die
 Verbindungen ihrer Familien. Eltern, Geschwister, Partner und Kinder erscheinen mit einer kurzen
 Lebenszeile ohne Belege – deren Einzelheiten gehören auf ihr eigenes Personenblatt.
@@ -10,6 +15,7 @@ Lebenszeile ohne Belege – deren Einzelheiten gehören auf ihr eigenes Personen
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,6 +23,7 @@ from typing import TYPE_CHECKING
 from stammbaum.services.reports import text
 
 if TYPE_CHECKING:
+    from stammbaum.db.models import Family
     from stammbaum.services.reports.index import TreeIndex
 
 
@@ -142,4 +149,140 @@ def person_sheet(index: TreeIndex, person_id: int) -> Report:
         sections=[Section(heading, entries) for heading, entries in parts if entries],
         footnotes=index.footnotes,
         filename=text.safe_filename(f"Personenblatt {name}"),
+    )
+
+
+# --- Listen ----------------------------------------------------------------------------------
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def _summary(generations: int, persons: int) -> str:
+    return (
+        f"{_count(generations, 'Generation', 'Generationen')}, "
+        f"{_count(persons, 'Person', 'Personen')}"
+    )
+
+
+def _name(index: TreeIndex, person_id: int, suffix: str | None) -> str:
+    name = index.name(person_id)
+    return f"{name} ({suffix})" if suffix and not index.is_hidden(person_id) else name
+
+
+def _full(
+    index: TreeIndex, person_id: int, number: str, indent: int = 0, suffix: str | None = None
+) -> Entry:
+    """Ausführlicher Eintrag; Reihenfolge der Aufrufe = Reihenfolge der Fußnoten."""
+    name_refs = index.name_refs(person_id)
+    return Entry(
+        person_id,
+        number,
+        _name(index, person_id, suffix),
+        lines=index.facts(person_id),
+        photo=index.photo(person_id),
+        notes=index.notes(person_id),
+        indent=indent,
+        name_refs=name_refs,
+    )
+
+
+def _within(limit: int | None, generation: int) -> bool:
+    """Darf hinter dieser Generation noch eine kommen?"""
+    return limit is None or generation < limit
+
+
+def ancestors(index: TreeIndex, person_id: int) -> Report:
+    """Ahnenliste nach Kekule: 1 Proband, Vater 2n, Mutter 2n+1. LookupError bei unbekannter
+    Person. Die Ehe der Eltern steht beim Vater (ohne Vater bei der Mutter)."""
+    index.require(person_id)
+    limit = index.options.generations
+    seen: dict[int, int] = {}
+    generations: dict[int, list[Entry]] = {}
+    # (Person, Kekule-Nummer, Generation, Elternfamilie, deren Ehe beim Eintrag steht)
+    queue: deque[tuple[int, int, int, Family | None]] = deque([(person_id, 1, 1, None)])
+    while queue:
+        pid, number, generation, union = queue.popleft()
+        entries = generations.setdefault(generation, [])
+        if pid in seen:
+            entries.append(Entry(pid, str(number), index.name(pid), see=f"siehe Nr. {seen[pid]}"))
+            continue
+        seen[pid] = number
+        entry = _full(index, pid, str(number))
+        if union is not None:
+            entry.partners = index.union_lines(union, bare=False)
+        entries.append(entry)
+        family = index.birth_family(pid) if _within(limit, generation) else None
+        if family is None:
+            continue
+        father, mother = index.father_mother(family)
+        if father is not None:
+            queue.append((father, 2 * number, generation + 1, family))
+        if mother is not None:
+            queue.append((mother, 2 * number + 1, generation + 1, None if father else family))
+    name = index.name(person_id)
+    return Report(
+        title=f"Ahnenliste von {name}",
+        summary=_summary(len(generations), len(seen)),
+        tree_name=index.tree_name,
+        sections=[Section(text.ancestor_generation(g), e) for g, e in generations.items()],
+        footnotes=index.footnotes,
+        empty_hint="Keine Vorfahren eingetragen." if len(generations) == 1 else None,
+        filename=text.safe_filename(f"Ahnenliste {name}"),
+    )
+
+
+def _children(index: TreeIndex, person_id: int) -> list[tuple[int, str]]:
+    """Kinder über alle Familien der Person fortlaufend, jedes einmal (Kind, Beziehung)."""
+    counted: set[int] = set()
+    children: list[tuple[int, str]] = []
+    for family in index.families_of(person_id):
+        for link in family.children:
+            if link.child_id not in counted:
+                counted.add(link.child_id)
+                children.append((link.child_id, link.relation))
+    return children
+
+
+def descendants(index: TreeIndex, person_id: int) -> Report:
+    """Nachkommenliste nach d'Aboville (1, 1.1, 1.1.1 …) in Tiefenreihenfolge; Partner je
+    Familie beim Eintrag. LookupError bei unbekannter Person."""
+    index.require(person_id)
+    limit = index.options.generations
+    seen: dict[int, str] = {}
+    entries: list[Entry] = []
+    depth_reached = 0
+    # (Person, Nummer, Generation, Beziehung zu den Eltern)
+    stack: list[tuple[int, str, int, str]] = [(person_id, "1", 1, "birth")]
+    while stack:
+        pid, number, generation, relation = stack.pop()
+        suffix = text.RELATION_SUFFIX.get(relation)
+        if pid in seen:
+            name = _name(index, pid, suffix)
+            see = f"siehe Nr. {seen[pid]}"
+            entries.append(Entry(pid, number, name, see=see, indent=generation - 1))
+            continue
+        seen[pid] = number
+        depth_reached = max(depth_reached, generation)
+        entry = _full(index, pid, number, generation - 1, suffix)
+        lines = (index.partner_line(f, pid) for f in index.families_of(pid))
+        entry.partners = [line for line in lines if line is not None]
+        entries.append(entry)
+        if _within(limit, generation):
+            children = _children(index, pid)
+            for position in range(len(children), 0, -1):  # rückwärts: 1.1 kommt zuerst dran
+                child, child_relation = children[position - 1]
+                stack.append((child, f"{number}.{position}", generation + 1, child_relation))
+    name = index.name(person_id)
+    has_children = bool(_children(index, person_id))
+    return Report(
+        title=f"Nachkommenliste von {name}",
+        summary=_summary(depth_reached, len(seen)),
+        tree_name=index.tree_name,
+        # Ein Abschnitt ohne Überschrift: Tiefenreihenfolge mit Einrückung statt Generationsblöcken
+        sections=[Section("", entries)],
+        footnotes=index.footnotes,
+        empty_hint=None if has_children else "Keine Nachkommen eingetragen.",
+        filename=text.safe_filename(f"Nachkommenliste {name}"),
     )

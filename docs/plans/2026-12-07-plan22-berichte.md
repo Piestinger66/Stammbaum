@@ -10,8 +10,20 @@ Datum → „† verstorben“; Verbindung ohne Datum → „verheiratet“/„P
 „Verbindung …“ (wie GEDCOM-Export); Ende → „geschieden“/„getrennt …“; Eltern über Adoption/Pflege
 mit Zeile „Adoptiveltern“/„Pflegeeltern“. Datenklassen in `content.py`, `index.py` importiert sie
 (kein Kreisimport: `content.py` kennt `TreeIndex` nur für Typen).
-**Offen für Tranche C:** Noto Sans hat kein „⚭“ (U+26AD) und kein „∞“ – Darstellung der Ehe
-im PDF mit Nutzer klären (Ringe zeichnen oder Wort „verh.“).
+Tranche C umgesetzt (`ancestors`, `descendants`, `tests/test_report_lists.py` mit 19 Tests inkl.
+Last 2.000 Personen ≈ 0,7 s und Kreis per SQL; 939 pytest). Dabei festgelegt: Ahnenliste nimmt
+die leibliche Elternfamilie, sonst die erste; Vater/Mutter über das Geschlecht, sonst Partner 1/2;
+die Ehe der Eltern steht beim Vater (ohne Vater bei der Mutter), nur mit Datum/Ort/Ende.
+Nachkommenliste als **ein Abschnitt ohne Überschrift** in Tiefenreihenfolge mit Einrückung (keine
+Generationsblöcke – sie würden die d'Aboville-Folge zerreißen; `descendant_generation` bleibt
+vorerst ungenutzt); Partnerzeile „⚭ 1905 in Wien mit Frau (* 1885, † 1910), geschieden 1930“,
+Belege der Familie an dieser Zeile; Kind in zwei Familien desselben Elternteils zählt einmal;
+Adoptiv-/Pflegekinder mit „(adoptiert)“/„(Pflegekind)“.
+**Ehezeichen (Nutzerwahl 2026-12-07): Ringe zeichnen.** Noto Sans hat kein „⚭“ (U+26AD) und
+kein „∞“. Der Inhalt behält „⚭“ (`text.MARRIAGE`) als Kennzeichen am Zeilenanfang; `pdf.py`
+(Tranche D) setzt an seiner Stelle zwei verschlungene Kreise in Schrifthöhe und den Rest der
+Zeile dahinter. Test in D1: das Zeichen erscheint nie als Text im PDF, die Seite enthält die
+Zeichnung.
 
 **Ziel:** Drei druckfertige PDF-Berichte – Personenblatt, Ahnenliste, Nachkommenliste – mit
 Fotos, Quellenangaben und Anmerkungen; auf Wunsch mit anonymisierten Lebenden.
@@ -211,28 +223,28 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 
 ## Tranche C – Ahnen- und Nachkommenliste
 
-- [ ] **C1 Test zuerst (Ahnenliste):**
+- [x] **C1 Test zuerst (Ahnenliste):**
       - Drei Generationen → Nummern 1, 2, 3, 4–7; fehlende Mutter → Nummer 3 fehlt, 6/7 auch;
         Überschriften „2. Generation – Eltern“ usw.; Zusammenfassung „3 Generationen, 6 Personen“.
       - Ahnenschwund (Cousins heiraten): zweite Fundstelle `see == "siehe Nr. 12"`, ohne Zeilen;
         Vorfahren hinter dem Verweis werden nicht erneut aufgeführt.
       - `generations=2` → nur 1–3.
       - Keine Eltern → `empty_hint == "Keine Vorfahren eingetragen."`, Proband trotzdem da.
-- [ ] **C2 Test zuerst (Nachkommenliste):**
+- [x] **C2 Test zuerst (Nachkommenliste):**
       - Nummern 1, 1.1, 1.2, 1.1.1 über zwei Familien fortlaufend; `indent` = Tiefe;
         `partners` je Familie „⚭ 1912 in Wien mit Hans Lindner (* … † …)“, ohne Datum nur
         „⚭ mit …“; Art „Partnerschaft“ statt ⚭ bei `kind != married`.
       - Person doppelt erreichbar (Nachkommen heiraten untereinander) → zweiter Auftritt
         „siehe Nr. 1.1.2“.
       - `generations=1` → nur Proband; keine Kinder → „Keine Nachkommen eingetragen.“
-- [ ] **C3 Test Last/Kreis:** künstlicher Baum mit 2.000 Personen (10 Generationen
+- [x] **C3 Test Last/Kreis:** künstlicher Baum mit 2.000 Personen (10 Generationen
       Nachkommen, Ahnenkette) → beide Listen in < 2 s; Kreis in den Daten (direkt per SQL
       angelegt, wie ihn ein fehlerhafter Import liefern könnte) → endet, jede Person einmal
       ausführlich.
-- [ ] **C4 Umsetzen** `content.ancestors(index, pid)` (Breitensuche mit Kekule-Nummer, Menge
+- [x] **C4 Umsetzen** `content.ancestors(index, pid)` (Breitensuche mit Kekule-Nummer, Menge
       `seen: dict[pid, number]`) und `content.descendants(index, pid)` (Tiefensuche iterativ
       mit Stapel, keine Rekursion, gleiche `seen`-Regel). Generationsgrenze beachten.
-- [ ] **C5** Tests grün, ruff. Commit anbieten.
+- [x] **C5** Tests grün, ruff. Commit anbieten.
 
 ## Tranche D – PDF und API
 

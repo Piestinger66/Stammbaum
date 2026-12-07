@@ -181,11 +181,13 @@ class TreeIndex:
         )
         return [Line(line)] if line else []
 
-    def union_lines(self, family: Family) -> list[Line]:
-        """Beginn („⚭ 1912 in Graz“) und Ende („geschieden 1930“) einer Verbindung."""
+    def union_lines(self, family: Family, bare: bool = True) -> list[Line]:
+        """Beginn („⚭ 1912 in Graz“) und Ende („geschieden 1930“) einer Verbindung.
+
+        bare=False: ohne Datum und Ort kein bloßes Wort „verheiratet“ (Ahnenliste)."""
         kind = family.kind if family.kind in text.UNION_SYMBOL else "unknown"
         if self.family_hidden(family):
-            word = text.UNION_WORD[kind]
+            word = text.UNION_WORD[kind] if bare else None
             return [Line(word)] if word else []
         place = _place(family.marriage_place_ref)
         start = text.event(text.UNION_SYMBOL[kind], family.marriage_date, place)
@@ -198,12 +200,65 @@ class TreeIndex:
             found, end_found = found + end_found, []
         # Ohne Datum/Ort: Wort („verheiratet“); bei unbekannter Art nur, wenn Belege dranhängen
         word = start or text.UNION_WORD[kind] or (text.UNION_SYMBOL[kind] if found else None)
+        if not bare and start is None:
+            word = None
+            end_found = found + end_found  # Belege dann an der Endzeile (falls es eine gibt)
         lines: list[Line] = []
         if word:
             lines.append(Line(word, self.cite(found)))
         if end:
             lines.append(Line(end, self.cite(end_found)))
         return lines
+
+    def partner_line(self, family: Family, person_id: int) -> Line | None:
+        """Nachkommenliste: „⚭ 1912 in Wien mit Hans Lindner (* 1890, † 1960), geschieden 1930“.
+
+        Ohne Datum/Ort „⚭ mit …“; mit lebendem Partner (anonymisiert) nur Art und Name. Ohne
+        Partner und ohne Angaben keine Zeile."""
+        kind = family.kind if family.kind in text.UNION_SYMBOL else "unknown"
+        symbol = text.UNION_SYMBOL[kind]
+        hidden = self.family_hidden(family)
+        start = None
+        if not hidden:
+            start = text.event(symbol, family.marriage_date, _place(family.marriage_place_ref))
+        words = [start or symbol]
+        partner_id = self.partner_of(family, person_id)
+        if partner_id is not None:
+            partner = self.name(partner_id)
+            life = self.life_lines(partner_id)
+            words.append(f"mit {partner} ({life[0].text})" if life else f"mit {partner}")
+        line = " ".join(words)
+        if hidden:
+            return Line(line)
+        end = text.event(text.UNION_END[kind], family.end_date, None)
+        if end:
+            line += f", {end}"
+        if partner_id is None and start is None and end is None:
+            return None
+        found = [
+            c
+            for fact in ("general", "marriage", "end")
+            for c in self.citations_for("family", family.id, fact)
+        ]
+        return Line(line, self.cite(found))
+
+    def birth_family(self, person_id: int) -> Family | None:
+        """Elternfamilie für die Ahnenliste: die leibliche, sonst die erste eingetragene."""
+        families = self.parents_of(person_id)
+        for family in families:
+            if self.relation(family, person_id) == "birth":
+                return family
+        return families[0] if families else None
+
+    def father_mother(self, family: Family) -> tuple[int | None, int | None]:
+        """Vater und Mutter (Kekule 2n/2n+1) über das Geschlecht, sonst Partner 1/2."""
+        first, second = family.partner1_id, family.partner2_id
+        sex = {pid: self.persons[pid].sex for pid in self.partner_ids(family)}
+        if second is None and sex.get(first) == "F":
+            return None, first
+        if sex.get(first) == "F" or sex.get(second) == "M":
+            first, second = second, first
+        return first, second
 
     def photo(self, person_id: int) -> Path | None:
         if not self.options.photos or person_id in self.living:
