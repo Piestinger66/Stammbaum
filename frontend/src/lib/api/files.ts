@@ -85,12 +85,16 @@ interface Capabilities {
 let capabilities: Promise<Capabilities> | undefined;
 const getCapabilities = () => (capabilities ??= request<Capabilities>('GET', '/capabilities'));
 
+/** Gibt es einen nativen Speichern-Dialog (nur im Programmfenster)? */
+export const nativeSaveDialog = (): Promise<boolean> =>
+  getCapabilities().then((c) => c.native_save_dialog);
+
 /** Gibt es einen nativen Öffnen-Dialog (nur im Programmfenster, Wunschliste 7)? */
 export const nativeOpenDialog = (): Promise<boolean> =>
   getCapabilities().then((c) => c.native_open_dialog);
 
 const browserDeps: FileDeps = {
-  nativeSaveDialog: () => getCapabilities().then((c) => c.native_save_dialog),
+  nativeSaveDialog,
   nativeSave: (kind, options) =>
     request(
       'POST',

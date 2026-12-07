@@ -9,6 +9,7 @@
   import ViewsPanel from './components/ViewsPanel.svelte';
   import RestorePanel from './components/RestorePanel.svelte';
   import GedcomPanel from './components/GedcomPanel.svelte';
+  import ReportPanel from './components/ReportPanel.svelte';
   import PlacesPanel from './components/PlacesPanel.svelte';
   import ResearchPanel from './components/ResearchPanel.svelte';
   import SourcesPanel from './components/SourcesPanel.svelte';
@@ -82,6 +83,7 @@
     | { kind: 'views' }
     | { kind: 'restore' }
     | { kind: 'gedcom' }
+    | { kind: 'report'; personId: number | null }
     | { kind: 'sources' }
     | { kind: 'places' }
     | { kind: 'research' }
@@ -644,6 +646,7 @@
     onappearance={() => select({ kind: 'appearance' })}
     onrestore={() => select({ kind: 'restore' })}
     ongedcom={() => select({ kind: 'gedcom' })}
+    onreports={() => select({ kind: 'report', personId: null })}
     onsources={() => select({ kind: 'sources' })}
     onplaces={() => select({ kind: 'places' })}
     onresearch={() => select({ kind: 'research' })}
@@ -782,6 +785,18 @@
       <aside>
         <GedcomPanel onclose={() => select(null)} onnotice={showNotice} />
       </aside>
+    {:else if selection?.kind === 'report'}
+      <aside>
+        <!-- {#key}: aus einem anderen Personenformular geöffnet → neu mit dieser Person -->
+        {#key selection.personId}
+          <ReportPanel
+            persons={tree.persons}
+            personId={selection.personId}
+            onclose={() => select(null)}
+            onnotice={showNotice}
+          />
+        {/key}
+      </aside>
     {:else if selection?.kind === 'trees'}
       <aside>
         {#key selection.mode}
@@ -825,6 +840,7 @@
             onchanged={reload}
             onnotice={showNotice}
             onclose={() => select(null)}
+            onreport={(id) => select({ kind: 'report', personId: id })}
             oncitationcount={(fact, n) => {
               // direkt in die Baumdaten statt reload() – das baute das Formular neu auf
               // (key) und verwürfe ungespeicherte Eingaben

@@ -274,6 +274,17 @@ def test_living_partner_is_anonymized(session, tmp_path, tree):
     assert [line.text for line in entry(report, "1").partners] == ["⚭ mit Lebende Person"]
 
 
+def test_living_without_partner_has_no_partner_line(session, tmp_path, tree):
+    tree.person("Stamm", born=1900, deceased=True)
+    tree.person("Kind", born=1990)
+    tree.person("Enkel", born=2015)
+    tree.family("Stamm", None, ["Kind"])
+    tree.family("Kind", None, ["Enkel"], kind="unknown")
+    tree.session.commit()
+    report = descendants(load(session, tmp_path, anonymize_living=True), tree.id("Stamm"))
+    assert entry(report, "1.1").partners == []
+
+
 def test_descendant_reached_twice(session, tmp_path, tree):
     """Enkel aus zwei Linien heiraten: ihr Kind erscheint unter beiden Eltern."""
     for key in ("Stamm", "A", "B", "A1", "B1", "Ur"):

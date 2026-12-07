@@ -37,6 +37,8 @@
     onresearch: () => void;
     /** Panel „GEDCOM exportieren“ mit Datenschutz-Filter öffnen (Plan 9). */
     ongedcom: () => void;
+    /** Panel „Bericht als PDF“ öffnen (Plan 22). */
+    onreports: () => void;
     /** Panel „Sicherung wiederherstellen“ öffnen (Plan 8). */
     onrestore: () => void;
     onfit: () => void;
@@ -66,6 +68,7 @@
     onplaces,
     onresearch,
     ongedcom,
+    onreports,
     onrestore,
     onfit,
     onexpandall,
@@ -130,6 +133,7 @@
   ]);
   const exportActions: Action[] = $derived([
     { icon: 'gedcom', label: L.exportGedcom, onclick: ongedcom },
+    { icon: 'report', label: L.reports, onclick: onreports },
     { icon: 'backup', label: L.backup, onclick: () => run(createBackup) },
     { icon: 'restore', label: L.restore, onclick: onrestore },
   ]);

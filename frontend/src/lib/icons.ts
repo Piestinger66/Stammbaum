@@ -13,6 +13,7 @@ export const ICONS = {
   appearance: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 3v18 M12 8h5 M12 12h6 M12 16h5',
   image: 'M4 5h16v14H4z M4 16l5-5 4 4 2-2 5 5 M15 9h.01',
   gedcom: 'M14 3H6v18h12V7z M14 3v4h4 M12 10v7 M9 14l3 3 3-3',
+  report: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 8h3 M9 12h7 M9 16h7',
   backup: 'M5 3h11l3 3v15H5z M8 3v5h7V3 M8 21v-7h8v7',
   restore: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3',
   sources: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z M4 20a2 2 0 0 0 2 2h13v-4 M9 8h6 M9 12h6',

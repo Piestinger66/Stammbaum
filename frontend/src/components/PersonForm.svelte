@@ -40,9 +40,19 @@
     oncitationcount?: (fact: PersonFact, count: number) => void;
     /** Anzahl offener Rechercheaufgaben hat sich geändert (Plan 20, sofort gespeichert). */
     onopentasks?: (count: number) => void;
+    /** Panel „Bericht als PDF“ mit dieser Person öffnen (Plan 22). */
+    onreport?: (personId: number) => void;
   }
-  let { person, tree, onchanged, onclose, onnotice, oncitationcount, onopentasks }: Props =
-    $props();
+  let {
+    person,
+    tree,
+    onchanged,
+    onclose,
+    onnotice,
+    oncitationcount,
+    onopentasks,
+    onreport,
+  }: Props = $props();
 
   // Startwert bewusst einmalig (untrack): Das Formular wird pro Datensatz neu erzeugt.
   let form = $state<PersonInput>(
@@ -300,6 +310,12 @@
     </button>
     {#if person}
       <button type="button" class="danger" onclick={remove} disabled={busy}>{L.delete}</button>
+      {#if onreport}
+        <!-- Ungespeichertes fragt App.select() vor dem Wechsel ab (lib/unsaved.ts) -->
+        <button type="button" disabled={busy} onclick={() => person && onreport(person.id)}>
+          {L.reportButton}
+        </button>
+      {/if}
     {/if}
   </div>
 

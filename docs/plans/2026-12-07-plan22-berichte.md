@@ -28,6 +28,15 @@ unter „Quellen“; Download-Dateiname als ASCII-Fassung plus `filename*=utf-8'
 Sync-Funktionen (FastAPI nimmt dafür selbst den Threadpool); `GET /api/reports/{kind}` nimmt die
 Optionen als Query-Modell mit `extra="forbid"`; Speichern baut das PDF vor dem Dialog (Fehler wie
 „Person fehlt“ öffnen keinen Dialog). Muster-PDFs angesehen: Layout, Ringe, Foto, Fußnoten passen.
+Tranche E umgesetzt (`lib/reports.ts`, `lib/api/reports.ts` je mit Tests, `ReportPanel.svelte`,
+Seitenleiste „Berichte …“, Knopf „Bericht …“ im Personenformular; 306 vitest, check/build grün).
+Dabei festgelegt: Personensuche über die vorhandene `SearchBox`; im Browser meldet das Panel
+„Bericht „…“ erstellt (n Seiten).“, im Fenster „Gespeichert: „…“ (n Seiten).“; `nativeSaveDialog`
+aus `lib/api/files.ts` exportiert. Browser-Prüfung im Baum „Testfamilie“ (neuer Testordner im
+Scratchpad, Testfamilie frisch geladen): alle drei Berichte mit/ohne Häkchen, Generationen 2/0,
+unbekannte Person, Hinweis „gilt als lebend“, Fehltext bei „100“, Weg über das Personenformular.
+Dabei gefunden und behoben: anonymisierte Person ohne bekannten Partner bekam eine Partnerzeile
+mit nur „Verbindung“ (Test ergänzt, 972 pytest).
 **Ehezeichen (Nutzerwahl 2026-12-07): Ringe zeichnen.** Noto Sans hat kein „⚭“ (U+26AD) und
 kein „∞“. Der Inhalt behält „⚭“ (`text.MARRIAGE`) als Kennzeichen am Zeilenanfang; `pdf.py`
 (Tranche D) setzt an seiner Stelle zwei verschlungene Kreise in Schrifthöhe und den Rest der
@@ -289,20 +298,20 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 
 ## Tranche E – Oberfläche
 
-- [ ] **E1 Test zuerst – `lib/reports.test.ts`:** `defaultOptions()` (Fotos/Quellen/Anmerkungen
+- [x] **E1 Test zuerst – `lib/reports.test.ts`:** `defaultOptions()` (Fotos/Quellen/Anmerkungen
       an, anonymisieren aus, Generationen leer = alle), `reportQuery(options)` (lässt
       `generations` weg, wenn leer; Werte 1–99), `validGenerations('0'|'100'|'abc')` → Fehler-
       text, `reportMessage(saved, pages)` → „Gespeichert: X.pdf (12 Seiten)“, Abbruch → null.
-- [ ] **E2 Umsetzen** `lib/reports.ts`, `lib/api/reports.ts` (gleiches Muster wie
+- [x] **E2 Umsetzen** `lib/reports.ts`, `lib/api/reports.ts` (gleiches Muster wie
       `saveFile` in `lib/api/files.ts`: Capabilities → Dialog oder Download), Texte in
       `labels.de.ts`, Icon `report` in `lib/icons.ts`.
-- [ ] **E3 `ReportPanel.svelte`:** Felder wie Entscheidung 7; Personensuche mit der vorhandenen
+- [x] **E3 `ReportPanel.svelte`:** Felder wie Entscheidung 7; Personensuche mit der vorhandenen
       Suchlogik (`lib/search.ts`, wie im Verbinden-Panel); Generationen nur bei Listen;
       Hinweis bei lebender Hauptperson + Häkchen; Knopf während der Arbeit gesperrt.
-- [ ] **E4 Einbinden:** `Sidebar.svelte` Export-Gruppe → „Berichte“; `App.svelte` Auswahl
+- [x] **E4 Einbinden:** `Sidebar.svelte` Export-Gruppe → „Berichte“; `App.svelte` Auswahl
       `{ kind: 'report', personId? }`; `PersonForm.svelte` Knopf „Bericht …“ (bei ungespeicherten
       Änderungen vorhandene Abfrage `lib/unsaved.ts` nutzen).
-- [ ] **E5** `npx vitest run`, `npm run check`, `npm run build` grün. **Browser-Prüfung nur
+- [x] **E5** `npx vitest run`, `npm run check`, `npm run build` grün. **Browser-Prüfung nur
       im Baum „Testfamilie“ im Testordner** (nie Echtdaten): alle drei Berichte mit/ohne
       Häkchen herunterladen, PDF-Seitenzahl und Inhalt stichprobenartig prüfen. Commit anbieten.
 

@@ -228,8 +228,8 @@ class TreeIndex:
             life = self.life_lines(partner_id)
             words.append(f"mit {partner} ({life[0].text})" if life else f"mit {partner}")
         line = " ".join(words)
-        if hidden:
-            return Line(line)
+        if hidden:  # nur Art und Name – ohne bekannten Partner bliebe ein einzelnes Wort
+            return Line(line) if partner_id is not None else None
         end = text.event(text.UNION_END[kind], family.end_date, None)
         if end:
             line += f", {end}"
