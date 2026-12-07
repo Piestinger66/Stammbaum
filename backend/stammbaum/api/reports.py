@@ -21,6 +21,7 @@ from stammbaum.domain.living import is_living
 from stammbaum.errors import NotFoundError
 from stammbaum.services.persons import get_person
 from stammbaum.services.reports.content import (
+    MAX_GENERATIONS,
     Report,
     ReportOptions,
     ancestors,
@@ -44,7 +45,7 @@ class ReportRequest(BaseModel):
     sources: bool = True
     notes: bool = True
     anonymize_living: bool = False  # Nutzerwahl: Standard aus, Häkchen im Panel
-    generations: int | None = Field(None, ge=1, le=99)  # None = alle (nur Listen)
+    generations: int | None = Field(None, ge=1, le=MAX_GENERATIONS)  # None = alle (nur Listen)
 
     def options(self) -> ReportOptions:
         return ReportOptions(

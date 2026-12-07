@@ -141,3 +141,16 @@ def test_deep_indent_still_fits(indent):
     entry = Entry(1, "1.1.1", "Sehr langer Name " * 5, [Line("* 1890")], indent=indent)
     result = render_pdf(report([entry]), today=TODAY)
     assert result.pages >= 1
+
+
+def test_photo_with_too_many_pixels_is_skipped(tmp_path, monkeypatch):
+    """Sicherheit: Fotos aus einer wiederhergestellten Sicherung sind ungeprüft – ein Bild mit
+    riesiger Pixelzahl (klein gepackt) darf nicht dekodiert werden (Speicher)."""
+    import stammbaum.services.reports.pdf as pdf_module
+
+    huge = tmp_path / "1-0123abcd.png"
+    Image.new("1", (8000, 7000)).save(huge)  # 56 Megapixel, Datei nur wenige KB
+    opened = []
+    monkeypatch.setattr(Image.Image, "load", lambda self: opened.append(self.size))
+    assert pdf_module._photo_jpeg(huge, None, 200) is None
+    assert opened == []  # gar nicht erst dekodiert

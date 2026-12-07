@@ -342,7 +342,7 @@ def test_unknown_person_in_lists(session, tmp_path):
 
 
 def test_large_tree_is_fast(session, tmp_path):
-    """2.000 Personen: Nachkommen über 10 Generationen plus lange Ahnenkette."""
+    """2.000 Personen: Nachkommen über 10 Generationen plus lange Ahnenkette (977 Glieder)."""
     persons = [Person(given_names=f"P{i}", surname="X", sex="M") for i in range(2000)]
     session.add_all(persons)
     session.flush()
@@ -366,7 +366,7 @@ def test_large_tree_is_fast(session, tmp_path):
     up = ancestors(load(session, tmp_path), persons[1023].id)
     assert time.perf_counter() - start < 2
     assert down.summary == "10 Generationen, 1023 Personen"
-    assert up.summary == "977 Generationen, 977 Personen"
+    assert up.summary == "99 Generationen, 99 Personen"  # „alle“ endet bei 99
 
 
 def test_cycle_in_data_terminates(session, tmp_path, tree):
@@ -401,3 +401,24 @@ def test_cycle_in_data_terminates(session, tmp_path, tree):
         ("4", None),
         ("8", "siehe Nr. 1"),
     ]
+
+
+def test_unlimited_lists_stop_at_99_generations(session, tmp_path):
+    """Sicherheit: „alle Generationen“ heißt höchstens 99. Eine Kette aus einem fremden Import
+    ließe sonst Kekule-Zahlen über Pythons Grenze für Zahl→Text wachsen (Absturz) und die
+    d'Aboville-Nummern quadratisch (bei 16.000 Generationen 256 MB nur für Nummern)."""
+    count = 150
+    persons = [Person(given_names=f"P{i}", surname="X", sex="M") for i in range(count)]
+    session.add_all(persons)
+    session.flush()
+    families = []
+    for i in range(count - 1):  # P{i} ist Vater von P{i+1}
+        family = Family(partner1_id=persons[i].id, kind="marriage")
+        family.children = [FamilyChild(child_id=persons[i + 1].id)]
+        families.append(family)
+    session.add_all(families)
+    session.commit()
+    down = descendants(load(session, tmp_path), persons[0].id)
+    up = ancestors(load(session, tmp_path), persons[-1].id)
+    assert down.summary == "99 Generationen, 99 Personen"
+    assert up.summary == "99 Generationen, 99 Personen"

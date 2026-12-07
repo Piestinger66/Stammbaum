@@ -37,6 +37,16 @@ Scratchpad, Testfamilie frisch geladen): alle drei Berichte mit/ohne Häkchen, G
 unbekannte Person, Hinweis „gilt als lebend“, Fehltext bei „100“, Weg über das Personenformular.
 Dabei gefunden und behoben: anonymisierte Person ohne bekannten Partner bekam eine Partnerzeile
 mit nur „Verbindung“ (Test ergänzt, 972 pytest).
+Tranche F1 umgesetzt: Anleitung Abschnitt „Berichte als PDF“ (Bedienung, Nummern, Zeichen,
+Datenschutz) plus Zeile in der Seitenleisten-Tabelle; design.md „Berichte als PDF“; README
+Funktionsliste und Lizenzen (fpdf2 LGPL-3.0, Noto Sans OFL); ROADMAP [x]. F2 Fenster-Test vom Nutzer bestätigt (2026-12-07: „Fenster läuft, Speichern klappt“).
+F3 Security-Scan (2026-12-07, manuell in 4 Tranchen nach Checkliste): API ohne Befund; pdf.py –
+Pixelgrenze (MAX_PIXELS) vor dem Dekodieren von Fotos ergänzt (Fotos aus wiederhergestellten
+Sicherungen sind ungeprüft); index/content – Anonymisierung dicht, „alle Generationen“ jetzt
+höchstens 99 (`MAX_GENERATIONS`), sonst Absturz bei Kekule-Zahlen über 4.300 Stellen bzw.
+quadratisch wachsende d'Aboville-Nummern bei langen Importketten; Frontend ohne Befund (kein
+`{@html}`, Berichtsart aus fester Liste, npm audit 0). Je ein Test pro Befund, 974 pytest.
+**Offen: F4 Push.**
 **Ehezeichen (Nutzerwahl 2026-12-07): Ringe zeichnen.** Noto Sans hat kein „⚭“ (U+26AD) und
 kein „∞“. Der Inhalt behält „⚭“ (`text.MARRIAGE`) als Kennzeichen am Zeilenanfang; `pdf.py`
 (Tranche D) setzt an seiner Stelle zwei verschlungene Kreise in Schrifthöhe und den Rest der
@@ -317,12 +327,12 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 
 ## Tranche F – Doku, Prüfung, Abschluss
 
-- [ ] **F1 Doku:** `docs/anleitung.md` Abschnitt „Berichte“ (Bedienung, Nummern erklärt,
+- [x] **F1 Doku:** `docs/anleitung.md` Abschnitt „Berichte“ (Bedienung, Nummern erklärt,
       Datenschutz-Häkchen); `docs/design.md` Abschnitt „Berichte“ (Weg 1 mit Begründung,
       Nummernsysteme, Anonymisierung, Schrift/Lizenz); README Funktionsliste; ROADMAP Eintrag [x];
       Plan auf FERTIG.
-- [ ] **F2 Fenster-Test durch den Nutzer:** Speichern-Dialog im Programmfenster mit Testordner.
-- [ ] **F3 Security-Scan** der Änderung (`/claude-security` oder `/security-review`) – Start
+- [x] **F2 Fenster-Test durch den Nutzer:** Speichern-Dialog im Programmfenster mit Testordner.
+- [x] **F3 Security-Scan** der Änderung (`/claude-security` oder `/security-review`) – Start
       nach kurzer Bestätigung durch den Nutzer; Befunde beheben.
 - [ ] **F4** Commit + Push nur auf Anfrage; danach CI prüfen.
 

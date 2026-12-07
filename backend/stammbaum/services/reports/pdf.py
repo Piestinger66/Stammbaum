@@ -4,9 +4,10 @@ Setzt nur, was content.py liefert – Anonymisierung und Auswahl sind dort schon
 
 Sicherheit: Namen und Anmerkungen können aus fremden GEDCOM-Dateien stammen. Deshalb nur
 `write`/`cell`/`multi_cell` ohne Markdown, nie `write_html` – „**fett**“ oder „<b>“ erscheinen
-wörtlich. Fotos kommen nur als von content.py geprüfte Pfade, werden mit Pillow geöffnet, auf
-den Ausschnitt zugeschnitten und verkleinert neu als JPEG eingebettet; was sich nicht öffnen
-lässt, entfällt still.
+wörtlich. Fotos kommen nur als von content.py geprüfte Pfade, werden mit Pillow geöffnet (höchstens
+MAX_PIXELS wie beim Hochladen, geprüft vor dem Dekodieren), auf den Ausschnitt
+zugeschnitten und verkleinert neu als JPEG eingebettet (ohne Metadaten wie GPS); was sich
+nicht öffnen lässt, entfällt still.
 
 Ehezeichen (Nutzerwahl 2026-12-07): Noto Sans hat kein „⚭“. Am Zeilenanfang werden zwei
 verschlungene Ringe gezeichnet, mitten im Text steht das genealogische „oo“.
@@ -23,7 +24,7 @@ from fpdf import FPDF
 from PIL import Image
 
 from stammbaum.config import FONT_DIR
-from stammbaum.services.photos import Crop, crop_fits, default_crop
+from stammbaum.services.photos import MAX_PIXELS, Crop, crop_fits, default_crop
 from stammbaum.services.reports import text
 from stammbaum.services.reports.content import Entry, Line, Report
 
@@ -63,9 +64,13 @@ def _clean(value: str) -> str:
 def _photo_jpeg(path: Path, crop: Crop | None, max_px: int) -> io.BytesIO | None:
     """Quadratischer, verkleinerter JPEG-Ausschnitt; None, wenn das Bild nicht lesbar ist."""
     try:
-        with Image.open(path) as image:
-            image.load()
+        with Image.open(path) as image:  # liest nur den Kopf – noch nicht dekodiert
             width, height = image.size
+            # Fotos aus einer wiederhergestellten Sicherung sind nicht geprüft: dieselbe Grenze
+            # wie beim Hochladen, sonst sprengt ein klein gepacktes Riesenbild den Speicher.
+            if width * height > MAX_PIXELS:
+                return None
+            image.load()
             if crop is None or not crop_fits(crop, width, height):
                 crop = default_crop(width, height)
             box = (crop.left, crop.top, crop.left + crop.size, crop.top + crop.size)

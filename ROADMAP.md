@@ -194,6 +194,6 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 
 ## Phase 6 – Nach Version 1.0
 
-- [~] Berichte als PDF: Personenblatt, Ahnenliste (Kekule), Nachkommenliste (d'Aboville) mit
+- [x] Berichte als PDF: Personenblatt, Ahnenliste (Kekule), Nachkommenliste (d'Aboville) mit
       Fotos, Quellenangaben, Anmerkungen und Häkchen „Lebende anonymisieren“ – Plan 22
-      (Entwurf abgestimmt 2026-12-07)
+      (umgesetzt 2026-12-07)

@@ -484,6 +484,36 @@ Ein Treffer klappt verdeckende Zweige auf (nur die nötigen), wählt die Person 
 
 ---
 
+### Berichte als PDF (Plan 22, 2026-12-07)
+
+**Entscheidung (Nutzerwahl):** Das **Backend** baut die Berichte (Weg 1). Verworfen: PDF im
+Frontend mit jsPDF (wie der Bildexport) – Seitenumbruch, Fußnoten und Schriften wären dort
+mühsam, und die Anonymisierung gehört dorthin, wo auch der GEDCOM-Export sie macht.
+
+- **Aufbau** in `services/reports/`: `index.py` (`TreeIndex`) lädt den Baum einmal und wendet
+  die Optionen an, `content.py` baut daraus reine Datenobjekte (`Report` → `Section` → `Entry`
+  → `Line`, schon anonymisiert, nummeriert, mit Fußnoten), `text.py` formuliert Daten und Orte
+  auf Deutsch, `pdf.py` setzt das Ergebnis mit **fpdf2**. Was anonymisiert ist, erreicht den
+  PDF-Satz gar nicht.
+- **Nummern:** Ahnenliste nach **Kekule** per Breitensuche, Nachkommenliste nach **d'Aboville**
+  per Tiefensuche mit eigenem Stapel (keine Rekursion). Wer schon vorkam, erscheint nur als
+  „siehe Nr. …“ ohne erneute Vor-/Nachfahren – das fängt Ahnenschwund und auch Kreise aus
+  fehlerhaften Importen ab. Generationen 1–99; Lasttest mit 2.000 Personen < 2 s.
+- **Anonymisierung:** Regel aus `domain/living.py` wie beim GEDCOM-Export, Standard aber **aus**
+  (Berichte sind meist für die Familie). Belege Lebender und von Familien mit lebendem Partner
+  bleiben ganz draußen, auch als Fußnote.
+- **Schrift:** Noto Sans Regular/Bold/Italic (SIL Open Font License, Lizenz in
+  `assets/fonts/OFL.txt`). Sie hat kein „⚭“ – die Ehe wird als **zwei gezeichnete Ringe**
+  gesetzt (Nutzerwahl), mitten im Text als „oo“.
+- **Sicherheit:** Fremde Texte (GEDCOM-Importe) nur als Klartext über `write`/`cell`/
+  `multi_cell`, nie `write_html` oder Markdown. Fotos nur über `photos.photo_file()`, mit Pillow
+  geöffnet, auf den Ausschnitt zugeschnitten und verkleinert neu als JPEG eingebettet;
+  unlesbare Bilder entfallen still. API `GET /api/reports/{kind}` (Download) und
+  `POST /api/reports/{kind}/save` (nativer Dialog; Zielpfad nur aus dem Dialog) mit
+  `extra="forbid"`, hinter Sitzung, Origin-Prüfung und Pflicht-Header.
+- **Nicht in Version 1:** Familienblatt, Querformat, eigene Schriften/Farben, Namens- und
+  Ortsregister, Berichte über mehrere Personen, Rechercheaufgaben im Bericht.
+
 ## 7. Testdaten
 
 `seed/testfamilie.json` – eine **fiktive** Familie, 20 Personen über 4 Generationen, gezielt mit

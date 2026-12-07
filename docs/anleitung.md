@@ -35,6 +35,7 @@ ausgeklappt ist, merkt sich das Programm bis zum nächsten Start.
 | ***Export und Sicherung*** | | |
 | **Bild exportieren …** | Ansicht als PNG, SVG oder PDF speichern | [Bild exportieren](#bild-der-ansicht-exportieren) |
 | **GEDCOM exportieren …** | Daten für andere Ahnenprogramme speichern (5.5.1 oder 7.0, auf Wunsch mit Fotos), Lebende auf Wunsch anonymisiert | [GEDCOM exportieren](#gedcom-exportieren) |
+| **Berichte …** | Personenblatt, Ahnenliste oder Nachkommenliste als druckfertiges PDF | [Berichte als PDF](#berichte-als-pdf) |
 | **Sicherung erstellen** | alle Daten als ZIP sichern | [Sicherung](#sicherung-und-wiederherstellung) |
 | **Wiederherstellen …** | Sicherung zurückholen, alte Sicherungen löschen | [Wiederherstellen](#wiederherstellen-per-knopf) |
 
@@ -850,6 +851,71 @@ Zoom und Ausschnitt spielen dabei keine Rolle. Eingeklappte Zweige fehlen auch i
 Bedienelemente exportiert werden: Hervorhebung, markierte Karten, die Klapp-Schalter und die
 Warnzeichen. Der Dateiname ist der Name der Ansicht. Im Browser landet die Datei im
 Download-Ordner, im Programmfenster fragt ein „Speichern unter“-Dialog nach dem Ort.
+
+## Berichte als PDF
+
+**„Berichte …“** in der Seitenleiste (Gruppe *Export und Sicherung*) öffnet rechts das Panel
+**„Bericht als PDF“**. Schneller geht es aus dem Personenformular: Der Knopf **„Bericht …“**
+neben „Speichern“ öffnet dasselbe Panel mit dieser Person. Hast du im Formular noch etwas
+geändert, fragt die App vorher, ob die Änderungen verworfen werden sollen – also erst speichern.
+
+Im Panel wählst du:
+
+- **Bericht:**
+  - **Personenblatt** – eine Person ausführlich: Geburt, Tod, Beruf, Foto, Anmerkungen und
+    Quellen; dazu Eltern, Geschwister, Partner und Kinder mit einer kurzen Lebenszeile. Deren
+    Einzelheiten stehen auf ihrem eigenen Personenblatt.
+  - **Ahnenliste** – alle Vorfahren, Generation für Generation.
+  - **Nachkommenliste** – alle Nachkommen, eingerückt nach Generation, bei jedem Eintrag seine
+    Partner mit Heiratsdatum.
+- **Person:** im Suchfeld tippen und auswählen; **„Andere Person“** wechselt sie.
+- **Generationen** (nur bei den Listen): leer lassen für alle (höchstens 99 – mehr kommen in echten Stammbäumen nicht vor), sonst eine Zahl von 1 bis 99.
+  „3“ heißt bei der Ahnenliste: Person, Eltern, Großeltern.
+- **Fotos, Quellenangaben, Anmerkungen:** was mit in den Bericht soll (alle drei sind angehakt).
+- **Lebende Personen anonymisieren:** siehe unten (nicht angehakt).
+
+**„PDF erstellen“** baut den Bericht. Im Browser landet er im Download-Ordner, im Programmfenster
+fragt ein „Speichern unter“-Dialog nach dem Ort. Oben erscheint dann z. B. „Gespeichert:
+„Ahnenliste Karl Berger.pdf“ (3 Seiten).“
+
+### Wie die Nummern zu lesen sind
+
+- **Ahnenliste nach Kekule:** Die Ausgangsperson hat die **1**, ihr Vater die **2**, ihre Mutter
+  die **3**. Allgemein: Der Vater von Nummer *n* hat **2·n**, die Mutter **2·n + 1**. Väter
+  haben also gerade, Mütter ungerade Nummern; die Großeltern sind 4–7, die Urgroßeltern 8–15.
+  Fehlt jemand, fehlt auch seine Nummer – so bleibt jede Nummer immer derselben Stelle im Baum
+  zugeordnet. Die Ehe der Eltern steht beim Vater.
+- **Nachkommenliste nach d'Aboville:** Die Ausgangsperson hat die **1**, ihre Kinder **1.1**,
+  **1.2**, **1.3** …, deren Kinder **1.1.1**, **1.1.2** usw. Die Kinder einer Person werden
+  über alle ihre Ehen und Partnerschaften durchgezählt, in der Reihenfolge wie im Baum.
+  Adoptiv- und Pflegekinder sind mit „(adoptiert)“ bzw. „(Pflegekind)“ gekennzeichnet.
+- **„siehe Nr. …“:** Kommt eine Person ein zweites Mal vor – etwa wenn Cousin und Cousine
+  geheiratet haben (*Ahnenschwund*) –, steht sie nur beim ersten Mal ausführlich. Danach verweist
+  der Bericht auf diese Nummer und führt ihre Vorfahren bzw. Nachkommen nicht noch einmal auf.
+- **Quellen:** Hochgestellte Zahlen hinter einer Angabe verweisen auf die Liste **„Quellen“** am
+  Ende des Berichts (Titel, Autor, Archiv, Signatur, Fundstelle). Dieselbe Quelle mit derselben
+  Fundstelle hat überall dieselbe Nummer.
+- **Zeichen:** \* geboren, † gestorben, die zwei Ringe verheiratet; bei Partnerschaften steht
+  „Partnerschaft“, bei unbekannter Art „Verbindung“; „geschieden“ bzw. „getrennt“ nennt das Ende.
+
+Jede Seite hat unten die Fußzeile „Ahnengrün · Name des Stammbaums · erstellt am … · Seite x von
+y“. Leere Angaben erscheinen nicht – es gibt keine Zeilen wie „Beruf: –“.
+
+### Datenschutz im Bericht
+
+**„Lebende Personen anonymisieren“** ist beim Öffnen **nicht** angehakt – Berichte sind meist
+für dich oder die Familie. Willst du einen Bericht weitergeben oder veröffentlichen, setze das
+Häkchen. Wer als lebend gilt, entscheidet dieselbe Regel wie beim
+[GEDCOM-Export](#datenschutz-lebende-personen-anonymisieren).
+
+Mit Häkchen erscheint eine lebende Person nur als **„Lebende Person“**: ohne Daten, Orte, Beruf,
+Foto, Anmerkungen und Quellen. Ihre Stellung im Baum bleibt sichtbar, damit die Liste
+zusammenhängt. Ist ein Partner lebend, bleibt bei der Verbindung nur die Art („verheiratet“,
+„Partnerschaft“), Datum und Ort fehlen. Ist die gewählte Person selbst lebend, wird auch sie
+anonymisiert – das Panel weist dann darauf hin, und der Bericht heißt z. B. „Ahnenliste von
+Lebende Person“.
+
+**Rechercheaufgaben** kommen nie in einen Bericht.
 
 ## GEDCOM exportieren
 

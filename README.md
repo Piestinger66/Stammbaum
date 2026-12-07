@@ -23,6 +23,8 @@ KI-generiert.*
   **Rechercheaufgaben** („Taufeintrag im Pfarrarchiv suchen“)
 - **Austausch mit anderen Ahnenprogrammen** per GEDCOM 5.5.1 und 7.0 (Import und Export, auch
   mit Fotos als ZIP/GEDZIP); beim Export können lebende Personen anonymisiert werden
+- **Berichte als PDF:** Personenblatt, Ahnenliste (Kekule) und Nachkommenliste (d'Aboville)
+  mit Fotos, Quellenangaben und Anmerkungen – auf Wunsch mit anonymisierten Lebenden
 - **Bild-Export** als PNG, SVG oder PDF
 - **Mehrere Stammbäume**, **Sicherungen** und Wiederherstellen per Knopf
 
@@ -223,3 +225,8 @@ KI-generiert und zeigen keine realen Personen.
 
 - [ELK.js](https://github.com/kieler/elkjs) (Baum-Layout) – Eclipse Public License 2.0.
   Wird unverändert als Bibliothek eingebunden; Quelltext und Lizenz siehe Projektseite.
+- [fpdf2](https://github.com/py-pdf/fpdf2) (Satz der PDF-Berichte) – GNU LGPL 3.0. Wird
+  unverändert als Python-Paket eingebunden und lässt sich austauschen; Quelltext und Lizenz
+  siehe Projektseite.
+- [Noto Sans](https://notofonts.github.io/) (Schrift der PDF-Berichte) – SIL Open Font License
+  1.1, Lizenztext in `backend/stammbaum/assets/fonts/OFL.txt`.

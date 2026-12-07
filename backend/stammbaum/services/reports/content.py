@@ -66,13 +66,19 @@ class Report:
     filename: str = ""  # "Ahnenliste Karl Berger.pdf" (bereinigt)
 
 
+# Höchstens so viele Generationen – auch bei „alle“. Mehr kommt in echten Stammbäumen nicht vor;
+# eine fehlerhafte oder böswillige Importkette ließe sonst Kekule-Zahlen über Pythons Grenze für
+# Zahl→Text wachsen (Absturz) und d'Aboville-Nummern quadratisch (Speicher, Rechenzeit).
+MAX_GENERATIONS = 99
+
+
 @dataclass(frozen=True)
 class ReportOptions:
     photos: bool = True
     sources: bool = True
     notes: bool = True
     anonymize_living: bool = False
-    generations: int | None = None  # None = alle; sonst 1–99
+    generations: int | None = None  # None = alle (höchstens MAX_GENERATIONS); sonst 1–99
 
 
 def _short(index: TreeIndex, person_id: int, suffix: str | None = None) -> Entry:
@@ -193,8 +199,8 @@ def _full(
 
 
 def _within(limit: int | None, generation: int) -> bool:
-    """Darf hinter dieser Generation noch eine kommen?"""
-    return limit is None or generation < limit
+    """Darf hinter dieser Generation noch eine kommen? „Alle“ endet bei MAX_GENERATIONS."""
+    return generation < min(limit or MAX_GENERATIONS, MAX_GENERATIONS)
 
 
 def ancestors(index: TreeIndex, person_id: int) -> Report:
