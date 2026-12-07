@@ -9,6 +9,8 @@ DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
 # Programmsymbol: Desktop-Verknüpfung, Fenster/Taskleiste und Browser-Tab (eine Quelle).
 ICON_PATH = Path(__file__).resolve().parent / "assets" / "stammbaum.ico"
+# Schrift für die PDF-Berichte (Plan 22): Noto Sans, SIL Open Font License (OFL.txt daneben).
+FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 
 # Nur lokal erreichbar – die App hat keine Anmeldung (siehe docs/design.md).
 HOST = "127.0.0.1"

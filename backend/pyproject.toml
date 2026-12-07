@@ -13,6 +13,7 @@ dependencies = [
     "pillow>=13.0.0",
     "send2trash>=2.2.0",
     "pywebview>=6.2.1",
+    "fpdf2>=2.9.0",
 ]
 
 [project.scripts]
@@ -31,6 +32,7 @@ fenster = []
 [dependency-groups]
 dev = [
     "httpx2>=2.16.0",
+    "pypdf>=7.3.0",
     "pytest>=8.3",
     "ruff>=0.8",
 ]

@@ -11,7 +11,8 @@ Umsetzungspläne: [Plan 1 – Grundlage + Backend](docs/plans/2026-11-09-plan1-b
 [Plan 18 – Quellenverwaltung](docs/plans/2026-11-21-plan18-quellen.md) ·
 [Plan 19 – Orte](docs/plans/2026-11-22-plan19-orte.md) ·
 [Plan 20 – Recherche](docs/plans/2026-11-22-plan20-recherche.md) ·
-[Plan 21 – Veröffentlichung](docs/plans/2026-11-28-plan21-veroeffentlichung.md).
+[Plan 21 – Veröffentlichung](docs/plans/2026-11-28-plan21-veroeffentlichung.md) ·
+[Plan 22 – Berichte als PDF](docs/plans/2026-12-07-plan22-berichte.md).
 
 **Version 1 (Nutzerwahl 2026-11-21):** zuerst Phase 5 (Quellen → Orte → Rechercheaufgaben),
 danach Phase 4 (Installer, Programmfenster als Standardstart, Veröffentlichung). Alles Weitere
@@ -190,3 +191,9 @@ geordnet werden muss. Jeder Punkt bekommt vor der Umsetzung einen kurzen Entwurf
 - [x] GEDCOM-7.0-Export (Wahl neben 5.5.1, „divers“ als SEX X) und Export mit Fotos als ZIP (5.5.1) oder GEDZIP (7.0) – Plan 16 (2026-11-18); Fotos anonymisierter Lebender bleiben draußen; Rundreise für beide Versionen getestet, Fenster-Dialog vom Nutzer geprüft
 - ~~KI-generierte Hintergrundbilder~~ – gestrichen (Nutzerwahl 2026-11-25); eigene
       Hintergrundbilder lassen sich weiterhin hochladen
+
+## Phase 6 – Nach Version 1.0
+
+- [~] Berichte als PDF: Personenblatt, Ahnenliste (Kekule), Nachkommenliste (d'Aboville) mit
+      Fotos, Quellenangaben, Anmerkungen und Häkchen „Lebende anonymisieren“ – Plan 22
+      (Entwurf abgestimmt 2026-12-07)
