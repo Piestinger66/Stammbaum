@@ -23,6 +23,16 @@ MONTHS = (
 )
 
 UNNAMED = "Unbenannt"  # wie im Frontend (labels.de.ts → unnamed)
+LIVING = "Lebende Person"  # Platzhalter beim Anonymisieren (Plan 22, Entscheidung 2)
+UNKNOWN_PARTNER = "Partner unbekannt"
+# Ehezeichen; Noto Sans hat kein „⚭“ – wie es im PDF erscheint, klärt Tranche C/D (pdf.py).
+MARRIAGE = "⚭"
+# Art der Verbindung (Family.kind): Zeichen bzw. Wort vor Datum/Ort, Wort ohne Datum/Ort
+UNION_SYMBOL = {"marriage": MARRIAGE, "partnership": "Partnerschaft", "unknown": "Verbindung"}
+UNION_WORD = {"marriage": "verheiratet", "partnership": "Partnerschaft", "unknown": None}
+UNION_END = {"marriage": "geschieden", "partnership": "getrennt", "unknown": "getrennt"}
+RELATION_SUFFIX = {"adopted": "adoptiert", "foster": "Pflegekind"}
+PARENTS_OF_KIND = {"adopted": "Adoptiveltern", "foster": "Pflegeeltern"}
 FILENAME_MAX = 80
 DEFAULT_FILENAME = "Bericht"
 

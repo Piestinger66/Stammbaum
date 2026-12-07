@@ -3,6 +3,13 @@
 Stand: 2026-12-07 · Entwurf mit Nutzer abgestimmt (Abschnitte 1–4) · Tranche A umgesetzt
 (fpdf2 2.9.0 + fonttools, pypdf 7.3.0 dev; Noto Sans unhinted Regular/Bold/Italic + OFL.txt mit
 Zustimmung geladen, `config.FONT_DIR`, `*.ttf binary` in .gitattributes; `text.py`; 901 pytest).
+Tranche B umgesetzt (`index.py`, `content.py` mit `person_sheet`, 19 Tests, 920 pytest). Dabei
+festgelegt: `Entry.name_refs` trägt die Belege „allgemein“, „Name“ und die zu Angaben ohne eigene
+Zeile; Angehörige im Personenblatt nur mit Lebenszeile, ohne Belege/Foto/Anmerkungen; Tod ohne
+Datum → „† verstorben“; Verbindung ohne Datum → „verheiratet“/„Partnerschaft“, Art „unbekannt“ →
+„Verbindung …“ (wie GEDCOM-Export); Ende → „geschieden“/„getrennt …“; Eltern über Adoption/Pflege
+mit Zeile „Adoptiveltern“/„Pflegeeltern“. Datenklassen in `content.py`, `index.py` importiert sie
+(kein Kreisimport: `content.py` kennt `TreeIndex` nur für Typen).
 **Offen für Tranche C:** Noto Sans hat kein „⚭“ (U+26AD) und kein „∞“ – Darstellung der Ehe
 im PDF mit Nutzer klären (Ringe zeichnen oder Wort „verh.“).
 
@@ -178,7 +185,7 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 
 ## Tranche B – `index.py` und Personenblatt-Inhalt
 
-- [ ] **B1 Test zuerst – `test_report_content.py` (Personenblatt):** Testdaten über die
+- [x] **B1 Test zuerst – `test_report_content.py` (Personenblatt):** Testdaten über die
       vorhandenen Fixtures (`session`, Services wie in `test_gedcom_export.py`). Fälle:
       - Person mit Geburt/Tod/Ort/Beruf → Abschnitt „Lebensdaten“ mit drei Zeilen; leeres
         Feld erzeugt keine Zeile.
@@ -193,14 +200,14 @@ Familienbelege `marriage`/`end` → Partnerzeile.
         (auch als Fußnote). Ohne Häkchen: alles vollständig.
       - Hauptperson lebend + anonymisieren → Titel „Personenblatt: Lebende Person“.
       - Unbekannte Person → `LookupError` (API macht daraus 404).
-- [ ] **B2 Umsetzen `index.py`:** `TreeIndex.load(session, photo_dir, options, today)` lädt
+- [x] **B2 Umsetzen `index.py`:** `TreeIndex.load(session, photo_dir, options, today)` lädt
       einmal `list_persons`, `list_families`, `all_citations` (mit Quellen) und baut Wörterbücher:
       `persons`, `parents_of[child] -> list[Family]`, `families_of[person] -> list[Family]`,
       `citations[(owner, id, fact)]`, `living: set[int]` (nur bei `anonymize_living`). Methoden:
       `name(pid)`, `facts(pid) -> list[Line]`, `photo(pid)`, `notes(pid)`, `partner_line(fam, pid)`,
       `cite(citations) -> tuple[int, ...]` (vergibt Fußnotennummern, entdoppelt).
-- [ ] **B3 Umsetzen `content.person_sheet(index, person_id) -> Report`.**
-- [ ] **B4** Tests grün, ruff. Commit anbieten.
+- [x] **B3 Umsetzen `content.person_sheet(index, person_id) -> Report`.**
+- [x] **B4** Tests grün, ruff. Commit anbieten.
 
 ## Tranche C – Ahnen- und Nachkommenliste
 
