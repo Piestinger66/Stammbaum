@@ -19,6 +19,15 @@ Generationsblöcke – sie würden die d'Aboville-Folge zerreißen; `descendant_
 vorerst ungenutzt); Partnerzeile „⚭ 1905 in Wien mit Frau (* 1885, † 1910), geschieden 1930“,
 Belege der Familie an dieser Zeile; Kind in zwei Familien desselben Elternteils zählt einmal;
 Adoptiv-/Pflegekinder mit „(adoptiert)“/„(Pflegekind)“.
+Tranche D umgesetzt (`pdf.py`, `api/reports.py`, `test_report_pdf.py` 14 + `test_api_reports.py`
+18 Tests; 971 pytest). Dabei festgelegt: `Entry.crop` (Bildausschnitt; ohne eigenen Ausschnitt
+der Standardausschnitt – Fotos immer quadratisch, Personenblatt 45 mm/600 px, Listen 18 mm/200 px);
+unlesbares Foto entfällt still; Ringe bündig am Textanfang, „⚭“ mitten im Text (z. B. in
+Anmerkungen) wird „oo“; Kopfzeile erst ab Seite 2 (Seite 1 hat den großen Titel); Quellen am Ende
+unter „Quellen“; Download-Dateiname als ASCII-Fassung plus `filename*=utf-8''…`; Endpunkte als
+Sync-Funktionen (FastAPI nimmt dafür selbst den Threadpool); `GET /api/reports/{kind}` nimmt die
+Optionen als Query-Modell mit `extra="forbid"`; Speichern baut das PDF vor dem Dialog (Fehler wie
+„Person fehlt“ öffnen keinen Dialog). Muster-PDFs angesehen: Layout, Ringe, Foto, Fußnoten passen.
 **Ehezeichen (Nutzerwahl 2026-12-07): Ringe zeichnen.** Noto Sans hat kein „⚭“ (U+26AD) und
 kein „∞“. Der Inhalt behält „⚭“ (`text.MARRIAGE`) als Kennzeichen am Zeilenanfang; `pdf.py`
 (Tranche D) setzt an seiner Stelle zwei verschlungene Kreise in Schrifthöhe und den Rest der
@@ -248,7 +257,7 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 
 ## Tranche D – PDF und API
 
-- [ ] **D1 Test zuerst – `test_report_pdf.py`** (Text mit `pypdf.PdfReader(...).pages[i].extract_text()`):
+- [x] **D1 Test zuerst – `test_report_pdf.py`** (Text mit `pypdf.PdfReader(...).pages[i].extract_text()`):
       - Ergebnis beginnt mit `%PDF-`; `RenderedPdf.pages` stimmt mit `len(reader.pages)`.
       - Namen mit „č“, „ő“, „ß“ sind im Text lesbar; Fußzeile „Seite 1 von n“ und Baumname.
       - Notiz mit `**fett**` und `<b>` erscheint wörtlich (kein Markdown/HTML).
@@ -256,13 +265,13 @@ Familienbelege `marriage`/`end` → Partnerzeile.
       - 300 Einträge → mehrere Seiten, kein Eintragskopf allein am Seitenende (Prüfung:
         letzte Zeile jeder Seite ist kein Eintragskopf ohne folgende Zeile – über
         Hilfsfunktion `_needs_break(height_left, head_height)` getestet).
-- [ ] **D2 Umsetzen `pdf.py`:** Klasse `_Doc(FPDF)` mit `header()`/`footer()`
+- [x] **D2 Umsetzen `pdf.py`:** Klasse `_Doc(FPDF)` mit `header()`/`footer()`
       (`alias_nb_pages`), Schrift aus `assets/fonts` per `add_font`, nur `cell`/`multi_cell`
       (nie `write_html`, `markdown=False`). Foto: Pillow öffnet die von `photo_file()`
       gelieferte Datei, schneidet auf `crop_of(person)` zu, verkleinert (Personenblatt
       600 px, Listen 200 px), JPEG in `BytesIO` → `image()`. Hochgestellte Nummern über
       kleinere Schrift + `char_vpos="SUP"`. Rückgabe `RenderedPdf(data: bytes, pages: int)`.
-- [ ] **D3 Test zuerst – `test_api_reports.py`:**
+- [x] **D3 Test zuerst – `test_api_reports.py`:**
       - `GET /api/reports/person?person_id=…` → 200, `application/pdf`, Header
         `X-Stammbaum-Seiten`, `Content-Disposition` mit `filename*=utf-8''…` bei Umlauten.
       - `kind` unbekannt → 422; `generations=0`/`100` → 422; Person fehlt → 404
@@ -272,11 +281,11 @@ Familienbelege `marriage`/`end` → Partnerzeile.
         schreibt Datei, Antwort `{saved, pages}`; Abbruch → `{saved: null, pages: 0}`;
         ohne Dialog → 404 `no_save_dialog`; zusätzliches Feld `path` → 422 (`extra="forbid"`).
       - `GET /api/reports/summary?person_id=` → `{living_main: bool}` für den Panel-Hinweis.
-- [ ] **D4 Umsetzen `api/reports.py`:** `ReportKind = Literal["person","ancestors","descendants"]`,
+- [x] **D4 Umsetzen `api/reports.py`:** `ReportKind = Literal["person","ancestors","descendants"]`,
       Query-/Body-Modell `ReportRequest` (`extra="forbid"`, `generations: int | None =
       Field(None, ge=1, le=99)`, Häkchen mit Standard aus Entscheidung 2/3), Erzeugung im
       Threadpool (`run_in_threadpool`), Router in `main.py` eintragen.
-- [ ] **D5** Alle pytest grün (bisher 875 + neue), ruff. Commit anbieten.
+- [x] **D5** Alle pytest grün (bisher 875 + neue), ruff. Commit anbieten.
 
 ## Tranche E – Oberfläche
 

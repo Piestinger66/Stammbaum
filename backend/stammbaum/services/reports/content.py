@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from stammbaum.services.photos import Crop
 from stammbaum.services.reports import text
 
 if TYPE_CHECKING:
@@ -40,6 +41,7 @@ class Entry:
     name: str  # "Dr. Karl Berger (geb. Lindner)" bzw. "Lebende Person"
     lines: list[Line] = field(default_factory=list)
     photo: Path | None = None  # schon geprüft über photos.photo_file()
+    crop: Crop | None = None  # gewählter Bildausschnitt des Fotos (sonst Standardausschnitt)
     see: str | None = None  # "siehe Nr. 12" bei Doppelten – dann keine lines/photo
     notes: str | None = None  # Anmerkungen im Volltext
     indent: int = 0  # Nachkommenliste: Generationstiefe; Personenblatt: Kinder unter Partner
@@ -133,6 +135,7 @@ def person_sheet(index: TreeIndex, person_id: int) -> Report:
         name_refs=index.name_refs(person_id),
         lines=index.facts(person_id),
         photo=index.photo(person_id),
+        crop=index.crop(person_id),
         notes=index.notes(person_id),
     )
     parts = [
@@ -182,6 +185,7 @@ def _full(
         _name(index, person_id, suffix),
         lines=index.facts(person_id),
         photo=index.photo(person_id),
+        crop=index.crop(person_id),
         notes=index.notes(person_id),
         indent=indent,
         name_refs=name_refs,

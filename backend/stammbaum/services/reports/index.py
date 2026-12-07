@@ -23,7 +23,7 @@ from stammbaum.db.models import Citation, Family, Person, Place, Source
 from stammbaum.domain.living import is_living
 from stammbaum.services.families import list_families
 from stammbaum.services.persons import list_persons
-from stammbaum.services.photos import photo_file
+from stammbaum.services.photos import Crop, crop_of, photo_file
 from stammbaum.services.reports import text
 from stammbaum.services.reports.content import Line, ReportOptions
 from stammbaum.services.sources import all_citations
@@ -265,6 +265,9 @@ class TreeIndex:
             return None
         path = photo_file(self.persons[person_id], self.photo_dir, "full")
         return path if path is not None and path.is_file() else None
+
+    def crop(self, person_id: int) -> Crop | None:
+        return None if self.photo(person_id) is None else crop_of(self.persons[person_id])
 
     def notes(self, person_id: int) -> str | None:
         if not self.options.notes or person_id in self.living:
