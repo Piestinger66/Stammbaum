@@ -46,7 +46,7 @@ Sicherungen sind ungeprüft); index/content – Anonymisierung dicht, „alle Ge
 höchstens 99 (`MAX_GENERATIONS`), sonst Absturz bei Kekule-Zahlen über 4.300 Stellen bzw.
 quadratisch wachsende d'Aboville-Nummern bei langen Importketten; Frontend ohne Befund (kein
 `{@html}`, Berichtsart aus fester Liste, npm audit 0). Je ein Test pro Befund, 974 pytest.
-**Offen: F4 Push.**
+F4: gepusht (0f6b10b), CI grün (Frontend und Backend). **Plan 22 FERTIG.**
 **Ehezeichen (Nutzerwahl 2026-12-07): Ringe zeichnen.** Noto Sans hat kein „⚭“ (U+26AD) und
 kein „∞“. Der Inhalt behält „⚭“ (`text.MARRIAGE`) als Kennzeichen am Zeilenanfang; `pdf.py`
 (Tranche D) setzt an seiner Stelle zwei verschlungene Kreise in Schrifthöhe und den Rest der
@@ -334,7 +334,7 @@ Familienbelege `marriage`/`end` → Partnerzeile.
 - [x] **F2 Fenster-Test durch den Nutzer:** Speichern-Dialog im Programmfenster mit Testordner.
 - [x] **F3 Security-Scan** der Änderung (`/claude-security` oder `/security-review`) – Start
       nach kurzer Bestätigung durch den Nutzer; Befunde beheben.
-- [ ] **F4** Commit + Push nur auf Anfrage; danach CI prüfen.
+- [x] **F4** Commit + Push nur auf Anfrage; danach CI prüfen.
 
 ---
 
