@@ -2,6 +2,7 @@
 
 import io
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -222,3 +223,31 @@ def test_uvw_missing_is_an_error(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher.shutil, "which", lambda name: None)
     with pytest.raises(LauncherError, match="uvw"):
         launcher.find_uvw({"UV": str(tmp_path / "uv.exe")})
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell 5.1 gibt es nur unter Windows")
+def test_powershell_output_keeps_umlauts():
+    # Windows PowerShell schreibt sonst in der Konsolen-Codepage; das „ü“ in
+    # „Ahnengrün.lnk“ ließ sich nicht dekodieren und stdout blieb None.
+    result = launcher.run_powershell("Write-Output 'Ahnengrün'", dict(os.environ))
+    assert result.returncode == 0
+    assert result.stdout.strip() == "Ahnengrün"
+
+
+def test_create_shortcut_reports_path_with_umlaut(tmp_path, monkeypatch, capsys):
+    calls = []
+
+    def fake_run_powershell(script, env):
+        calls.append((script, env))
+        return subprocess.CompletedProcess(
+            [], 0, stdout="C:\\Desktop\\Ahnengrün.lnk\r\n", stderr=""
+        )
+
+    monkeypatch.setattr(launcher.sys, "platform", "win32")
+    monkeypatch.setattr(launcher, "find_uvw", lambda environ: tmp_path / "uvw.exe")
+    monkeypatch.setattr(launcher, "run_powershell", fake_run_powershell)
+    launcher.create_shortcut()
+    assert capsys.readouterr().out.strip() == "Verknüpfung angelegt: C:\\Desktop\\Ahnengrün.lnk"
+    script, env = calls[0]
+    assert "Ahnengrün.lnk" in script
+    assert env["SB_TARGET"] == str(tmp_path / "uvw.exe")

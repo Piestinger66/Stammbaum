@@ -267,6 +267,29 @@ Write-Output $path
 """
 
 
+def run_powershell(script: str, env: Mapping[str, str]) -> subprocess.CompletedProcess[str]:
+    """Führt ein Windows-PowerShell-Skript aus und liefert seine Ausgabe als Text.
+
+    Windows PowerShell schreibt sonst in der Codepage der Konsole (z. B. 850), Python
+    liest aber mit einer anderen; Umlaute wie in „Ahnengrün.lnk“ ließen sich dann nicht
+    dekodieren. Deshalb gibt PowerShell UTF-8 aus, und Python liest UTF-8.
+    """
+    return subprocess.run(
+        [
+            "powershell",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + script,
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
 def create_shortcut() -> None:
     """Befehl stammbaum-verknuepfung: Desktop-Verknüpfung „Ahnengrün“ anlegen."""
     if sys.platform != "win32":
@@ -282,12 +305,7 @@ def create_shortcut() -> None:
         "SB_WORKDIR": str(BACKEND_DIR),
         "SB_ICON": str(ICON_PATH),
     }
-    result = subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", _SHORTCUT_SCRIPT],
-        env=env,
-        capture_output=True,
-        text=True,
-    )
+    result = run_powershell(_SHORTCUT_SCRIPT, env)
     if result.returncode != 0:
         sys.exit(f"Verknüpfung konnte nicht angelegt werden:\n{result.stderr}")
     print(f"Verknüpfung angelegt: {result.stdout.strip()}")
